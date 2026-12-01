@@ -1,6 +1,6 @@
 # 引入 SPE 任务流程与文档治理 · 需求原意
 
-**设计依据**　本文将 Owner 于 2026-12-01 确认的第二阶段设计整理为需求原意。所属项目见[项目定义](../PROJECT.md#2-当前建设范围与需求)。[Issue #3](https://github.com/MJ-AgentLab/spe-framework/issues/3)记录公开范围、成功条件及本文的送审版本。本文所在候选待 Owner 验收，准确版本和实际决定由 Issue 与 PR 记录。
+**设计依据**　本文将 Owner 于 2026-12-01 确认的第二阶段设计整理为需求原意。所属项目见[项目定义](../PROJECT.md#2-当前建设范围与需求)。[Issue #3](https://github.com/MJ-AgentLab/spe-framework/issues/3)记录公开范围、成功条件及本文的送审版本。送审版本的 [Owner 接受和合并授权](https://github.com/MJ-AgentLab/spe-framework/pull/4#issuecomment-7304198930)与最终结果均已有记录。[收尾记录](https://github.com/MJ-AgentLab/spe-framework/issues/3#issuecomment-7304226230)
 
 ## 原意与范围
 

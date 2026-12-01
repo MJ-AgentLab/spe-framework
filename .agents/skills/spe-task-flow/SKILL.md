@@ -13,4 +13,4 @@ description: 在 SPE Framework 本仓库接手、实施、恢复或收尾工程�
 4. **技术审查与成品核验。** 用 [spe-review-pr](../spe-review-pr/SKILL.md)审查准确 base 和 head 的实际差异、检查与平台条件。用 [spe-verify-delivery](../spe-verify-delivery/SKILL.md)对照成功条件试用成品、取得独立证据。base、head 或规则变化时，复核证据的适用范围并补跑受影响的检查。把准确候选、结果和限制交给 Owner。
 5. **接受与合并。** 在 Issue 或 PR 记下 Owner 对具体候选和范围的接受。合并前另核对授权是否覆盖合并，并用 [spe-review-pr](../spe-review-pr/SKILL.md)重读当前 base、head、检查、审查与讨论、适用规则和平台合并状态。满足[项目合并条件](../../../docs/PROJECT.md#6-本项目的协作约定)后，由 Owner 或获准的 Codex 以 merge commit 合入，按预期 head 执行并回读 PR、合并 SHA 和目标分支，确认目标历史包含该合并提交。
 6. **Issue 关闭。** 回读关联 Issue 状态。部分交付核实 Issue 仍开放且余项有承接位置。全量交付核实关闭条件和平台实际状态。确需补做关闭时，先核对剩余条件及操作授权。
-7. **清理与交接。** 按[工作区清理步骤](../../../supporting-library/skills/manage-git-workspace/SKILL.md#回收具名工作树或分支)查证保留提交、工作树占用、用户文件和授权。存在未保存的用户文件时保留工作树并记录位置。将长期有效的决定写回[文档正本](../../../standards/documentation/README.md#2-区分用途与状态)，把合并、Issue 状态、保留位置、证据和首个未完成步骤记回任务。
+7. **清理与交接。** 按[工作区清理步骤](../../../supporting-library/skills/manage-git-workspace/SKILL.md#回收具名工作树或分支)查证保留提交、工作树占用、用户文件和授权。存在未保存的用户文件时保留工作树并记录位置。将长期有效的决定写回[文档正本](../../../standards/documentation/README.md#2-区分用途与状态)，把合并、Issue 状态、保留位置、证据和首个未完成步骤记回任务，并在主 PR 留下最终记录的入口。

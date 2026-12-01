@@ -39,14 +39,23 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 | 检查点 | 验收依据 | 当前状态 |
 |---|---|---|
 | 首次公开候选 | 从仓库入口找到六项规范，以本仓库自己的文件运行引用检查及回归测试，交付可打开的成品。 | 已公开，`main` 首发提交的 `SPE checks` 已通过。[首发 push CI](https://github.com/MJ-AgentLab/spe-framework/actions/runs/46588231326) |
-| GitHub 协作可用 | 在目标仓库回读真实工作流、必需检查来源、主分支保护和一条经接受的 PR。 | 首发 push 的检查来源已核实。[首个主 PR](https://github.com/MJ-AgentLab/spe-framework/pull/2)通过 PR CI 后经 Owner 接受并合并。主分支保护待启用。 |
+| GitHub 协作可用 | 在目标仓库回读真实工作流、必需检查来源、主分支保护和一条经接受的 PR。 | 首发 push 与 PR CI 已核实，前两条主 PR 均经 Owner 接受后合并。验证与最终决定见下方记录。主分支保护待启用。 |
 | v0.2 经项目验证 | 一个具名外部项目完成定义、工程初始化和实际交付，接受方确认具体成果与限制。 | 尚待完成。 |
+
+首发与任务流程试用的记录如下。
+
+| 交付 | PR CI | 最终决定与收尾 |
+|---|---|---|
+| [首发状态更新](https://github.com/MJ-AgentLab/spe-framework/pull/2) | [通过](https://github.com/MJ-AgentLab/spe-framework/actions/runs/46591566747) | [Owner 接受与合并授权](https://github.com/MJ-AgentLab/spe-framework/pull/2#issuecomment-7303624259) · [合并提交](https://github.com/MJ-AgentLab/spe-framework/commit/84977227a853ae31f0891ce3a2f3d3352176b3ec) · [Issue #1](https://github.com/MJ-AgentLab/spe-framework/issues/1) |
+| [任务流程与文档治理](https://github.com/MJ-AgentLab/spe-framework/pull/4) | [通过](https://github.com/MJ-AgentLab/spe-framework/actions/runs/46596509564) | [Owner 接受与合并授权](https://github.com/MJ-AgentLab/spe-framework/pull/4#issuecomment-7304198930) · [Issue #3 收尾](https://github.com/MJ-AgentLab/spe-framework/issues/3#issuecomment-7304226230) |
 
 ## 6. 本项目的协作约定
 
 **分支与任务。** `main` 是唯一长期分支。日常改动通过短期任务分支和 PR 进入主线。每个 Issue 同时最多一个指向 `main` 的主 PR。小任务在 Issue 中保存原意和计划，一条提交及简短验证结果即可。复杂需求按[文档管理标准](../standards/documentation/README.md#1-选定正本)连接主题文档和当前任务。仓库流程见 [spe-task-flow](../.agents/skills/spe-task-flow/SKILL.md)。分段交付时各段主 PR 依次完成。需要并行集成时，子 PR 指向主 PR 的工作分支。主 PR 分支用 merge 同步主线，保留历史。部分交付注明剩余事项去向，满足整个 Issue 的关闭条件时才用关闭关联。
 
 **合并条件。** 主 PR 需要核心成果、候选版本的必需检查、独立试用证据及 Owner 对具名成果和范围的接受。Codex 负责把证据和决定关联到准确提交。若候选变化影响已接受结果，复验并请 Owner 接受受影响部分。由 Owner 或获准的 Codex 以 merge commit 合并。子 PR 通过与主 PR 等价的检查后，可由已获任务分支授权的 Codex 合并，并将命令、结果和余项带回主 PR。草稿、冲突、必需检查失败会阻止合并，关键证据未知时先补证。收尾时回读目标分支与 Issue，按[Git 清理规则](../standards/version-control/README.md#4-清理与恢复)核对保留位置和清理授权。
+
+**检查和验收记录。** [SPE checks](../.github/workflows/checks.yml)运行 Markdown 本地引用检查和文档、Git 工作流、PR 就绪判断三组回归，PR 事件另运行[命名检查](#命名约定)。每个 Issue 的主 PR 数量、独立试用和 Owner 对准确候选的接受及合并授权由审查和任务记录核对。收尾时在主 PR 提供最终决定、合并结果及 Issue 去向的入口。
 
 **平台配置。** [仓库规则集](../.github/rulesets/main.json)定义 `main` 通过 PR 更新，只允许 merge commit，要求解决讨论、同步目标分支，并通过 GitHub Actions（App ID `15368`）的 `SPE checks`。规则集禁止删除和强推，平台必需批准数设为 0。Owner 对成品的接受另记于任务或 PR。2026-12-01 回读时，`main` 无生效规则集或经典分支保护，仓库允许 merge commit、squash 和 rebase。规则集待获授权者启用并回读。
 
