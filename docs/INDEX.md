@@ -15,6 +15,8 @@
 
 ## 维护本仓库
 
+- 准备裸仓库和任务工作树时，查阅[工作区入口](PROJECT.md#工作区入口)及[初始化脚本](../spe-framework-clone-bare.ps1)。
+
 - 开始、恢复或收尾任务使用 [spe-task-flow](../.agents/skills/spe-task-flow/SKILL.md)。技术审查使用 [spe-review-pr](../.agents/skills/spe-review-pr/SKILL.md)，成品核验使用 [spe-verify-delivery](../.agents/skills/spe-verify-delivery/SKILL.md)。工作分工见[维护约定](../AGENTS.md)，分支与接受条件见[项目协作约定](PROJECT.md#6-本项目的协作约定)，Issue、分支、PR 和任务提交的格式见[命名约定](PROJECT.md#命名约定)。
 - SPE 实际采用的 [Issue 模板](../.github/ISSUE_TEMPLATE/task.md)和 [PR 模板](../.github/pull_request_template.md)位于 GitHub 识别的目录。[检查工作流](../.github/workflows/checks.yml)与[主分支规则集](../.github/rulesets/main.json)供目标仓库配置与核验。
 - 本地回归覆盖[文档引用](../tests/check-docs.test.mjs)、[Git 工作流](../tests/git-workflow.test.mjs)和 [PR 就绪判断](../tests/pr-readiness.test.mjs)。PR 测试读取[公开观测数据](verification/github-public-observations.json)以及样例的[策略](../supporting-library/examples/github-review/policy.json)和[快照](../supporting-library/examples/github-review/snapshot.json)。

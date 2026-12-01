@@ -4,12 +4,13 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpat
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
+import { pathToFileURL } from 'node:url'
 
 const retainRef = 'refs/heads/keep'
 const write = (dir, name, content) => writeFileSync(path.join(dir, name), content)
 const read = (dir, name) => readFileSync(path.join(dir, name), 'utf8')
 
-function fixture(t) {
+function fixture(t, initialBranch = 'keep') {
   const temp = realpathSync.native(os.tmpdir())
   const root = mkdtempSync(path.join(temp, 'spe-git-'))
   t.after(() => {
@@ -48,15 +49,16 @@ function fixture(t) {
   git(root, 'config', '--global', 'core.autocrlf', 'false')
   const origin = path.join(root, 'origin.git')
   const author = path.join(root, 'author')
-  git(root, 'init', '--bare', '--initial-branch=keep', origin)
+  const initialRef = `refs/heads/${initialBranch}`
+  git(root, 'init', '--bare', `--initial-branch=${initialBranch}`, origin)
   git(root, 'clone', '--no-local', origin, author)
   write(author, '.gitignore', '*.local\n')
   write(author, 'work.txt', 'baseline\n')
   write(author, 'other.txt', 'preserve\n')
   git(author, 'add', '--', '.gitignore', 'work.txt', 'other.txt')
   git(author, 'commit', '-m', 'Seed known baseline')
-  git(author, 'push', 'origin', `HEAD:${retainRef}`)
-  const base = git(origin, 'rev-parse', retainRef)
+  git(author, 'push', 'origin', `HEAD:${initialRef}`)
+  const base = git(origin, 'rev-parse', initialRef)
   assert.equal(git(author, 'rev-parse', 'HEAD'), base)
   const inspector = path.join(root, 'inspect-git.mjs')
   copyFileSync(new URL('../supporting-library/automation/inspect-git.mjs', import.meta.url), inspector)
@@ -72,7 +74,7 @@ function fixture(t) {
     assert.equal(result.status, 0, result.stderr)
     return JSON.parse(result.stdout)
   }
-  return { root, author, origin, base, invoke, git, runInspect, inspect }
+  return { root, author, origin, base, env, invoke, git, runInspect, inspect }
 }
 
 function commitWork(git, dir, content) {
@@ -264,4 +266,214 @@ test('preflight identifies an unborn branch, a detached HEAD and an unresolved m
   assert.deepEqual(blocked.changes, [{ code: 'UU', path: 'work.txt' }])
   assert.deepEqual(readFileSync(indexPath), before)
   assert.equal(git(author, 'rev-parse', 'MERGE_HEAD'), alternative)
+})
+
+const speOrigin = 'https://github.com/MJ-AgentLab/spe-framework.git'
+const mainRef = 'refs/heads/main'
+const powershellMissing = process.platform !== 'win32' &&
+  spawnSync('pwsh', ['-NoProfile', '-NonInteractive', '-Command', '$null']).error?.code === 'ENOENT'
+const bootstrapOptions = { skip: powershellMissing ? 'PowerShell 7 is unavailable' : false }
+
+function bootstrapFixture(t) {
+  const repo = fixture(t, 'main')
+  const scriptDir = path.join(repo.root, 'tool home')
+  const script = path.join(scriptDir, 'spe-framework-clone-bare.ps1')
+  const workspace = path.join(scriptDir, 'spe-framework')
+  const common = path.join(workspace, '.bare')
+  const main = path.join(workspace, 'main')
+  mkdirSync(scriptDir)
+  copyFileSync(new URL('../spe-framework-clone-bare.ps1', import.meta.url), script)
+
+  function launch(cwd, branch, traceFile) {
+    const args = branch === undefined ? [] : ['-Branch', branch]
+    const env = {
+      ...repo.env,
+      GIT_CONFIG_COUNT: '1',
+      GIT_CONFIG_KEY_0: `url.${pathToFileURL(repo.origin).href}.insteadOf`,
+      GIT_CONFIG_VALUE_0: speOrigin,
+      ...(traceFile && { GIT_TRACE2_EVENT: traceFile }),
+    }
+    const result = spawnSync('pwsh', ['-NoProfile', '-NonInteractive', '-File', script, ...args],
+      { cwd, env, encoding: 'utf8', timeout: 30000 })
+    if (result.error) throw result.error
+    assert.notEqual(result.status, null, result.stderr)
+    return result
+  }
+
+  function open(cwd, branch, expectedWorktree = path.join(workspace, ...(branch ?? 'main').split('/'))) {
+    const result = launch(cwd, branch)
+    assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`)
+    const report = JSON.parse(result.stdout)
+    assert.equal(realpathSync.native(report.workspace), workspace)
+    assert.equal(report.branch, branch ?? 'main')
+    assert.equal(realpathSync.native(report.worktree), expectedWorktree)
+    assert.ok(Array.isArray(report.status))
+    return report
+  }
+
+  function expectBlocked(cwd, occupied, branch) {
+    const trace = path.join(repo.root, 'blocked-git.jsonl')
+    const result = launch(cwd, branch, trace)
+    assert.notEqual(result.status, 0, result.stdout)
+    const asGitPath = value => value.replace(/\\/g, '/').toLowerCase()
+    const output = asGitPath(`${result.stdout}\n${result.stderr}`)
+    assert.ok(output.includes(asGitPath(occupied)), output)
+    if (existsSync(trace)) {
+      const commands = readFileSync(trace, 'utf8').trim().split('\n').filter(Boolean)
+        .map(line => JSON.parse(line)).filter(event => event.event === 'cmd_name').map(event => event.name)
+      assert.equal(commands.includes('fetch') || commands.includes('clone'), false, commands.join(', '))
+    }
+  }
+
+  return { ...repo, workspace, common, main, open, expectBlocked }
+}
+
+test('SPE bootstrap opens its script-relative main worktree from different directories', bootstrapOptions, t => {
+  const { root, author, base, git, workspace, common, main, open } = bootstrapFixture(t)
+  const first = open(root)
+  assert.equal(first.head, base)
+  assert.equal(first.upstream, 'origin/main')
+  assert.equal(first.fetchedMain, base)
+  assert.deepEqual(first.status, [])
+  assert.match(read(workspace, '.git'), /^gitdir: /)
+  assert.equal(git(common, 'rev-parse', '--is-bare-repository'), 'true')
+  assert.equal(realpathSync.native(git(workspace, 'rev-parse', '--absolute-git-dir')), common)
+  assert.equal(realpathSync.native(git(main, 'rev-parse', '--path-format=absolute', '--git-common-dir')), common)
+  assert.equal(git(common, 'config', '--local', '--get', 'remote.origin.url'), speOrigin)
+  assert.equal(git(main, 'rev-parse', '--symbolic-full-name', '@{upstream}'), 'refs/remotes/origin/main')
+  assert.equal(git(main, 'rev-parse', 'HEAD'), base)
+
+  const repeated = open(author)
+  assert.equal(repeated.head, base)
+  assert.equal(repeated.upstream, 'origin/main')
+  assert.equal(repeated.fetchedMain, null)
+  assert.deepEqual(repeated.status, [])
+})
+
+test('SPE bootstrap starts a new task from fetched main and preserves a reused dirty task', bootstrapOptions, t => {
+  const { root, author, base, git, common, main, open } = bootstrapFixture(t)
+  open(root)
+  const upstream = commitWork(git, author, 'Remote main advanced')
+  git(author, 'push', 'origin', `HEAD:${mainRef}`)
+  assert.equal(git(common, 'rev-parse', 'refs/remotes/origin/main'), base)
+
+  const branch = 'feature/17-bootstrap'
+  const created = open(author, branch)
+  const taskRoot = realpathSync.native(created.worktree)
+  assert.equal(created.head, upstream)
+  assert.equal(created.fetchedMain, upstream)
+  assert.equal(created.upstream, null)
+  assert.equal(git(taskRoot, 'symbolic-ref', 'HEAD'), `refs/heads/${branch}`)
+  assert.equal(git(taskRoot, 'rev-parse', 'HEAD'), upstream)
+  assert.equal(git(common, 'rev-parse', 'refs/remotes/origin/main'), upstream)
+  assert.equal(git(main, 'rev-parse', 'HEAD'), base)
+
+  const local = commitWork(git, taskRoot, 'An independent local task commit')
+  write(taskRoot, 'other.txt', 'operator staged this\n')
+  git(taskRoot, 'add', '--', 'other.txt')
+  const staged = git(taskRoot, 'rev-parse', ':other.txt')
+  write(taskRoot, 'other.txt', 'operator unstaged this\n')
+  write(taskRoot, 'notes.txt', 'operator notes\n')
+  commitWork(git, author, 'Remote main advanced again')
+  git(author, 'push', 'origin', `HEAD:${mainRef}`)
+  const repeated = open(root, branch)
+  assert.equal(repeated.head, local)
+  assert.equal(repeated.upstream, null)
+  assert.equal(repeated.fetchedMain, null)
+  assert.equal(git(taskRoot, 'rev-parse', 'HEAD'), local)
+  assert.equal(git(taskRoot, 'rev-parse', ':other.txt'), staged)
+  assert.equal(read(taskRoot, 'other.txt'), 'operator unstaged this\n')
+  assert.equal(read(taskRoot, 'notes.txt'), 'operator notes\n')
+  const status = git(taskRoot, 'status', '--porcelain=v1', '--untracked-files=all').split(/\r?\n/)
+  assert.deepEqual(status, ['MM other.txt', '?? notes.txt'])
+  assert.deepEqual(repeated.status, status)
+  assert.equal(git(common, 'rev-parse', 'refs/remotes/origin/main'), upstream)
+  t.diagnostic(`old main=${base}; fetched main=${upstream}; reused local task=${local} with staged and unstaged edits`)
+})
+
+test('SPE bootstrap tracks an existing remote task branch', bootstrapOptions, t => {
+  const { root, author, git, open } = bootstrapFixture(t)
+  open(root)
+  const branch = 'fix/18-restore-index'
+  git(author, 'switch', '-c', branch)
+  const remoteTask = commitWork(git, author, 'Existing remote task commit')
+  git(author, 'push', 'origin', `HEAD:refs/heads/${branch}`)
+
+  const report = open(root, branch)
+  assert.equal(report.head, remoteTask)
+  assert.equal(report.upstream, `origin/${branch}`)
+  assert.equal(git(report.worktree, 'symbolic-ref', 'HEAD'), `refs/heads/${branch}`)
+  assert.equal(git(report.worktree, 'rev-parse', 'HEAD'), remoteTask)
+  assert.equal(git(report.worktree, 'rev-parse', '--symbolic-full-name', '@{upstream}'), `refs/remotes/origin/${branch}`)
+})
+
+test('SPE bootstrap rejects an unregistered task directory before fetching or changing Git state', bootstrapOptions, t => {
+  const { root, author, git, workspace, common, open, expectBlocked } = bootstrapFixture(t)
+  open(root)
+  const branch = 'docs/19-preserve-notes'
+  const occupied = path.join(workspace, ...branch.split('/'))
+  mkdirSync(occupied, { recursive: true })
+  write(occupied, 'operator.txt', 'operator owns this task path\n')
+  commitWork(git, author, 'Remote main must remain unfetched')
+  git(author, 'push', 'origin', `HEAD:${mainRef}`)
+  const refs = git(common, 'show-ref')
+  const registration = git(common, 'worktree', 'list', '--porcelain')
+  const config = readFileSync(path.join(common, 'config'))
+
+  expectBlocked(author, occupied, branch)
+
+  assert.equal(read(occupied, 'operator.txt'), 'operator owns this task path\n')
+  assert.equal(existsSync(path.join(occupied, '.git')), false)
+  assert.equal(git(common, 'show-ref'), refs)
+  assert.equal(git(common, 'worktree', 'list', '--porcelain'), registration)
+  assert.deepEqual(readFileSync(path.join(common, 'config')), config)
+})
+
+test('SPE bootstrap leaves a different repository occupying its workspace root unchanged', bootstrapOptions, t => {
+  const { root, author, base, git, workspace, common, expectBlocked } = bootstrapFixture(t)
+  git(root, 'clone', '--no-local', author, workspace)
+  write(workspace, 'operator.txt', 'operator owns this repository\n')
+  const registration = git(workspace, 'worktree', 'list', '--porcelain')
+  const refs = git(workspace, 'show-ref')
+  const configPath = path.join(workspace, '.git', 'config')
+  const config = readFileSync(configPath)
+
+  expectBlocked(root, workspace)
+
+  assert.equal(read(workspace, 'operator.txt'), 'operator owns this repository\n')
+  assert.equal(git(workspace, 'rev-parse', 'HEAD'), base)
+  assert.equal(git(workspace, 'show-ref'), refs)
+  assert.equal(git(workspace, 'worktree', 'list', '--porcelain'), registration)
+  assert.deepEqual(readFileSync(configPath), config)
+  assert.equal(existsSync(common), false)
+})
+
+test('SPE bootstrap rejects an invalid task name without creating the workspace', bootstrapOptions, t => {
+  const { root, workspace, expectBlocked } = bootstrapFixture(t)
+  expectBlocked(root, workspace, 'feature/0-invalid')
+  assert.equal(existsSync(workspace), false)
+})
+
+test('SPE bootstrap reuses the registered location of a moved task worktree', bootstrapOptions, t => {
+  const { root, base, git, workspace, common, open } = bootstrapFixture(t)
+  open(root)
+  const branch = 'chore/20-move-worktree'
+  const nominal = path.join(workspace, ...branch.split('/'))
+  const relocated = path.join(root, 'relocated task')
+  git(common, 'worktree', 'add', '-b', branch, nominal, base)
+  git(common, 'worktree', 'move', nominal, relocated)
+  write(relocated, 'notes.txt', 'keep the relocated worktree edit\n')
+  mkdirSync(nominal, { recursive: true })
+  write(nominal, 'other-operator.txt', 'keep the occupied nominal path\n')
+  const registration = git(common, 'worktree', 'list', '--porcelain')
+
+  const report = open(root, branch, relocated)
+
+  assert.equal(report.head, base)
+  assert.equal(report.fetchedMain, null)
+  assert.deepEqual(report.status, ['?? notes.txt'])
+  assert.equal(read(relocated, 'notes.txt'), 'keep the relocated worktree edit\n')
+  assert.equal(read(nominal, 'other-operator.txt'), 'keep the occupied nominal path\n')
+  assert.equal(existsSync(path.join(nominal, '.git')), false)
+  assert.equal(git(common, 'worktree', 'list', '--porcelain'), registration)
 })

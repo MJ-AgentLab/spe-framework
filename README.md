@@ -11,7 +11,7 @@ Software Project Engineering Framework（SPE）为工程师和 Coding Agent 提�
 | 启动新项目 | 从 [PROJECT 模板](supporting-library/templates/PROJECT.md)写下用户、阶段成果、约束和验收方式，再按[新项目启动步骤](EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap)准备工程环境。 |
 | 给现有项目接入一项工程实践 | 从[已有项目接入](EXECUTION_HANDBOOK.md#2-已有项目接入existing-project-adoption)找出现有做法和缺口，选一项实际任务试用。 |
 | 从需求走到可验收的成果 | 按[任务交付](EXECUTION_HANDBOOK.md#3-任务交付task-delivery)核实原意、实施边界和成功条件。完整的规则、Skill 与模板见[资产索引](docs/INDEX.md)。 |
-| 维护 SPE 仓库本身 | 读取[项目定义](docs/PROJECT.md)和[维护约定](AGENTS.md)。变更摘要见[版本记录](CHANGELOG.md)。 |
+| 维护 SPE 仓库本身 | 按[维护约定](AGENTS.md)推进任务。采用裸仓库布局时，使用[工作区入口](docs/PROJECT.md#工作区入口)准备维护目录。变更摘要见[版本记录](CHANGELOG.md)。 |
 
 ## 在本地验证
 
