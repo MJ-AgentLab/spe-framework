@@ -2,7 +2,7 @@
 
 Software Project Engineering Framework（SPE）为工程师和 Coding Agent 提供一套从项目定义到任务交付的工作方法。你可以从一个实际问题开始：项目为谁交付什么，某项需求是否具备开工条件，或者一个 PR 的证据是否足以支持合并。
 
-**当前为 v0.2 首次公开候选。** 六个工程领域已有规范、模板、Skill 和本地检查工具。具名外部项目从启动到实际任务交付的完整验证、线上 GitHub 检查和 Owner 最终接受仍待完成。[项目范围与验收](docs/PROJECT.md)
+**v0.2 候选已首次公开。** 六个工程领域已有规范、模板、Skill 和本地检查工具。首发提交在 `main` 的 push CI 已通过，首个主 PR 用于验证 PR 流程。具名外部项目从启动到实际任务交付的完整验证仍待完成。[首发 CI](https://github.com/MJ-AgentLab/spe-framework/actions/runs/46588231326) · [项目范围与验收](docs/PROJECT.md#5-里程碑与验收)
 
 ## 从哪里开始
 
