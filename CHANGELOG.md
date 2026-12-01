@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- 新增可从项目 AGENTS 挂接的[对话总结与改名规则](standards/execution/session-maintenance.md)，供团队总结进展、推荐标题和核实聊天改名结果。
+
 - 为 SPE 维护者提供[工作区初始化入口](docs/PROJECT.md#工作区入口)，按 Issue 分支名建立或复用关联工作树。
 
 - 统一 SPE 仓库的 [Issue、任务分支、PR 和任务提交命名](docs/PROJECT.md#命名约定)，同步任务和审查 Skill，并在 PR CI 中检查分支与标题。

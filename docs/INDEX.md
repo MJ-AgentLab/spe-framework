@@ -11,6 +11,7 @@
 | 核对 Git 基线、推进分支及收尾 | [Git 工程标准](../standards/version-control/README.md) · [工作区 Skill](../supporting-library/skills/manage-git-workspace/SKILL.md) | [工作区检查器](../supporting-library/automation/inspect-git.mjs) |
 | 关联 Issue、审查 PR、判定合并条件 | [GitHub 协作标准](../standards/collaboration/README.md) · [PR 审查 Skill](../supporting-library/skills/review-github-change/SKILL.md) | [Issue 模板](../supporting-library/templates/github/ISSUE_TEMPLATE/task.md) · [PR 模板](../supporting-library/templates/github/PULL_REQUEST_TEMPLATE.md) · [就绪检查器](../supporting-library/automation/check-pr-readiness.mjs) · [运行样例](../supporting-library/examples/github-review/README.md) |
 | 实施、暂停或接续一项任务 | [Agent 执行标准](../standards/execution/README.md) · [执行任务 Skill](../supporting-library/skills/execute-task/SKILL.md) | [任务交接提纲](../supporting-library/templates/TASK_HANDOFF.md) |
+| 总结对话、推荐标题或修改聊天名称 | [可选的对话维护规则](../standards/execution/session-maintenance.md) | [在项目 AGENTS 中挂接](../EXECUTION_HANDBOOK.md#5-实例化及记录) |
 | 判断交付范围与证据 | [质量保障标准](../standards/quality/README.md) · [交付验证 Skill](../supporting-library/skills/verify-delivery/SKILL.md) | [交付证据提纲](../supporting-library/templates/DELIVERY_EVIDENCE.md) |
 
 ## 维护本仓库
