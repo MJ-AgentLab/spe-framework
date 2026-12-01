@@ -1,6 +1,6 @@
 # 引入 SPE 任务流程与文档治理 · 实施计划
 
-**用途与状态**　Working，候选形成时为执行中。计划覆盖实施、四项验证、候选审查与接受、合并回读和收尾。实时进度、验证证据和 Owner 决定见 [Issue #3](https://github.com/MJ-AgentLab/spe-framework/issues/3) 及其主 PR。[需求原意](INTENT.md)
+**用途与状态**　Working，候选形成时为执行中。计划覆盖实施、四项验证、候选审查与接受、合并回读和收尾。实施记录见 [Issue #3](https://github.com/MJ-AgentLab/spe-framework/issues/3) 及其主 PR，完成结果见[收尾记录](https://github.com/MJ-AgentLab/spe-framework/issues/3#issuecomment-7304226230)。[需求原意](INTENT.md)
 
 | 步骤 | 工作与验证 |
 |---|---|

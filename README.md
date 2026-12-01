@@ -2,7 +2,7 @@
 
 Software Project Engineering Framework（SPE）为工程师和 Coding Agent 提供一套从项目定义到任务交付的工作方法。你可以从一个实际问题开始：项目为谁交付什么，某项需求是否具备开工条件，或者一个 PR 的证据是否足以支持合并。
 
-**v0.2 候选已首次公开。** 六个工程领域已有规范、模板、Skill 和本地检查工具。首发提交在 `main` 的 push CI 已通过，首个主 PR 用于验证 PR 流程。具名外部项目从启动到实际任务交付的完整验证仍待完成。[首发 CI](https://github.com/MJ-AgentLab/spe-framework/actions/runs/46588231326) · [项目范围与验收](docs/PROJECT.md#5-里程碑与验收)
+**v0.2 候选已首次公开。** 六个工程领域已有规范、模板、Skill 和本地检查工具。首发 `main` 的 push CI 和首个主 PR 的 CI 均已通过，首个主 PR 经 Owner 接受后已合并。具名外部项目从启动到实际任务交付的完整验证仍待完成。[首发 CI](https://github.com/MJ-AgentLab/spe-framework/actions/runs/46588231326) · [项目范围与验收](docs/PROJECT.md#5-里程碑与验收)
 
 ## 从哪里开始
 
@@ -27,4 +27,4 @@ node supporting-library/automation/check-docs.mjs . @docs
 node --test tests/check-docs.test.mjs tests/git-workflow.test.mjs tests/pr-readiness.test.mjs
 ```
 
-文档检查会报告找不到的本地目标和锚点，外部 URL 会被跳过。Git 用例在隔离仓库内运行。PR 用例使用固定输入检验合并条件，真实 PR 需要获取对应版本的审查、检查和平台规则。[工作流](.github/workflows/checks.yml) · [PR 判定样例](supporting-library/examples/github-review/README.md)
+文档检查会报告找不到的本地目标和锚点，外部 URL 会被跳过。Git 用例在隔离仓库内运行。PR 用例使用固定输入检验合并条件与命名检查。线上 PR 工作流用事件中的标题和来源分支检查命名，实际 Issue、提交、独立试用和 Owner 决定在审查与任务记录中核对。[工作流](.github/workflows/checks.yml) · [PR 判定样例](supporting-library/examples/github-review/README.md)
