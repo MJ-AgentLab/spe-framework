@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- 为 SPE 维护者提供[工作区初始化入口](docs/PROJECT.md#工作区入口)，按 Issue 分支名建立或复用关联工作树。
+
 - 统一 SPE 仓库的 [Issue、任务分支、PR 和任务提交命名](docs/PROJECT.md#命名约定)，同步任务和审查 Skill，并在 PR CI 中检查分支与标题。
 - 从[项目里程碑](docs/PROJECT.md#5-里程碑与验收)链接首发和任务流程试用的 CI、Owner 决定及收尾记录。
 - 增设 [SPE 仓库任务流程](.agents/skills/spe-task-flow/SKILL.md)，从需求和 Issue 接续到准确候选、Owner 接受及合并收尾。

@@ -22,7 +22,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 | Agent 工程执行 | 从任务分析进入实施，遇到未决事项时只暂停受影响的步骤，中断后按真实状态恢复。 |
 | 工程质量保障 | 对照范围审查成果，运行有辨识力的检查，记录独立意见、限制和接受状态。 |
 
-这六项（P0）已有规范和配套资产，可从[项目索引](INDEX.md)逐项核对。本仓库以[任务流程与文档治理](task-flow/INTENT.md)验证复杂需求的接续与验收。框架的外部验证检查点是在一个具名项目中，从项目定义走完一次真实任务交付。更广泛的工具生命周期管理、发布体系及专项技术栈扩展属于后续范围。
+这六项（P0）已有规范和配套资产，可从[项目索引](INDEX.md)逐项核对。本仓库以[任务流程与文档治理](task-flow/INTENT.md)验证复杂需求的接续与验收，以[工作区初始化和任务目录](workspace-initialization/INTENT.md)管理维护入口及其正式启用边界。框架的外部验证检查点是在一个具名项目中，从项目定义走完一次真实任务交付。更广泛的工具生命周期管理、发布体系及专项技术栈扩展属于后续范围。
 
 ## 3. 工程条件与边界
 
@@ -58,6 +58,31 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 **检查和验收记录。** [SPE checks](../.github/workflows/checks.yml)运行 Markdown 本地引用检查和文档、Git 工作流、PR 就绪判断三组回归，PR 事件另运行[命名检查](#命名约定)。每个 Issue 的主 PR 数量、独立试用和 Owner 对准确候选的接受及合并授权由审查和任务记录核对。收尾时在主 PR 提供最终决定、合并结果及 Issue 去向的入口。
 
 **平台配置。** [仓库规则集](../.github/rulesets/main.json)定义 `main` 通过 PR 更新，只允许 merge commit，要求解决讨论、同步目标分支，并通过 GitHub Actions（App ID `15368`）的 `SPE checks`。规则集禁止删除和强推，平台必需批准数设为 0。Owner 对成品的接受另记于任务或 PR。2026-12-01 回读时，`main` 无生效规则集或经典分支保护，仓库允许 merge commit、squash 和 rebase。规则集待获授权者启用并回读。
+
+### 工作区入口
+
+[SPE 初始化脚本](../spe-framework-clone-bare.ps1)由本仓库版本管理。在 Windows 上使用 PowerShell 和 Git。维护者将已接受版本的同名脚本放在工程父目录，与计划使用的 `spe-framework/` 同级。脚本用自身所在目录定位工作区，可从任意终端目录用绝对路径调用。正式路径有历史仓库时，须先决定其迁址和保留位置，再启用同级入口。
+
+```powershell
+$entry = 'D:\path\to\projects\spe-framework-clone-bare.ps1'
+& $entry
+& $entry -Branch 'docs/17-add-bootstrap-example'
+```
+
+默认打开 `main`。请把示例编号替换为真实主 Issue 的编号，并沿用[命名约定](#命名约定)。工作区使用 SPE 的 GitHub `origin`，布局如下。
+
+```text
+spe-framework/
+├── .bare/
+├── .git
+├── main/
+└── docs/
+    └── 17-add-bootstrap-example/
+```
+
+根目录的 `.git` 是指向 `.bare` 的文本文件，`main/` 跟踪 `origin/main`。创建新任务分支时，脚本以本次抓取的 `origin/main` 为起点。远端已有同名任务分支时，新建的本地分支跟踪该远端分支。重复打开已登记的工作树时，以登记路径为准，保留本地提交、暂存内容及工作文件。成功返回 JSON，包含实际工作树路径、完整 head、上游及 Git 状态。`fetchedMain` 给出本次抓取的 `origin/main` 完整提交，本次没有抓取时为 `null`。发生占用冲突时，返回非零并报告具体路径。同一 Windows 会话中若已有脚本正在操作该工作区，待其退出后重试。
+
+准备好工作树后，用 [spe-task-flow](../.agents/skills/spe-task-flow/SKILL.md)继续任务提交、PR 和收尾。已在实施的任务从原工作树接续。
 
 ### 命名约定
 
