@@ -1,5 +1,10 @@
 # 变更记录
 
+## 未发布
+
+- 增设 [SPE 仓库任务流程](.agents/skills/spe-task-flow/SKILL.md)，从需求和 Issue 接续到准确候选、Owner 接受及合并收尾。
+- 补充[文档管理标准](standards/documentation/README.md)，明确轻量任务和复杂需求的记录位置、Working PLAN 的完成条件及长期结论的正本。
+
 ## v0.2 首次公开候选 · 2026-12-01
 
 - 提供[核心框架](FRAMEWORK.md)、[执行手册](EXECUTION_HANDBOOK.md)以及覆盖文档、需求、Git、GitHub 协作、Agent 执行和质量保障的六项规范。[资产索引](docs/INDEX.md)
