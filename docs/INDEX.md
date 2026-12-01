@@ -1,0 +1,21 @@
+# SPE 资产索引
+
+第一次使用可以从[首页](../README.md)选一个场景，再按[执行手册](../EXECUTION_HANDBOOK.md)推进。下表按要完成的工作定位规则与工具。[核心框架](../FRAMEWORK.md)定义责任与生命周期，[项目定义](PROJECT.md)记录 SPE 自身的选择。
+
+## 按任务找规则、Skill 和工具
+
+| 工作 | 规则与执行入口 | 可复用的资产 |
+|---|---|---|
+| 定义项目，维护文档及入口 | [文档管理标准](../standards/documentation/README.md) · [文档维护 Skill](../supporting-library/skills/maintain-docs/SKILL.md) | [PROJECT 模板](../supporting-library/templates/PROJECT.md) · [本地引用检查器](../supporting-library/automation/check-docs.mjs) |
+| 接收需求，判断开工条件 | [需求管理标准](../standards/requirements/README.md) · [需求接收 Skill](../supporting-library/skills/intake-requirement/SKILL.md) | [INTENT 模板](../supporting-library/templates/INTENT.md) · [Intake 提纲](../supporting-library/templates/INTAKE.md) |
+| 核对 Git 基线、推进分支及收尾 | [Git 工程标准](../standards/version-control/README.md) · [工作区 Skill](../supporting-library/skills/manage-git-workspace/SKILL.md) | [工作区检查器](../supporting-library/automation/inspect-git.mjs) |
+| 关联 Issue、审查 PR、判定合并条件 | [GitHub 协作标准](../standards/collaboration/README.md) · [PR 审查 Skill](../supporting-library/skills/review-github-change/SKILL.md) | [Issue 模板](../supporting-library/templates/github/ISSUE_TEMPLATE/task.md) · [PR 模板](../supporting-library/templates/github/PULL_REQUEST_TEMPLATE.md) · [就绪检查器](../supporting-library/automation/check-pr-readiness.mjs) · [运行样例](../supporting-library/examples/github-review/README.md) |
+| 实施、暂停或接续一项任务 | [Agent 执行标准](../standards/execution/README.md) · [执行任务 Skill](../supporting-library/skills/execute-task/SKILL.md) | [任务交接提纲](../supporting-library/templates/TASK_HANDOFF.md) |
+| 判断交付范围与证据 | [质量保障标准](../standards/quality/README.md) · [交付验证 Skill](../supporting-library/skills/verify-delivery/SKILL.md) | [交付证据提纲](../supporting-library/templates/DELIVERY_EVIDENCE.md) |
+
+## 维护本仓库
+
+- 工作分工见[维护约定](../AGENTS.md)，分支与接受条件见[本项目的协作约定](PROJECT.md#6-本项目的协作约定)。Codex 的[仓库 PR 审查入口](../.agents/skills/spe-review-pr/SKILL.md)和[仓库交付验证入口](../.agents/skills/spe-verify-delivery/SKILL.md)引用上表的通用 Skill。
+- SPE 实际采用的 [Issue 模板](../.github/ISSUE_TEMPLATE/task.md)和 [PR 模板](../.github/pull_request_template.md)位于 GitHub 识别的目录。[检查工作流](../.github/workflows/checks.yml)与[主分支规则集](../.github/rulesets/main.json)供目标仓库配置与核验。
+- 本地回归覆盖[文档引用](../tests/check-docs.test.mjs)、[Git 工作流](../tests/git-workflow.test.mjs)和 [PR 就绪判断](../tests/pr-readiness.test.mjs)。PR 测试读取[公开观测数据](verification/github-public-observations.json)以及样例的[策略](../supporting-library/examples/github-review/policy.json)和[快照](../supporting-library/examples/github-review/snapshot.json)。
+- 面向使用者的变化从[变更记录](../CHANGELOG.md)查阅。

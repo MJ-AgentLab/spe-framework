@@ -1,0 +1,30 @@
+# SPE Framework
+
+Software Project Engineering Framework（SPE）为工程师和 Coding Agent 提供一套从项目定义到任务交付的工作方法。你可以从一个实际问题开始：项目为谁交付什么，某项需求是否具备开工条件，或者一个 PR 的证据是否足以支持合并。
+
+**当前为 v0.2 首次公开候选。** 六个工程领域已有规范、模板、Skill 和本地检查工具。具名外部项目从启动到实际任务交付的完整验证、线上 GitHub 检查和 Owner 最终接受仍待完成。[项目范围与验收](docs/PROJECT.md)
+
+## 从哪里开始
+
+| 要完成的工作 | 入口 |
+|---|---|
+| 启动新项目 | 从 [PROJECT 模板](supporting-library/templates/PROJECT.md)写下用户、阶段成果、约束和验收方式，再按[新项目启动步骤](EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap)准备工程环境。 |
+| 给现有项目接入一项工程实践 | 从[已有项目接入](EXECUTION_HANDBOOK.md#2-已有项目接入existing-project-adoption)找出现有做法和缺口，选一项实际任务试用。 |
+| 从需求走到可验收的成果 | 按[任务交付](EXECUTION_HANDBOOK.md#3-任务交付task-delivery)核实原意、实施边界和成功条件。完整的规则、Skill 与模板见[资产索引](docs/INDEX.md)。 |
+| 维护 SPE 仓库本身 | 读取[项目定义](docs/PROJECT.md)和[维护约定](AGENTS.md)。变更摘要见[版本记录](CHANGELOG.md)。 |
+
+## 在本地验证
+
+在仓库根目录使用 Node.js 22 和 Git，可运行与本仓库工作流对应的检查。PowerShell 示例读取 Git 跟踪的全部 Markdown 文件，包括隐藏目录中的仓库模板和 Skill。
+
+```powershell
+$docs = @(git -c core.quotepath=false ls-files -- '*.md')
+if ($LASTEXITCODE -ne 0 -or $docs.Count -eq 0) { throw 'No Markdown inputs available' }
+node supporting-library/automation/check-docs.mjs . @docs
+```
+
+```powershell
+node --test tests/check-docs.test.mjs tests/git-workflow.test.mjs tests/pr-readiness.test.mjs
+```
+
+文档检查会报告找不到的本地目标和锚点，外部 URL 会被跳过。Git 用例在隔离仓库内运行。PR 用例使用固定输入检验合并条件，真实 PR 需要获取对应版本的审查、检查和平台规则。[工作流](.github/workflows/checks.yml) · [PR 判定样例](supporting-library/examples/github-review/README.md)

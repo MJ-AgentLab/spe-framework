@@ -1,0 +1,60 @@
+{
+  "target": {
+    "repository": "github.com/example/reports",
+    "number": 17,
+    "baseRef": "main",
+    "baseOid": "1111111111111111111111111111111111111111",
+    "headRepository": "github.com/example/reports",
+    "headRef": "task/monthly-count",
+    "headOid": "2222222222222222222222222222222222222222"
+  },
+  "state": "OPEN",
+  "defaultBranch": "main",
+  "route": "direct",
+  "draft": false,
+  "mergeable": "MERGEABLE",
+  "platformState": "CLEAN",
+  "rulesVerified": true,
+  "author": "submitter",
+  "assessed": {
+    "baseOid": "1111111111111111111111111111111111111111",
+    "headOid": "2222222222222222222222222222222222222222"
+  },
+  "complete": {
+    "tasks": true,
+    "reviews": true,
+    "checks": true,
+    "threads": true
+  },
+  "tasks": [
+    {
+      "id": "github.com/example/reports#42",
+      "link": "close",
+      "coverage": "complete",
+      "result": "pass",
+      "evidence": "受控示例：三行输入中一行作废，月报输出有效笔数 2。"
+    }
+  ],
+  "reviews": {
+    "decision": "APPROVED",
+    "effective": [
+      {
+        "actor": "reviewer",
+        "eligible": true,
+        "state": "APPROVED",
+        "oid": "2222222222222222222222222222222222222222"
+      }
+    ]
+  },
+  "threads": {
+    "unresolved": 0
+  },
+  "checks": [
+    {
+      "name": "report-tests",
+      "source": "app:101",
+      "oid": "2222222222222222222222222222222222222222",
+      "state": "SUCCESS"
+    }
+  ]
+}

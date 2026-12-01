@@ -1,0 +1,100 @@
+{
+  "capturedAt": "2026-11-27T05:41:48Z",
+  "readMethod": "匿名 HTTPS GET 读取 GitHub 公共 REST API 和 Issue 活动页面。REST 使用 application/vnd.github+json 和 API 版本 2022-11-28。列表请求每页 100 条，核对 Link 响应头中的下一页。观测按 UTC 记录。",
+  "samples": [
+    {
+      "target": {
+        "repository": "github.com/cli/cli",
+        "number": 14592,
+        "baseRef": "trunk",
+        "baseOid": "6fc1c29d5477bfe71da7af290eb481c0df7811f1",
+        "headRepository": "github.com/reginaldalfret/cli",
+        "headRef": "docs/nix-installation-nix-shell",
+        "headOid": "7e47f88bae69f491d43e70e41092a9aa9898aaeb"
+      },
+      "state": "MERGED",
+      "draft": false,
+      "observedAt": "2026-11-27T05:40:39Z",
+      "sourceUrl": "https://github.com/cli/cli/pull/14592",
+      "apiUrl": "https://api.github.com/repos/cli/cli/pulls/14592",
+      "merge": {
+        "merged": true,
+        "mergedAt": "2026-10-05T16:25:08Z",
+        "commitOid": "17142e08db2e300b37e6da1ddcfb651eb6d9c587",
+        "parentOids": [
+          "6fc1c29d5477bfe71da7af290eb481c0df7811f1",
+          "7e47f88bae69f491d43e70e41092a9aa9898aaeb"
+        ],
+        "sourceUrl": "https://api.github.com/repos/cli/cli/git/commits/17142e08db2e300b37e6da1ddcfb651eb6d9c587"
+      },
+      "change": {
+        "commits": 1,
+        "files": ["docs/install_linux.md"],
+        "nextPage": false,
+        "sourceUrl": "https://api.github.com/repos/cli/cli/pulls/14592/files?per_page=100"
+      },
+      "issue": {
+        "number": 14045,
+        "state": "CLOSED",
+        "stateReason": "completed",
+        "closedAt": "2026-10-05T16:25:09Z",
+        "closingPullRequest": 14592,
+        "attribution": "PR 正文使用 Resolves 关联该 Issue。Issue 活动页的关闭事件明确指向 PR #14592。REST 时间线中该关闭事件的 commit_id 为空。",
+        "sourceUrl": "https://api.github.com/repos/cli/cli/issues/14045",
+        "closeEventUrl": "https://github.com/cli/cli/issues/14045#event-32526823155",
+        "timelineUrl": "https://api.github.com/repos/cli/cli/issues/14045/timeline?per_page=100",
+        "timelineNextPage": false
+      },
+      "reviews": {
+        "commitOid": "7e47f88bae69f491d43e70e41092a9aa9898aaeb",
+        "records": [
+          {"state": "COMMENTED", "submittedAt": "2026-10-04T08:06:02Z"},
+          {"state": "APPROVED", "submittedAt": "2026-10-05T15:17:00Z"}
+        ],
+        "nextPage": false,
+        "sourceUrl": "https://api.github.com/repos/cli/cli/pulls/14592/reviews?per_page=100"
+      },
+      "checks": {
+        "commitOid": "7e47f88bae69f491d43e70e41092a9aa9898aaeb",
+        "checkRuns": {
+          "provider": "github-actions",
+          "filter": "all",
+          "totalCount": 13,
+          "matchingCommitCount": 13,
+          "conclusions": {"success": 8, "skipped": 5},
+          "nextPage": false,
+          "sourceUrl": "https://api.github.com/repos/cli/cli/commits/7e47f88bae69f491d43e70e41092a9aa9898aaeb/check-runs?filter=all&per_page=100"
+        },
+        "commitStatuses": {
+          "combinedState": "pending",
+          "totalCount": 0,
+          "nextPage": false,
+          "sourceUrl": "https://api.github.com/repos/cli/cli/commits/7e47f88bae69f491d43e70e41092a9aa9898aaeb/status?per_page=100"
+        }
+      },
+      "limits": [
+        "审查记录和检查记录来自合并后的查询。历史分支保护、当时要求哪些检查、审批人数和是否有豁免均未核验。",
+        "检查统计覆盖该 head 的全部可见尝试。skipped 保留原结论。传统状态接口汇总为 pending 时实际返回零条状态。",
+        "这些记录可用于核实历史合并与关闭。当前账号的写权限、产品发布及使用者接受情况均未知。"
+      ]
+    },
+    {
+      "target": {
+        "repository": "github.com/cli/cli",
+        "number": 14679,
+        "baseRef": "trunk",
+        "baseOid": "d6b82b12e67d108b7c82d76d943a3a47814acbc1",
+        "headRepository": "github.com/cli/cli",
+        "headRef": "bagtoad/auth-login-with-token-tty-error",
+        "headOid": "2de1e0886a0cf896165db70e7729b28bd5b0febc"
+      },
+      "state": "OPEN",
+      "draft": true,
+      "merged": false,
+      "observedAt": "2026-11-27T05:41:48Z",
+      "sourceUrl": "https://github.com/cli/cli/pull/14679",
+      "apiUrl": "https://api.github.com/repos/cli/cli/pulls/14679",
+      "limits": ["此样本仅核对对象、版本及草稿状态。审查、检查、保护要求与后续状态均未核验。"]
+    }
+  ]
+}

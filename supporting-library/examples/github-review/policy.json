@@ -1,0 +1,27 @@
+{
+  "target": {
+    "repository": "github.com/example/reports",
+    "number": 17,
+    "baseRef": "main",
+    "baseOid": "1111111111111111111111111111111111111111",
+    "headRepository": "github.com/example/reports",
+    "headRef": "task/monthly-count",
+    "headOid": "2222222222222222222222222222222222222222"
+  },
+  "tasks": [
+    "github.com/example/reports#42"
+  ],
+  "checkOid": "2222222222222222222222222222222222222222",
+  "requiredChecks": [
+    {
+      "name": "report-tests",
+      "source": "app:101",
+      "accept": [
+        "SUCCESS"
+      ]
+    }
+  ],
+  "minApprovals": 1,
+  "requireResolvedThreads": true,
+  "route": "direct"
+}

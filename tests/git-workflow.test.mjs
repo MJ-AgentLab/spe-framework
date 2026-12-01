@@ -1,0 +1,267 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import test from 'node:test'
+
+const retainRef = 'refs/heads/keep'
+const write = (dir, name, content) => writeFileSync(path.join(dir, name), content)
+const read = (dir, name) => readFileSync(path.join(dir, name), 'utf8')
+
+function fixture(t) {
+  const temp = realpathSync.native(os.tmpdir())
+  const root = mkdtempSync(path.join(temp, 'spe-git-'))
+  t.after(() => {
+    assert.equal(path.dirname(realpathSync.native(root)), temp)
+    rmSync(root, { recursive: true, force: true })
+  })
+  const home = path.join(root, 'home')
+  const empty = path.join(root, 'empty')
+  mkdirSync(home)
+  mkdirSync(empty)
+  // Whitelist OS process-launch variables; do not inherit repository/config selectors.
+  const env = Object.fromEntries(Object.entries(process.env)
+    .filter(([name]) => /^(path|pathext|systemroot|comspec|windir|systemdrive)$/i.test(name)))
+  Object.assign(env, {
+    HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: home, TMP: root, TEMP: root, TMPDIR: root,
+    LC_ALL: 'C', GIT_CONFIG_NOSYSTEM: '1', GIT_ATTR_NOSYSTEM: '1',
+    GIT_CONFIG_GLOBAL: path.join(home, 'gitconfig'), GIT_TEMPLATE_DIR: empty,
+    GIT_ALLOW_PROTOCOL: 'file', GIT_TERMINAL_PROMPT: '0',
+    GIT_CEILING_DIRECTORIES: temp,
+    GIT_AUTHOR_NAME: 'Fixture', GIT_COMMITTER_NAME: 'Fixture',
+    GIT_AUTHOR_EMAIL: 'fixture@example.invalid', GIT_COMMITTER_EMAIL: 'fixture@example.invalid',
+    GIT_AUTHOR_DATE: '2001-01-01T00:00:00Z', GIT_COMMITTER_DATE: '2001-01-01T00:00:00Z',
+  })
+  function invoke(cwd, ...args) {
+    const result = spawnSync('git', args, { cwd, env, encoding: 'utf8', timeout: 30000 })
+    if (result.error) throw result.error
+    assert.notEqual(result.status, null, result.stderr)
+    return result
+  }
+  function git(cwd, ...args) {
+    const result = invoke(cwd, ...args)
+    assert.equal(result.status, 0, `git ${args.join(' ')}\n${result.stderr}`)
+    return result.stdout.trimEnd()
+  }
+  git(root, 'config', '--global', 'core.hooksPath', empty)
+  git(root, 'config', '--global', 'core.autocrlf', 'false')
+  const origin = path.join(root, 'origin.git')
+  const author = path.join(root, 'author')
+  git(root, 'init', '--bare', '--initial-branch=keep', origin)
+  git(root, 'clone', '--no-local', origin, author)
+  write(author, '.gitignore', '*.local\n')
+  write(author, 'work.txt', 'baseline\n')
+  write(author, 'other.txt', 'preserve\n')
+  git(author, 'add', '--', '.gitignore', 'work.txt', 'other.txt')
+  git(author, 'commit', '-m', 'Seed known baseline')
+  git(author, 'push', 'origin', `HEAD:${retainRef}`)
+  const base = git(origin, 'rev-parse', retainRef)
+  assert.equal(git(author, 'rev-parse', 'HEAD'), base)
+  const inspector = path.join(root, 'inspect-git.mjs')
+  copyFileSync(new URL('../supporting-library/automation/inspect-git.mjs', import.meta.url), inspector)
+  function runInspect(cwd, ref, ...expected) {
+    const result = spawnSync(process.execPath, [inspector, cwd, ref, ...expected],
+      { cwd: root, env, encoding: 'utf8', timeout: 30000 })
+    if (result.error) throw result.error
+    assert.notEqual(result.status, null, result.stderr)
+    return result
+  }
+  function inspect(cwd, ref, ...expected) {
+    const result = runInspect(cwd, ref, ...expected)
+    assert.equal(result.status, 0, result.stderr)
+    return JSON.parse(result.stdout)
+  }
+  return { root, author, origin, base, invoke, git, runInspect, inspect }
+}
+
+function commitWork(git, dir, content) {
+  assert.equal(git(dir, 'status', '--porcelain=v1', '--', 'work.txt'), '', 'work.txt already has changes')
+  assert.equal(git(dir, 'diff', '--cached', '--name-only'), '', 'index contains another staged change')
+  write(dir, 'work.txt', content + '\n')
+  const blob = git(dir, 'hash-object', '--', 'work.txt')
+  git(dir, 'add', '--', 'work.txt')
+  git(dir, 'diff', '--cached', '--check')
+  assert.equal(git(dir, 'diff', '--cached', '--name-only'), 'work.txt')
+  assert.equal(git(dir, 'rev-parse', ':work.txt'), blob)
+  git(dir, 'commit', '-m', content)
+  assert.equal(git(dir, 'rev-parse', 'HEAD:work.txt'), blob)
+  return git(dir, 'rev-parse', 'HEAD')
+}
+
+test('an occupied clone keeps its changes while a clean task worktree commits the reviewed index', t => {
+  const { root, author, origin, base, git, runInspect, inspect } = fixture(t)
+  write(author, 'other.txt', 'user staged\n')
+  git(author, 'add', '--', 'other.txt')
+  write(author, 'other.txt', 'user unstaged\n')
+  write(author, 'notes.txt', 'private notes\n')
+  write(author, 'settings.local', 'local override\n')
+  const indexBlob = git(author, 'rev-parse', ':other.txt')
+  assert.throws(() => commitWork(git, author, 'Requested correction'), /index contains another staged change/)
+  const isolated = path.join(root, 'isolated')
+  git(author, 'worktree', 'add', '-b', 'topic', isolated, base)
+  const tip = commitWork(git, isolated, 'Requested correction')
+  assert.equal(git(isolated, 'rev-parse', 'HEAD^'), base)
+  assert.equal(git(isolated, 'diff', '--name-only', base, tip), 'work.txt')
+  assert.equal(git(isolated, 'show', 'HEAD:work.txt'), 'Requested correction')
+  assert.equal(git(isolated, 'show', 'HEAD:other.txt'), 'preserve')
+  assert.equal(git(author, 'rev-parse', ':other.txt'), indexBlob)
+  assert.equal(read(author, 'other.txt'), 'user unstaged\n')
+  assert.equal(read(author, 'notes.txt'), 'private notes\n')
+  assert.equal(read(author, 'settings.local'), 'local override\n')
+  const info = inspect(author, retainRef, base)
+  assert.equal(info.kind, 'checkout')
+  assert.deepEqual(info.head, { ref: retainRef, oid: base })
+  assert.deepEqual(info.baseline, { input: retainRef, oid: base, expectedOid: base })
+  assert.deepEqual(info.changes, [
+    { code: 'MM', path: 'other.txt' }, { code: '??', path: 'notes.txt' }, { code: '!!', path: 'settings.local' },
+  ])
+  const mismatch = runInspect(author, retainRef, tip)
+  assert.equal(mismatch.status, 1)
+  assert.equal(JSON.parse(mismatch.stdout).baseline.oid, base)
+  assert.match(mismatch.stderr, /differs from the expected commit/)
+  assert.equal(runInspect(author, 'refs/heads/absent').status, 1)
+  const subdir = path.join(author, 'subdir')
+  mkdirSync(subdir)
+  assert.equal(runInspect(subdir, retainRef).status, 1)
+
+  // A pathspec would commit this whole file. Leave the user's index and bytes in place.
+  write(author, 'work.txt', 'user staged on task path\n')
+  git(author, 'add', '--', 'work.txt')
+  write(author, 'work.txt', 'user edits still in progress\n')
+  const mixedBlob = git(author, 'rev-parse', ':work.txt')
+  assert.throws(() => commitWork(git, author, 'Independent follow-up'), /work.txt already has changes/)
+  const followUp = commitWork(git, isolated, 'Independent follow-up')
+  assert.equal(git(isolated, 'rev-parse', 'HEAD^'), tip)
+  assert.equal(git(author, 'rev-parse', 'HEAD'), base)
+  assert.equal(git(author, 'rev-parse', ':work.txt'), mixedBlob)
+  assert.equal(read(author, 'work.txt'), 'user edits still in progress\n')
+  assert.equal(git(origin, 'rev-parse', retainRef), base)
+  t.diagnostic(`scoped commit=${tip} parent=${base}; isolated topic follow-up=${followUp}; shared keep unchanged`)
+})
+
+test('two clones fast-forward explicitly and preserve both sides of a divergence', t => {
+  const { root, author, origin, base, invoke, git, inspect } = fixture(t)
+  const peer = path.join(root, 'peer')
+  git(root, 'clone', '--no-local', origin, peer)
+  const fetched = commitWork(git, peer, 'Peer update')
+  git(peer, 'push', 'origin', `HEAD:${retainRef}`)
+  assert.equal(git(author, 'rev-parse', 'refs/remotes/origin/keep'), base)
+  git(author, 'fetch', '--no-tags', '--no-recurse-submodules', '--refmap=', 'origin', retainRef)
+  const fetchedOid = git(author, 'rev-parse', '--verify', 'FETCH_HEAD^{commit}')
+  assert.equal(fetchedOid, fetched)
+  assert.equal(git(author, 'rev-parse', 'HEAD'), base)
+  assert.equal(git(author, 'rev-parse', 'refs/remotes/origin/keep'), base)
+  git(author, 'merge', '--ff-only', fetchedOid)
+  assert.equal(git(author, 'rev-parse', 'HEAD'), fetched)
+
+  const localTip = commitWork(git, author, 'Local change')
+  const remoteTip = commitWork(git, peer, 'Peer independent change')
+  git(peer, 'push', 'origin', `HEAD:${retainRef}`)
+  git(author, 'fetch', 'origin', `${retainRef}:refs/remotes/origin/keep`)
+  assert.equal(git(author, 'rev-parse', 'refs/remotes/origin/keep'), remoteTip)
+  const diverged = inspect(author, 'refs/remotes/origin/keep', remoteTip)
+  assert.equal(diverged.upstream, 'refs/remotes/origin/keep')
+  assert.deepEqual(diverged.comparison, { ahead: 1, behind: 1 })
+  assert.equal(git(author, 'merge-base', localTip, remoteTip), fetched)
+  assert.notEqual(invoke(author, 'merge', '--ff-only', remoteTip).status, 0)
+  const push = invoke(author, 'push', '--porcelain', 'origin', `HEAD:${retainRef}`)
+  assert.notEqual(push.status, 0)
+  assert.match(push.stdout, /\[rejected\] \(non-fast-forward\)/)
+  assert.equal(git(author, 'rev-parse', 'HEAD'), localTip)
+  assert.equal(read(author, 'work.txt'), 'Local change\n')
+  assert.equal(git(origin, 'rev-parse', retainRef), remoteTip)
+  t.diagnostic(`ff ${base} -> ${fetched}; divergence kept local=${localTip} origin/keep=${remoteTip}`)
+})
+
+test('bare repository with linked worktrees checks its named retention branch before cleanup', t => {
+  const { root, origin, base, invoke, git, inspect } = fixture(t)
+  const common = path.join(root, 'common.git')
+  const keep = path.join(root, 'keep-tree')
+  const task = path.join(root, 'task-tree')
+  const notes = path.join(root, 'notes-tree')
+  git(root, 'clone', '--bare', '--no-local', origin, common)
+  git(common, 'worktree', 'add', keep, 'keep')
+  assert.equal(git(common, 'rev-parse', '--is-bare-repository'), 'true')
+  assert.equal(git(keep, 'rev-parse', '--is-bare-repository'), 'false')
+  assert.equal(realpathSync.native(git(keep, 'rev-parse', '--path-format=absolute', '--git-common-dir')), common)
+  const start = git(common, 'rev-parse', `${retainRef}^{commit}`)
+  assert.equal(start, base)
+  git(common, 'worktree', 'add', '-b', 'feature', task, start)
+  const tip = commitWork(git, task, 'Feature complete')
+  assert.equal(git(task, 'rev-parse', 'HEAD^'), start)
+  assert.equal(invoke(common, 'merge-base', '--is-ancestor', tip, retainRef).status, 1)
+  git(common, 'branch', 'unmerged-copy', tip)
+  assert.notEqual(invoke(keep, 'branch', '-d', 'unmerged-copy').status, 0)
+  assert.equal(git(common, 'rev-parse', 'refs/heads/unmerged-copy'), tip)
+
+  git(common, 'worktree', 'add', '-b', 'local-notes', notes, start)
+  write(notes, 'settings.local', 'keep ignored\n')
+  git(notes, 'update-index', '--assume-unchanged', 'other.txt')
+  write(notes, 'other.txt', 'private local adjustment\n')
+  assert.equal(git(notes, 'status', '--porcelain=v1', '--untracked-files=all'), '')
+  const linked = inspect(notes, start)
+  assert.equal(linked.kind, 'linked-worktree')
+  assert.equal(linked.commonDir, common)
+  assert.deepEqual(linked.changes, [{ code: '!!', path: 'settings.local' }])
+  assert.deepEqual(linked.indexExceptions, [{ flag: 'h', path: 'other.txt' }])
+  write(notes, 'notes.txt', 'keep untracked\n')
+  assert.notEqual(invoke(common, 'worktree', 'remove', notes).status, 0)
+
+  const deliveryRef = 'refs/heads/lab-delivery'
+  assert.equal(realpathSync.native(git(task, 'remote', 'get-url', '--push', 'origin')), origin)
+  assert.equal(invoke(task, 'ls-remote', '--exit-code', '--refs', 'origin', deliveryRef).status, 2)
+  git(task, 'push', 'origin', `${tip}:${deliveryRef}`)
+  assert.equal(git(task, 'ls-remote', '--exit-code', '--refs', 'origin', deliveryRef), tip + '\t' + deliveryRef)
+  git(keep, 'fetch', '--no-tags', '--no-recurse-submodules', '--refmap=', 'origin', deliveryRef)
+  const incoming = git(keep, 'rev-parse', '--verify', 'FETCH_HEAD^{commit}')
+  assert.equal(incoming, tip)
+  assert.equal(git(keep, 'symbolic-ref', 'HEAD'), retainRef)
+  assert.equal(git(keep, 'rev-parse', 'HEAD'), start)
+  assert.deepEqual(inspect(keep, incoming).changes, [])
+  git(keep, 'merge', '--ff-only', '--no-overwrite-ignore', incoming)
+  git(common, '--no-replace-objects', 'merge-base', '--is-ancestor', tip, retainRef)
+  const retained = inspect(common, retainRef, tip)
+  assert.equal(retained.kind, 'bare')
+  assert.equal(retained.changes, null)
+  assert.deepEqual(new Set(retained.worktrees.map(tree => realpathSync.native(tree.path))),
+    new Set([common, keep, task, notes]))
+  assert.deepEqual(inspect(task, retainRef, tip).changes, [])
+  git(common, 'worktree', 'remove', task)
+  git(keep, 'branch', '-d', 'feature')
+  assert.equal(existsSync(task), false)
+  assert.equal(invoke(common, 'show-ref', '--verify', '--quiet', 'refs/heads/feature').status, 1)
+  assert.equal(git(common, 'rev-parse', retainRef), tip)
+  assert.equal(git(notes, 'rev-parse', 'HEAD'), base)
+  assert.equal(read(notes, 'settings.local'), 'keep ignored\n')
+  assert.equal(read(notes, 'notes.txt'), 'keep untracked\n')
+  assert.equal(read(notes, 'other.txt'), 'private local adjustment\n')
+  assert.equal(git(origin, 'rev-parse', retainRef), base)
+  assert.equal(git(keep, 'ls-remote', '--exit-code', '--refs', 'origin', deliveryRef), tip + '\t' + deliveryRef)
+  t.diagnostic(`pushed and fetched ${deliveryRef}=${tip}; cleaned local feature; local ${retainRef}=${tip}; shared keep=${base}; dirty sibling preserved`)
+})
+
+test('preflight identifies an unborn branch, a detached HEAD and an unresolved merge', t => {
+  const { root, author, base, git, inspect, invoke, runInspect } = fixture(t)
+  const emptyRepo = path.join(root, 'unborn')
+  git(root, 'init', '--initial-branch=pending', emptyRepo)
+  const empty = runInspect(emptyRepo, 'refs/heads/pending')
+  assert.equal(empty.status, 1)
+  assert.match(empty.stderr, /HEAD has no resolvable commit/)
+
+  git(author, 'switch', '--detach', base)
+  assert.deepEqual(inspect(author, retainRef).head, { ref: null, oid: base })
+  git(author, 'switch', '-c', 'alternative', base)
+  const alternative = commitWork(git, author, 'Alternative wording')
+  git(author, 'switch', 'keep')
+  const keep = commitWork(git, author, 'Current wording')
+  assert.notEqual(invoke(author, 'merge', '--no-edit', alternative).status, 0)
+  const indexPath = path.join(author, '.git', 'index')
+  const before = readFileSync(indexPath)
+  const blocked = inspect(author, alternative)
+  assert.equal(blocked.head.oid, keep)
+  assert.ok(blocked.operationMarkers.includes('MERGE_HEAD'))
+  assert.deepEqual(blocked.changes, [{ code: 'UU', path: 'work.txt' }])
+  assert.deepEqual(readFileSync(indexPath), before)
+  assert.equal(git(author, 'rev-parse', 'MERGE_HEAD'), alternative)
+})
