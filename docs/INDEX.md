@@ -15,6 +15,8 @@
 
 ## 维护本仓库
 
+- 查阅[首发前决策记录](prelaunch-decisions.md)，了解早期取舍的理由、证据及现行规则。
+
 - 准备裸仓库和任务工作树时，查阅[工作区入口](PROJECT.md#工作区入口)及[初始化脚本](../spe-framework-clone-bare.ps1)。
 
 - 开始、恢复或收尾任务使用 [spe-task-flow](../.agents/skills/spe-task-flow/SKILL.md)。技术审查使用 [spe-review-pr](../.agents/skills/spe-review-pr/SKILL.md)，成品核验使用 [spe-verify-delivery](../.agents/skills/spe-verify-delivery/SKILL.md)。工作分工见[维护约定](../AGENTS.md)，分支与接受条件见[项目协作约定](PROJECT.md#6-本项目的协作约定)，Issue、分支、PR 和任务提交的格式见[命名约定](PROJECT.md#命名约定)。

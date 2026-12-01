@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- 从项目索引可查[首发前决策记录](docs/prelaunch-decisions.md)，追溯早期委托、工程取舍和试验结果。
+
 - 为 SPE 维护者提供[工作区初始化入口](docs/PROJECT.md#工作区入口)，按 Issue 分支名建立或复用关联工作树。
 
 - 统一 SPE 仓库的 [Issue、任务分支、PR 和任务提交命名](docs/PROJECT.md#命名约定)，同步任务和审查 Skill，并在 PR CI 中检查分支与标题。
