@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- 统一 SPE 仓库的 [Issue、任务分支、PR 和任务提交命名](docs/PROJECT.md#命名约定)，同步任务和审查 Skill，并在 PR CI 中检查分支与标题。
+
 - 增设 [SPE 仓库任务流程](.agents/skills/spe-task-flow/SKILL.md)，从需求和 Issue 接续到准确候选、Owner 接受及合并收尾。
 - 补充[文档管理标准](standards/documentation/README.md)，明确轻量任务和复杂需求的记录位置、Working PLAN 的完成条件及长期结论的正本。
 

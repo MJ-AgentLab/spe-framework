@@ -26,7 +26,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 ## 3. 工程条件与边界
 
-规范、模板和 Skill 使用 Markdown。三个本地检查器使用 Node.js，Git 检查及相关测试还需 Git。仓库工作流选择 Windows 和 Node.js 22，其他操作系统的结果按实际运行记录判断。公开的第三方 PR 观测仅用于复验其采集时的历史状态。[检查工作流](../.github/workflows/checks.yml) · [公开观测数据](verification/github-public-observations.json)
+规范、模板和 Skill 使用 Markdown。框架提供的三个通用检查器使用 Node.js，Git 检查及相关测试还需 Git。仓库工作流选择 Windows 和 Node.js 22，其他操作系统的结果按实际运行记录判断。公开的第三方 PR 观测仅用于复验其采集时的历史状态。[检查工作流](../.github/workflows/checks.yml) · [公开观测数据](verification/github-public-observations.json)
 
 维护者只将有权公开的内容纳入提交。凭据留在使用者的认证环境中。操作其他仓库、生产环境或外部服务时，先确定对应对象和权限。SPE 自身的协作方式见第 6 节。
 
@@ -49,3 +49,25 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 **合并条件。** 主 PR 需要核心成果、候选版本的必需检查、独立试用证据及 Owner 对具名成果和范围的接受。Codex 负责把证据和决定关联到准确提交。若候选变化影响已接受结果，复验并请 Owner 接受受影响部分。由 Owner 或获准的 Codex 以 merge commit 合并。子 PR 通过与主 PR 等价的检查后，可由已获任务分支授权的 Codex 合并，并将命令、结果和余项带回主 PR。草稿、冲突、必需检查失败会阻止合并，关键证据未知时先补证。收尾时回读目标分支与 Issue，按[Git 清理规则](../standards/version-control/README.md#4-清理与恢复)核对保留位置和清理授权。
 
 **平台配置。** [仓库规则集](../.github/rulesets/main.json)定义 `main` 通过 PR 更新，只允许 merge commit，要求解决讨论、同步目标分支，并通过 GitHub Actions（App ID `15368`）的 `SPE checks`。规则集禁止删除和强推，平台必需批准数设为 0。Owner 对成品的接受另记于任务或 PR。2026-12-01 回读时，`main` 无生效规则集或经典分支保护，仓库允许 merge commit、squash 和 rebase。规则集待获授权者启用并回读。
+
+### 命名约定
+
+SPE 仓库从任务的主要交付目的选一种类型，主 Issue、任务分支、PR 和任务提交使用同一类型。类型词用小写英文，摘要写清实际结果，正文保留范围和验收证据。
+
+| 类型 | 何时使用 |
+|---|---|
+| `feature` | 新增对使用者可见的能力。 |
+| `fix` | 修复现有行为的缺陷。 |
+| `docs` | 修订文档、说明或示例。 |
+| `chore` | 维护仓库、依赖、CI 或协作流程。 |
+
+| 对象 | 格式 | 示例 |
+|---|---|---|
+| Issue 标题 | `<type>: <任务摘要>` | `docs: 补充项目启动示例` |
+| 任务分支 | `<type>/<Issue 编号>-<简短描述>` | `docs/17-add-bootstrap-example` |
+| PR 标题 | `<type>: <变更摘要> (#<Issue 编号>)` | `docs: 添加项目启动示例 (#17)` |
+| 任务提交标题 | `<type>: <改动摘要> (#<Issue 编号>)` | `docs: 添加启动步骤示例 (#17)` |
+
+分支描述由小写英文字母或数字组成的字段构成，字段间用单个连字符分隔。一个 PR 涉及多个 Issue 时，分支和标题使用承接本次交付的主 Issue 编号，其他关联及覆盖范围写在 PR 正文。GitHub 合并提交和同步 `main` 的 merge commit 使用各自的默认标题。
+
+建 Issue 后使用平台分配的实际编号来命名分支和 PR。送审候选须按本节命名，PR 审查核对关联 Issue 的标题、分支及 PR 标题中的类型与编号，以及本次任务提交。现有 [SPE checks](../.github/workflows/checks.yml) 用 PR 事件自动检查分支和 PR 标题的格式，以及两者的类型和 Issue 编号是否一致。关联 Issue 的实际存在、标题和提交标题由审查核对。已关闭的 Issue、已合并的 PR 和已结束的任务分支保留原名。

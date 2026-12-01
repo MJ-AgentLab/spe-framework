@@ -49,6 +49,29 @@ function fixture(t) {
   return { root, policy, snapshot, check, invoke, policyPath, snapshotPath }
 }
 
+test('SPE PR naming checks the pull_request event title against the actual source branch', t => {
+  const { root } = fixture(t)
+  const namingCli = fileURLToPath(new URL('../.github/scripts/check-pr-naming.mjs', import.meta.url))
+  const eventPath = path.join(root, 'event.json')
+  const cases = [
+    ['feature/17-add-check', 'feature: 增加检查 (#17)', 0, /命名通过/],
+    ['docs/17-update-guide', 'docs: 改 (#17)', 0, /命名通过/],
+    ['codex/17-update-guide', 'docs: 更新指南 (#17)', 1, /来源分支/],
+    ['docs/17-Update-Guide', 'docs: 更新指南 (#17)', 1, /来源分支/],
+    ['docs/17-update-guide', '更新指南', 1, /PR 标题应使用/],
+    ['docs/17-update-guide', 'docs: 更新指南 (#18)', 1, /必须一致/],
+    ['docs/17-update-guide', 'chore: 更新指南 (#17)', 1, /必须一致/],
+    ['docs/17-update-guide', 'docs:   (#17)', 1, /PR 标题应使用/],
+  ]
+  for (const [ref, title, status, message] of cases) {
+    writeFileSync(eventPath, JSON.stringify({ pull_request: { title, head: { ref } } }))
+    const result = spawnSync(process.execPath, [namingCli, eventPath], { cwd: root, encoding: 'utf8', timeout: 30000 })
+    if (result.error) throw result.error
+    assert.equal(result.status, status, result.stdout + result.stderr)
+    assert.match(result.stdout + result.stderr, message)
+  }
+})
+
 test('complete evidence distinguishes direct merge eligibility from eligibility to enter a queue', t => {
   const { policy, snapshot, check } = fixture(t)
   policy.route = 'direct'

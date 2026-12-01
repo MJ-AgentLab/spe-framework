@@ -21,6 +21,10 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
+      - name: Check PR title and source branch
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: node .github/scripts/check-pr-naming.mjs "$env:GITHUB_EVENT_PATH"
       - name: Check tracked Markdown files
         shell: pwsh
         run: |
