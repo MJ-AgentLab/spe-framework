@@ -14,4 +14,4 @@
 
 开工前查看真实 Git 根、分支、基线和工作区差异，保护任务外变更。改文档时沿用原有正本并修复入口。改规则时一起核对配套模板、Skill、脚本与实际行为。引用外部项目经验时，核对来源与版本，只纳入获准公开且能说明适用条件、约束和验证方式的内容。[Git 工程标准](standards/version-control/README.md) · [文档维护 Skill](supporting-library/skills/maintain-docs/SKILL.md)
 
-主 PR、子 PR、Owner 接受和合并授权按[本项目的协作约定](docs/PROJECT.md#6-本项目的协作约定)执行。Codex 核对目标与候选提交，验证合并结果、Issue 状态及保留位置，并交接未完成事项。按实际影响更新项目定义、索引和变更记录。[PR 审查 Skill](supporting-library/skills/review-github-change/SKILL.md)
+开始、恢复或收尾 SPE 仓库任务时，按 [spe-task-flow](.agents/skills/spe-task-flow/SKILL.md) 衔接已有成果。主 PR、子 PR、Owner 接受和合并授权按[本项目的协作约定](docs/PROJECT.md#6-本项目的协作约定)执行。Codex 核对目标与候选提交，验证合并结果、Issue 状态及保留位置，并交接未完成事项。按实际影响更新项目定义、索引和变更记录。[PR 审查 Skill](supporting-library/skills/review-github-change/SKILL.md)

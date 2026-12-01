@@ -37,7 +37,7 @@
 
 ## 3. 任务交付（Task Delivery）
 
-任务流程按风险和复杂度裁剪。简单且明确的单任务可以直接在任务跟踪项中保存原意；不强制所有需求编写独立 INTENT、PLAN、SPEC 或 ADR。
+任务流程按风险和复杂度裁剪。简单且明确的单任务可以直接在任务跟踪项中保存原意和计划。复杂需求的记录位置及适用文档见[文档管理标准](standards/documentation/README.md#1-选定正本)。
 
 接到请求时，先用[需求管理标准](standards/requirements/README.md)判断本次是保存原意、补足事实或决定，还是交给任务实施。需要操作步骤时按 [Intake Skill](supporting-library/skills/intake-requirement/SKILL.md)执行，可将 [Intake 提纲](supporting-library/templates/INTAKE.md)填入已有任务。
 

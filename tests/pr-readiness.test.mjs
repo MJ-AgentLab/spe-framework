@@ -351,6 +351,7 @@ test('local Issue and PR drafts trace one real Git change and distinguish its ev
   }
   const issue = draft('ISSUE_TEMPLATE/task.md', 'issue.md', [
     id + ' requests the open status and a later localized label.', 'Show open for this task. The localized label is pending.',
+    'Update status.txt and verify the committed value. Keep localization work in this Issue.',
     'See [PR draft](pr.md) for the open status.',
   ])
   const pr = draft('PULL_REQUEST_TEMPLATE.md', 'pr.md', [

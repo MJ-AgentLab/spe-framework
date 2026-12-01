@@ -15,7 +15,7 @@
 
 ## 维护本仓库
 
-- 工作分工见[维护约定](../AGENTS.md)，分支与接受条件见[本项目的协作约定](PROJECT.md#6-本项目的协作约定)。Codex 的[仓库 PR 审查入口](../.agents/skills/spe-review-pr/SKILL.md)和[仓库交付验证入口](../.agents/skills/spe-verify-delivery/SKILL.md)引用上表的通用 Skill。
+- 开始、恢复或收尾任务使用 [spe-task-flow](../.agents/skills/spe-task-flow/SKILL.md)。技术审查使用 [spe-review-pr](../.agents/skills/spe-review-pr/SKILL.md)，成品核验使用 [spe-verify-delivery](../.agents/skills/spe-verify-delivery/SKILL.md)。工作分工见[维护约定](../AGENTS.md)，分支与接受条件见[项目协作约定](PROJECT.md#6-本项目的协作约定)。
 - SPE 实际采用的 [Issue 模板](../.github/ISSUE_TEMPLATE/task.md)和 [PR 模板](../.github/pull_request_template.md)位于 GitHub 识别的目录。[检查工作流](../.github/workflows/checks.yml)与[主分支规则集](../.github/rulesets/main.json)供目标仓库配置与核验。
 - 本地回归覆盖[文档引用](../tests/check-docs.test.mjs)、[Git 工作流](../tests/git-workflow.test.mjs)和 [PR 就绪判断](../tests/pr-readiness.test.mjs)。PR 测试读取[公开观测数据](verification/github-public-observations.json)以及样例的[策略](../supporting-library/examples/github-review/policy.json)和[快照](../supporting-library/examples/github-review/snapshot.json)。
 - 面向使用者的变化从[变更记录](../CHANGELOG.md)查阅。
