@@ -1,0 +1,33 @@
+{
+  "origin": "https://github.com/example/product.git",
+  "workspace": "product",
+  "longLived": [
+    "main",
+    "develop"
+  ],
+  "requireIssue": false,
+  "oneMainPrPerIssue": false,
+  "routes": [
+    {
+      "name": "feature",
+      "source": "feature/[a-z0-9]+(?:-[a-z0-9]+)*",
+      "action": "task",
+      "baseline": "develop",
+      "prTarget": "develop"
+    },
+    {
+      "name": "hotfix",
+      "source": "hotfix/[a-z0-9]+(?:-[a-z0-9]+)*",
+      "action": "task",
+      "baseline": "main",
+      "prTarget": "main"
+    },
+    {
+      "name": "release",
+      "source": "develop",
+      "action": "existing",
+      "baseline": "develop",
+      "prTarget": "main"
+    }
+  ]
+}

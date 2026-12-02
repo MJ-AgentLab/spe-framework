@@ -59,6 +59,8 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 **平台配置。** [仓库规则集](../.github/rulesets/main.json)定义 `main` 通过 PR 更新，只允许 merge commit，要求解决讨论、同步目标分支，并通过 GitHub Actions（App ID `15368`）的 `SPE checks`。规则集禁止删除和强推，平台必需批准数设为 0。Owner 对成品的接受另记于任务或 PR。2026-12-01 回读时，`main` 无生效规则集或经典分支保护，仓库允许 merge commit、squash 和 rebase。规则集待获授权者启用并回读。
 
+本仓库的单主线配置随独立脚本分发。对外提供的通用选项见[分支策略](../standards/version-control/workspace-policy.md)，采用范围和外部试用条件见[实例化需求](workspace-adoption/INTENT.md)。
+
 ### 工作区入口
 
 [SPE 初始化脚本](../spe-framework-clone-bare.ps1)由本仓库版本管理。在 Windows 上使用 PowerShell 和 Git。维护者将已接受版本的同名脚本放在工程父目录，与计划使用的 `spe-framework/` 同级。脚本用自身所在目录定位工作区，可从任意终端目录用绝对路径调用。正式路径有历史仓库时，须先决定其迁址和保留位置，再启用同级入口。

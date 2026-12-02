@@ -4,6 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpat
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
+import { inspectPull } from '../supporting-library/skills/create-or-reuse-pr/scripts/check-pr.mjs'
 import { pathToFileURL } from 'node:url'
 
 const retainRef = 'refs/heads/keep'
@@ -476,4 +477,84 @@ test('SPE bootstrap reuses the registered location of a moved task worktree', bo
   assert.equal(read(nominal, 'other-operator.txt'), 'keep the occupied nominal path\n')
   assert.equal(existsSync(path.join(nominal, '.git')), false)
   assert.equal(git(common, 'worktree', 'list', '--porcelain'), registration)
+})
+
+
+test('one project policy drives feature, hotfix and release worktrees and submitted candidates', bootstrapOptions, t => {
+  const { root, author, origin, git, env, base } = fixture(t, 'main')
+  const script = path.join(root, 'spe-framework-clone-bare.ps1')
+  copyFileSync(new URL('../spe-framework-clone-bare.ps1', import.meta.url), script)
+  const policy = JSON.parse(readFileSync(new URL('../supporting-library/examples/git-workspace/two-branches.json', import.meta.url)))
+  policy.origin = pathToFileURL(origin).href
+  const policyPath = path.join(root, 'policy.json')
+  writeFileSync(policyPath, JSON.stringify(policy))
+  git(author, 'remote', 'set-url', 'origin', policy.origin)
+  git(author, 'switch', '-c', 'develop')
+  const development = commitWork(git, author, 'Distinct develop base')
+  git(author, 'push', 'origin', 'develop')
+
+  function invoke(...args) {
+    const result = spawnSync('pwsh', ['-NoProfile', '-NonInteractive', '-File', script, '-Policy', policyPath, ...args],
+      { cwd: author, env, encoding: 'utf8', timeout: 30000 })
+    if (result.error) throw result.error
+    return result
+  }
+  function inspect(...args) {
+    const result = invoke(...args)
+    assert.equal(result.status, 0, result.stderr)
+    return JSON.parse(result.stdout)
+  }
+
+  const feature = inspect('-Branch', 'feature/search')
+  assert.equal(feature.head, development)
+  assert.equal(feature.fetchedBaseline, development)
+  assert.equal(feature.prTarget, 'develop')
+  const hotfix = inspect('-Branch', 'hotfix/search')
+  assert.equal(hotfix.head, base)
+  assert.equal(hotfix.prTarget, 'main')
+  const release = inspect('-Branch', 'develop')
+  assert.equal(release.head, development)
+  assert.equal(release.prTarget, 'main')
+  assert.equal(release.fetchedBaseline, null)
+  assert.equal(inspect('-PrWorktree', author).head, development) // ordinary clone
+  const tip = commitWork(git, feature.worktree, 'Implement search')
+  assert.notEqual(tip, feature.head)
+  assert.notEqual(invoke('-PrWorktree', feature.worktree).status, 0)
+  git(feature.worktree, 'push', 'origin', 'feature/search')
+  const candidate = inspect('-PrWorktree', feature.worktree)
+  assert.equal(candidate.head, tip)
+  assert.equal(candidate.prTarget, 'develop')
+  write(feature.worktree, 'notes.txt', 'preserve me\n')
+  git(feature.worktree, 'add', '--', 'notes.txt')
+  write(feature.worktree, 'notes.txt', 'preserve edit\n')
+  const reopened = inspect('-Branch', candidate.branch)
+  assert.equal(reopened.worktree, feature.worktree)
+  assert.equal(reopened.head, tip)
+  assert.deepEqual(reopened.status, ['AM notes.txt'])
+  git(feature.worktree, 'push', 'origin', tip + ':refs/heads/feature/remote')
+  const remote = inspect('-Branch', 'feature/remote')
+  assert.equal(remote.head, tip)
+  assert.equal(remote.upstream, 'origin/feature/remote')
+  const registration = git(feature.worktree, 'worktree', 'list', '--porcelain')
+  assert.notEqual(invoke('-Branch', 'feature/../escape').status, 0)
+  assert.equal(git(feature.worktree, 'worktree', 'list', '--porcelain'), registration)
+})
+
+test('PR readback accepts the published candidate and reports conflicting targets, repositories and old SHAs', () => {
+  const repo = { html_url: 'https://github.com/example/product' }
+  const head = 'a'.repeat(40)
+  const candidate = { origin: repo.html_url + '.git', branch: 'feature/search', prTarget: 'develop', head }
+  const pull = { number: 8, html_url: repo.html_url + '/pull/8', state: 'open',
+    head: { repo, ref: candidate.branch, sha: head }, base: { repo, ref: 'develop' } }
+  for (const view of [pull, structuredClone(pull)]) {
+    assert.deepEqual(inspectPull(candidate, view), { url: pull.html_url, head, target: 'develop', problems: [] })
+  }
+  assert.deepEqual(inspectPull(candidate, { ...pull, base: { repo, ref: 'main' } }).problems, ['unexpected target branch'])
+  assert.deepEqual(inspectPull(candidate, { ...pull, head: { ...pull.head, sha: 'b'.repeat(40) } }).problems, ['candidate head changed'])
+  assert.deepEqual(inspectPull(candidate, { ...pull, head: { ...pull.head, repo: { html_url: 'https://github.com/other/product' } } }).problems,
+    ['unexpected source or target repository'])
+  const child = { ...candidate, childPrTarget: 'parent-head', branch: 'feature/part' }
+  const sub = { ...pull, number: 9, head: { ...pull.head, ref: child.branch }, base: { repo, ref: pull.head.ref } }
+  assert.deepEqual(inspectPull(child, sub, pull).problems, [])
+  assert.ok(inspectPull(child, sub, { ...pull, state: 'closed' }).problems.length)
 })

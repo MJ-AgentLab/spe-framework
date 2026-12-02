@@ -2,6 +2,8 @@
 
 适用于选择 GitHub Issues 或 Pull Requests（PR）协作的项目。需求范围与任务拆分沿用[需求管理标准](../requirements/README.md)，分支、基线与提交的确认沿用[Git 工程管理标准](../version-control/README.md)。项目指定适用仓库、目标分支、审查职责、验证要求和可用的合并方式。
 
+采用项目可按[同一份分支策略](../version-control/workspace-policy.md)准备工作树并[创建或复用 PR](../../supporting-library/skills/create-or-reuse-pr/SKILL.md)，再核对本标准的实际审查条件。
+
 ## 1. 从 Issue 到 PR
 
 Issue 可承载一次任务的原意、范围、成功条件及执行进度，也可引用独立需求。提出 PR 时关联实际 Issue 或项目采用的任务记录，说明本次覆盖哪些条件、改动的理由及边界、验证对象与结果、风险和仍待完成的部分。多项需求共用一个 PR 时逐项说明去向。
