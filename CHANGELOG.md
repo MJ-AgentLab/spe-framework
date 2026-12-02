@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- 新增可从项目 AGENTS 挂接的[对话总结与改名规则](standards/execution/session-maintenance.md)，供团队总结进展、推荐标题和核实聊天改名结果。
+
 - 从项目索引可查[首发前决策记录](docs/prelaunch-decisions.md)，追溯早期委托、工程取舍和试验结果。
 
 - 提供可独立采用的 [HTML 学习制品 Site 命名规范](standards/documentation/site-naming.md)和本地示例，覆盖页面命名、既有 Site 复用及托管交付的核验。
