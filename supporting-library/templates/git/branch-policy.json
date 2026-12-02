@@ -1,0 +1,19 @@
+{
+  "origin": "https://github.com/example/project.git",
+  "workspace": "project",
+  "longLived": [
+    "main"
+  ],
+  "requireIssue": true,
+  "oneMainPrPerIssue": true,
+  "childPrTarget": "parent-head",
+  "routes": [
+    {
+      "name": "task",
+      "source": "(feature|fix|docs|chore)/[1-9][0-9]*-[a-z0-9]+(?:-[a-z0-9]+)*",
+      "action": "task",
+      "baseline": "main",
+      "prTarget": "main"
+    }
+  ]
+}

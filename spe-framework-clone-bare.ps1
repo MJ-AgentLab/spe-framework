@@ -1,18 +1,90 @@
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName="Workspace")]
 param(
-    [ValidateNotNullOrEmpty()]
-    [string]$Branch = 'main'
+    [ValidateNotNullOrEmpty()][string]$Branch,
+    [ValidateNotNullOrEmpty()][string]$Policy,
+    [Parameter(ParameterSetName="Route")][switch]$ShowRoute,
+    [Parameter(Mandatory, ParameterSetName="Candidate")][string]$PrWorktree
 )
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
-$origin = 'https://github.com/MJ-AgentLab/spe-framework.git'
 $fetchPattern = '+refs/heads/*:refs/remotes/origin/*'
-$workspace = Join-Path $PSScriptRoot 'spe-framework'
-$bare = Join-Path $workspace '.bare'
-$pointer = Join-Path $workspace '.git'
-$mainPath = Join-Path $workspace 'main'
 $comparison = [StringComparison]::OrdinalIgnoreCase
+
+function Assert-PathPart([string]$Part) {
+    if ($Part -cnotmatch '\A[A-Za-z0-9][A-Za-z0-9._-]*\z' -or $Part.EndsWith('.') -or
+        $Part -match '^(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])(\.|$)') {
+        throw "Invalid path component '$Part'"
+    }
+}
+
+function Read-BranchPolicy {
+    if ($Policy) {
+        $config = Get-Content -LiteralPath $Policy -Raw -Encoding UTF8 | ConvertFrom-Json
+    } else {
+        # The standalone SPE entry carries its project policy even before a checkout exists.
+        $config = [pscustomobject]@{
+            origin = 'https://github.com/MJ-AgentLab/spe-framework.git'
+            workspace = 'spe-framework'
+            longLived = @('main')
+            requireIssue = $true
+            oneMainPrPerIssue = $true
+            childPrTarget = 'parent-head'
+            routes = @([pscustomobject]@{
+                name = 'task'; source = '(feature|fix|docs|chore)/[1-9][0-9]*-[a-z0-9]+(?:-[a-z0-9]+)*'
+                action = 'task'; baseline = 'main'; prTarget = 'main'
+            })
+        }
+    }
+    Assert-PathPart $config.workspace
+    if ($config.origin -isnot [string] -or $config.origin -cnotmatch '\A(?:https|ssh|file)://[^\s]+\z' -or
+        $config.longLived -isnot [array] -or $config.longLived.Count -eq 0 -or
+        $config.routes -isnot [array] -or $config.routes.Count -eq 0 -or
+        $config.requireIssue -isnot [bool] -or $config.oneMainPrPerIssue -isnot [bool] -or
+        ($config.childPrTarget -and $config.childPrTarget -cne 'parent-head')) {
+        throw 'Invalid branch policy: check origin, longLived, routes and Issue/child PR settings'
+    }
+    $seen = @{}
+    foreach ($name in $config.longLived) {
+        Assert-PathPart $name
+        $null = Invoke-Git @('check-ref-format', '--branch', $name)
+        if ($seen.ContainsKey($name) -or $name -ieq 'HEAD') { throw "Invalid or duplicate long-lived branch '$name'" }
+        $seen[$name] = $true
+    }
+    foreach ($rule in $config.routes) {
+        if (-not $rule.name -or -not $rule.source -or $rule.action -cnotin @('task','existing') -or
+            $rule.baseline -cnotin $config.longLived -or $rule.prTarget -cnotin $config.longLived) {
+            throw "Invalid route '$($rule.name)'"
+        }
+        $null = [regex]::new('\A(?:' + $rule.source + ')\z')
+    }
+    return $config
+}
+
+function Resolve-BranchRoute($Config, [string]$Name) {
+    foreach ($part in $Name.Split('/')) { Assert-PathPart $part }
+    $null = Invoke-Git @('check-ref-format', '--branch', $Name)
+    $permanent = $Config.longLived -ccontains $Name
+    $rules = @($Config.routes | Where-Object {
+        [regex]::IsMatch($Name, '\A(?:' + $_.source + ')\z', [Text.RegularExpressions.RegexOptions]::CultureInvariant,
+            [TimeSpan]::FromMilliseconds(500))
+    })
+    if ($rules.Count -gt 1 -or ($rules.Count -eq 0 -and -not $permanent)) {
+        throw "Invalid branch '$Name' for '$workspace': expected exactly one matching policy route"
+    }
+    $rule = $rules | Select-Object -First 1
+    if ($rule -and (($rule.action -ceq 'existing') -ne $permanent -or
+        ($permanent -and $rule.baseline -cne $Name) -or $rule.prTarget -ceq $Name)) {
+        throw "Invalid route '$($rule.name)' for '$Name': check existing source, baseline and PR target"
+    }
+    return [pscustomobject]@{
+        origin = $Config.origin; branch = $Name; route = $rule.name
+        action = if ($permanent) { 'existing' } else { 'task' }
+        baseline = if ($permanent) { $Name } else { $rule.baseline }
+        prTarget = $rule.prTarget; requireIssue = $Config.requireIssue
+        oneMainPrPerIssue = $Config.oneMainPrPerIssue; childPrTarget = $Config.childPrTarget
+    }
+}
 
 function Invoke-Git([string[]]$Arguments, [int[]]$AllowedCodes = @(0)) {
     $ErrorActionPreference = 'Continue'
@@ -103,9 +175,9 @@ function Get-Target([string]$Name, [string]$NominalPath, [object[]]$Trees, [stri
     $path = $NominalPath
     if ($attached.Count -eq 1) {
         $path = $attached[0].Path
-        if ($Name -ceq 'main') {
+        if ($Name -cin $config.longLived) {
             if (-not $path.Equals($NominalPath, $comparison)) {
-                throw "Main is registered at '$path' instead of '$NominalPath'"
+                throw "Long-lived branch '$Name' is registered at '$path' instead of '$NominalPath'"
             }
             $path = $NominalPath
         }
@@ -206,14 +278,44 @@ try {
     foreach ($name in @('GIT_DIR', 'GIT_COMMON_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_NAMESPACE')) {
         if ([Environment]::GetEnvironmentVariable($name)) { throw "Remove $name before accessing '$workspace'" }
     }
-    $isMain = $Branch -ceq 'main'
-    if (-not $isMain -and $Branch -cnotmatch '\A(feature|fix|docs|chore)/[1-9][0-9]*-[a-z0-9]+(?:-[a-z0-9]+)*\z') {
-        throw "Invalid branch '$Branch' for '$workspace'; use main or <type>/<Issue-number>-<slug>"
+    $config = Read-BranchPolicy
+    $origin = $config.origin
+    $workspace = Join-Path $PSScriptRoot $config.workspace
+    $bare = Join-Path $workspace '.bare'
+    $pointer = Join-Path $workspace '.git'
+    if ($PrWorktree) {
+        $root = Get-FullPath (Get-Item -LiteralPath $PrWorktree).FullName
+        $top = Get-FullPath (Invoke-Git @('-C', $root, 'rev-parse', '--show-toplevel')).Lines[0]
+        if (-not $root.Equals($top, $comparison)) { throw "Expected the worktree root '$top', received '$root'" }
+        $localRef = (Invoke-Git @('-C', $root, 'symbolic-ref', '--quiet', 'HEAD')).Lines[0]
+        if (-not $localRef.StartsWith('refs/heads/', [StringComparison]::Ordinal)) { throw "Expected a local branch at '$root'" }
+        $source = $localRef.Substring('refs/heads/'.Length)
+        if ($Branch -and $Branch -cne $source) { throw "Expected '$Branch', checked out '$source'" }
+        $route = Resolve-BranchRoute $config $source
+        if (-not $route.prTarget) { throw "No PR target in the policy for '$source'" }
+        foreach ($direction in @('fetch','push')) {
+            $argsForUrl = @('-C', $root, 'remote', 'get-url', '--all')
+            if ($direction -eq 'push') { $argsForUrl += '--push' }
+            $urls = (Invoke-Git ($argsForUrl + 'origin')).Lines
+            if ($urls.Count -ne 1 -or $urls[0] -cne $origin) { throw "Unexpected origin at '$root'; expected '$origin'" }
+        }
+        $head = (Invoke-Git @('-C', $root, 'rev-parse', '--verify', 'HEAD^{commit}')).Lines[0]
+        $ref = "refs/heads/$source"
+        $published = (Invoke-Git @('-C', $root, 'ls-remote', '--refs', '--exit-code', 'origin', $ref)).Lines
+        if ($published.Count -ne 1 -or $published[0] -cne "$head`t$ref") { throw "Push and verify '$ref' at '$head' before proposing the PR" }
+        $currentRef = (Invoke-Git @('-C', $root, 'symbolic-ref', 'HEAD')).Lines[0]
+        $currentHead = (Invoke-Git @('-C', $root, 'rev-parse', '--verify', 'HEAD^{commit}')).Lines[0]
+        if ($currentRef -cne $ref -or $currentHead -cne $head) {
+            throw "Worktree '$root' changed during remote verification; read the candidate again"
+        }
+        $route | Add-Member -NotePropertyMembers @{worktree=$root; head=$head}
+        $route | ConvertTo-Json -Compress
+        return
     }
-    $null = Invoke-Git @('check-ref-format', "refs/heads/$Branch")
-    $taskPath = $workspace
-    foreach ($part in ($Branch -split '/')) { $taskPath = Join-Path $taskPath $part }
-
+    if (-not $Branch) { $Branch = $config.longLived[0] }
+    $route = Resolve-BranchRoute $config $Branch
+    if ($ShowRoute) { $route | ConvertTo-Json -Compress; return }
+    $taskPath = Join-Path $workspace ($Branch.Replace('/', [IO.Path]::DirectorySeparatorChar))
     # Keep independent invocations from racing the shared remote-tracking refs.
     $hasher = [Security.Cryptography.SHA256]::Create()
     try {
@@ -236,19 +338,27 @@ try {
         $trees = @(Get-Worktrees)
         $refs = (Invoke-Git @("--git-dir=$bare", 'for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/remotes/origin')).Lines
     }
-    $main = Get-Target 'main' $mainPath $trees $refs
-    $target = if ($isMain) { $main } else { Get-Target $Branch $taskPath $trees $refs }
-    $upstream = if ($main.Local) { Get-Upstream 'main' }
-    if ($upstream -and $upstream -cne 'refs/remotes/origin/main') {
-        throw "Main at '$mainPath' tracks '$upstream' instead of 'origin/main'"
+    $permanent = @{}
+    $needsFetch = $false
+    foreach ($name in $config.longLived) {
+        $nominal = Join-Path $workspace $name
+        if ($name -cne $Branch -and (Test-Overlap $nominal $taskPath ([string][IO.Path]::DirectorySeparatorChar))) {
+            throw "Task path '$taskPath' conflicts with long-lived branch at '$nominal'"
+        }
+        $item = Get-Target $name $nominal $trees $refs
+        $tracking = if ($item.Local) { Get-Upstream $name }
+        if (($tracking -and $tracking -cne "refs/remotes/origin/$name") -or
+            ($item.Local -and -not $tracking -and (Test-UpstreamConfigured $name))) {
+            throw "Unexpected upstream for '$name' at '$nominal'; expected 'origin/$name'"
+        }
+        $permanent[$name] = $item
+        if (-not $item.Attached -or -not $tracking) { $needsFetch = $true }
     }
-    if ($main.Local -and -not $upstream -and (Test-UpstreamConfigured 'main')) {
-        throw "Main at '$mainPath' has an unresolved upstream; expected 'origin/main'"
-    }
+    $target = if ($route.action -ceq 'existing') { $permanent[$Branch] } else { Get-Target $Branch $taskPath $trees $refs }
 
     if (-not $workspaceEntry) {
         $null = New-Item -ItemType Directory -Path $workspace
-        $null = Invoke-Git @('init', '--bare', '--initial-branch=main', '--template=', $bare)
+        $null = Invoke-Git @('init', '--bare', "--initial-branch=$($config.longLived[0])", '--template=', $bare)
         $null = Invoke-Git @("--git-dir=$bare", 'remote', 'add', 'origin', $origin)
         $stream = [IO.File]::Open($pointer, [IO.FileMode]::CreateNew)
         try {
@@ -258,13 +368,14 @@ try {
         Assert-Workspace
     }
 
-    $fetchedMain = $null
+    $fetched = @{}
     $taskRemote = $null
-    if (-not $main.Attached -or -not $target.Attached -or -not $upstream) {
-        $mainRef = 'refs/remotes/origin/main'
-        $fetch = @("--git-dir=$bare", 'fetch', '--atomic', '--no-tags', '--no-recurse-submodules', '--refmap=',
-            'origin', "+refs/heads/main:${mainRef}")
-        if (-not $isMain -and -not $target.Attached) {
+    if ($needsFetch -or -not $target.Attached) {
+        $fetch = @("--git-dir=$bare", 'fetch', '--atomic', '--no-tags', '--no-recurse-submodules', '--refmap=', 'origin')
+        foreach ($name in $config.longLived) {
+            $fetch += "+refs/heads/${name}:refs/remotes/origin/$name"
+        }
+        if ($route.action -ceq 'task' -and -not $target.Attached) {
             $heads = (Invoke-Git @("--git-dir=$bare", 'ls-remote', '--heads', 'origin', "refs/heads/$Branch")).Lines
             foreach ($line in $heads) {
                 if (($line -split "`t", 2)[1] -ceq "refs/heads/$Branch") {
@@ -274,16 +385,20 @@ try {
             }
         }
         $null = Invoke-Git $fetch
-        $fetchedMain = (Invoke-Git @("--git-dir=$bare", 'rev-parse', '--verify', "$mainRef^{commit}")).Lines[0]
-        if ($main.Local -and -not $upstream) {
-            $null = Invoke-Git @("--git-dir=$bare", 'branch', "--set-upstream-to=$mainRef", 'main')
+        foreach ($name in $config.longLived) {
+            $remote = "refs/remotes/origin/$name"
+            $fetched[$name] = (Invoke-Git @("--git-dir=$bare", 'rev-parse', '--verify', "$remote^{commit}")).Lines[0]
+            $item = $permanent[$name]
+            if ($item.Local -and -not (Get-Upstream $name)) {
+                $null = Invoke-Git @("--git-dir=$bare", 'branch', "--set-upstream-to=$remote", $name)
+            }
+            Add-Target $item $remote $fetched[$name]
         }
-        Add-Target $main $mainRef $fetchedMain
-        if (-not $isMain) {
+        if ($route.action -ceq 'task') {
             if (-not $target.Attached -and $target.Local -and $taskRemote -and -not (Test-UpstreamConfigured $Branch)) {
                 $null = Invoke-Git @("--git-dir=$bare", 'branch', "--set-upstream-to=$taskRemote", $Branch)
             }
-            Add-Target $target $taskRemote $fetchedMain
+            Add-Target $target $taskRemote $fetched[$route.baseline]
         }
     }
 
@@ -296,7 +411,10 @@ try {
         worktree = $target.Path
         head = $head
         upstream = if ($upstream) { $upstream -creplace '^refs/(remotes|heads)/', '' } else { $null }
-        fetchedMain = $fetchedMain
+        fetchedMain = $fetched['main']
+        baseline = $route.baseline
+        fetchedBaseline = $fetched[$route.baseline]
+        prTarget = $route.prTarget
         status = @($status)
     } | ConvertTo-Json -Compress
 } catch {
