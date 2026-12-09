@@ -8,7 +8,7 @@ Software Project Engineering Framework（SPE）为工程师和 Coding Agent 提�
 
 | 要完成的工作 | 入口 |
 |---|---|
-| 启动新项目 | 从 [PROJECT 模板](supporting-library/templates/PROJECT.md)写下用户、阶段成果、约束和验收方式，再按[新项目启动步骤](EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap)准备工程环境。 |
+| 启动新项目 | 打开 [SPE 项目定义向导](https://mj-agentlab.github.io/spe-framework/)选择工程配置并下载 PROJECT.md 草稿。也可直接填写 [PROJECT 模板](supporting-library/templates/PROJECT.md)，再按[新项目启动步骤](EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap)准备工程环境。 |
 | 为项目准备并行工作树和 PR | 选用[工作区策略](standards/version-control/workspace-policy.md)，再从实际工作树[创建或复用 PR](supporting-library/skills/create-or-reuse-pr/SKILL.md)。 |
 | 给现有项目接入一项工程实践 | 从[已有项目接入](EXECUTION_HANDBOOK.md#2-已有项目接入existing-project-adoption)找出现有做法和缺口，选一项实际任务试用。 |
 | 从需求走到可验收的成果 | 按[任务交付](EXECUTION_HANDBOOK.md#3-任务交付task-delivery)核实原意、实施边界和成功条件。完整的规则、Skill 与模板见[资产索引](docs/INDEX.md)。 |
@@ -25,7 +25,7 @@ node supporting-library/automation/check-docs.mjs . @docs
 ```
 
 ```powershell
-node --test tests/check-docs.test.mjs tests/git-workflow.test.mjs tests/pr-readiness.test.mjs
+node --test tests/check-docs.test.mjs tests/git-workflow.test.mjs tests/pr-readiness.test.mjs tests/project-definition-wizard.test.mjs
 ```
 
 文档检查会报告找不到的本地目标和锚点，外部 URL 会被跳过。Git 用例在隔离仓库内运行。PR 用例使用固定输入检验合并条件与命名检查。线上 PR 工作流用事件中的标题和来源分支检查命名，实际 Issue、提交、独立试用和 Owner 决定在审查与任务记录中核对。[工作流](.github/workflows/checks.yml) · [PR 判定样例](supporting-library/examples/github-review/README.md)

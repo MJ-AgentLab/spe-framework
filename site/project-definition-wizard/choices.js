@@ -1,0 +1,212 @@
+
+export const steps = [
+  { title: 'Git 与工作区', description: '决定代码在哪里管理，日常改动怎么进入长期分支。' },
+  { title: 'GitHub 协作', description: '先决定是否托管，再选择需要开启的协作能力。' },
+  { title: '工程文档与工作流', description: '决定需求、计划和行为规格保存在哪里，以及任务如何推进。' },
+  { title: 'Codex 与权限', description: '选择 Agent 的项目入口，并指定各环节的计划责任方。' },
+  { title: '资源与环境', description: '记录环境和资源意向。版本、地址和可用性可在实际使用前核实。' },
+  { title: '预览与下载', description: '核对工程选择，下载 Markdown 草稿，再到新的 AI 会话补全项目定义。' },
+];
+
+export const presets = [
+  {
+    id: 'local', label: '仅本地 Git',
+    description: '普通克隆，单主线。工程决定记录在本地。',
+    choices: { workspace: 'clone', branches: 'main', taskBranches: 'direct', hosting: 'local',
+      intent: 'docs', plan: 'docs', spec: 'tests', workflow: 'local', codex: 'no',
+      reviewRole: 'human', dev: ['local'], runtime: ['local'], container: 'no', external: 'no' },
+  },
+  {
+    id: 'minimal', label: 'Git＋GitHub 最小托管',
+    description: '用 GitHub 保存代码，按需开启 Issue、PR 和 CI。',
+    choices: { workspace: 'clone', branches: 'main', taskBranches: 'short', hosting: 'github',
+      issues: 'no', pullRequests: 'no', ci: 'no', intent: 'docs', plan: 'docs', spec: 'tests',
+      workflow: 'local', codex: 'no', pushRole: 'human', reviewRole: 'human',
+      dev: ['local'], runtime: ['local'], container: 'no', external: 'no' },
+  },
+  {
+    id: 'agent', label: '个人 AI-native 工程项目',
+    description: '用关联工作树、GitHub 和 Codex，保留验收与授权边界。',
+    choices: { workspace: 'bare', branches: 'main', taskBranches: 'short', hosting: 'github',
+      issues: 'yes', pullRequests: 'yes', ci: 'yes', requiredChecks: 'yes', mergeMethod: 'merge',
+      intent: 'docs', plan: 'docs', spec: 'tests', workflow: 'tracked', codex: 'yes',
+      agentTools: ['agents', 'skills'], pushRole: 'checkedAgent', prRole: 'checkedAgent',
+      reviewRole: 'human', mergeRole: 'human', dev: ['local'], runtime: ['local'],
+      container: 'no', runner: 'hosted', external: 'pending' },
+  },
+];
+
+const pending = ['pending', '待决定', '在需要这项决定的步骤前确认。'];
+const ai = ['ai', '交给 AI 补充', '把选择和适用条件带到下一次 AI 对话。'];
+const toggle = [
+  ['yes', '计划采用', '将该能力纳入项目计划，之后核实实际配置。'],
+  ['no', '不采用', '当前方案无需依赖该能力。'],
+  pending,
+  ai,
+];
+const roles = [
+  ['human', 'Owner 或指定维护者', '由人负责决定或执行。'],
+  ['checkedAgent', 'Codex 经明确委托后执行', '使用前另行核对操作对象、范围、环境和授权依据。'],
+  pending,
+  ai,
+];
+const trackedHosting = { hosting: 'github' };
+const withPr = { hosting: 'github', pullRequests: 'yes' };
+const withCi = { hosting: 'github', ci: 'yes' };
+
+function field(id, step, label, phase, options, { multiple = false, when = {} } = {}) {
+  return { id, step, label, phase, options, multiple, when };
+}
+
+export const fields = [
+  field('workspace', 0, 'Git 工作区', 'P', [
+    ['clone', '普通克隆', '在常规检出目录里管理和切换分支。'],
+    ['bare', '裸仓库＋关联工作树', '让不同任务使用独立目录，共享 Git 对象和引用。'],
+    pending, ai,
+  ]),
+  field('branches', 0, '长期分支', 'P', [
+    ['main', '单一主线', '以一个长期分支作为集成基线。'],
+    ['stable', '主线＋长期维护分支', '按需为稳定版本保留单独的维护线。'],
+    pending, ai,
+  ]),
+  field('taskBranches', 0, '任务分支', 'P', [
+    ['direct', '小改动直接在主线完成', '在本地串行推进，按项目约定提交。'],
+    ['short', '短期任务分支', '按任务隔离工作，在验收后集成。'],
+    pending, ai,
+  ]),
+  field('hosting', 1, '代码托管', 'P', [
+    ['local', '仅本地 Git', '只记录本地版本控制选择。'],
+    ['github', 'GitHub', '将代码托管在 GitHub，按需增加协作能力。'],
+    pending, ai,
+  ]),
+  field('issues', 1, 'GitHub Issue', 'C', toggle, { when: trackedHosting }),
+  field('pullRequests', 1, 'Pull Request（PR）', 'C', toggle, { when: trackedHosting }),
+  field('ci', 1, 'CI 自动检查', 'C', toggle, { when: trackedHosting }),
+  field('requiredChecks', 1, '合并前的必需检查', 'C', [
+    ['yes', '计划将 CI 设为合并条件', '需确认检查名、来源及规则是否生效。'],
+    ['no', 'CI 提供反馈', '当前方案由审查者查看检查结果。'],
+    pending, ai,
+  ], { when: { ...withPr, ci: 'yes' } }),
+  field('mergeMethod', 1, '合并策略', 'C', [
+    ['merge', 'Merge commit', '保留分支提交与合并节点。'],
+    ['squash', 'Squash merge', '将 PR 改动合为目标分支上的一条提交。'],
+    ['rebase', 'Rebase merge', '将任务提交顺序接在目标分支之后。'],
+    pending, ai,
+  ], { when: withPr }),
+  field('intent', 2, '需求原意', 'P', [
+    ['docs', '仓库主题 INTENT.md', '将原意、边界和成功条件留在可版本化的文档中。'],
+    ['issue', 'GitHub Issue 正文', '在同一跟踪项中保存原意与成功条件。'],
+    ['external', '项目指定的外部正本', '在项目定义或任务中补上版本与访问入口。'],
+    pending, ai,
+  ]),
+  field('plan', 2, '实施计划', 'P', [
+    ['docs', '仓库主题 PLAN.md', '将实施范围、顺序和依赖与需求关联。'],
+    ['task', '任务记录', '在适合本项目的跟踪记录里管理短计划。'],
+    pending, ai,
+  ]),
+  field('spec', 2, '行为规格', 'P', [
+    ['tests', '可执行测试与任务验收条件', '从可观察的行为判断结果，并把检查连回任务。'],
+    ['specDoc', '单独维护行为规格文档', '为需要长期引用的行为保存独立正本。'],
+    pending, ai,
+  ]),
+  field('workflow', 2, '实施、审查和验收', 'P', [
+    ['local', '以本地任务记录接续', '从需求和成功条件开工，保存审查与验收结果。'],
+    ['tracked', '按任务跟踪项接续', '串联原意、计划、实现、审查证据和接受决定。'],
+    pending, ai,
+  ]),
+  field('codex', 3, 'Codex', 'P', [
+    ['yes', '计划使用 Codex', '用于适合委托的实施或验证任务。'],
+    ['no', '当前不采用 Codex', '继续由人或项目另选的工具承接。'],
+    pending, ai,
+  ]),
+  field('agentTools', 3, 'Codex 的项目入口', 'C', [
+    ['agents', 'AGENTS.md', '提供项目级工作规则。'],
+    ['skills', '项目 Skill', '保存可复用的项目工作方法。'],
+    ['mcp', 'MCP', '接入项目需要且另行授权的工具或数据。'],
+    ['no', '暂不配置项目入口', '按任务提供必要说明。'],
+    pending, ai,
+  ], { when: { codex: 'yes' }, multiple: true }),
+  field('pushRole', 3, '推送责任', 'C', roles, { when: trackedHosting }),
+  field('prRole', 3, '创建 PR 责任', 'C', roles, { when: withPr }),
+  field('reviewRole', 3, '验收责任', 'P', [
+    ['human', 'Owner 或指定验收方', '审阅实际成果、接受范围和限制。'],
+    ['assisted', 'Codex 核验，由验收方接受', '由 Codex 收集结果，由有职责的人决定接受。'],
+    pending, ai,
+  ]),
+  field('mergeRole', 3, '合并责任', 'C', roles, { when: withPr }),
+  field('dev', 4, '开发环境', 'P', [
+    ['local', '本机环境', '确认所需操作系统、工具链和版本。'],
+    ['remote', '远程或云开发环境', '确认实例、网络、凭据和配额。'],
+    pending, ai,
+  ], { multiple: true }),
+  field('runtime', 4, '目标运行环境', 'P', [
+    ['local', '使用者本机', '明确支持的操作系统与运行时。'],
+    ['server', '服务器或云环境', '明确部署位置、运行条件和管理方。'],
+    ['browser', '浏览器', '明确支持的浏览器、设备和部署条件。'],
+    ['library', '由调用方提供环境', '确认集成方式及受支持的运行时和平台。'],
+    pending, ai,
+  ], { multiple: true }),
+  field('container', 4, '容器', 'C', toggle),
+  field('runner', 4, 'CI Runner', 'C', [
+    ['hosted', '平台托管 Runner', '确认所需镜像、权限和额度。'],
+    ['self', '自托管 Runner', '确认资源可用、安全隔离和维护责任。'],
+    pending, ai,
+  ], { when: withCi }),
+  field('external', 4, '外部服务', 'C', toggle),
+];
+
+export function isApplicable(field, choices) {
+  return Object.entries(field.when).every(([key, value]) => choices[key] === value);
+}
+
+export function optionsFor(field, choices) {
+  if (field.id === 'intent' && choices.issues !== 'yes') {
+    return field.options.filter(([value]) => value !== 'issue');
+  }
+  if (choices.codex !== 'yes' && ['pushRole', 'prRole', 'reviewRole', 'mergeRole'].includes(field.id)) {
+    return field.options.filter(([value]) => !['checkedAgent', 'assisted'].includes(value));
+  }
+  return field.options;
+}
+
+export const exclusiveChoices = ['pending', 'ai', 'no'];
+
+export function resolveChoices(previous) {
+  const choices = {};
+  for (const field of fields) {
+    if (!isApplicable(field, choices)) continue;
+    const available = optionsFor(field, choices).map(([value]) => value);
+    if (field.multiple) {
+      const values = Array.isArray(previous[field.id]) ? previous[field.id].filter((value) => available.includes(value)) : [];
+      const exclusive = values.find((value) => exclusiveChoices.includes(value));
+      choices[field.id] = exclusive ? [exclusive] : values.length ? values : ['pending'];
+    } else {
+      choices[field.id] = available.includes(previous[field.id]) ? previous[field.id] : 'pending';
+    }
+  }
+  return choices;
+}
+
+export function changeChoice(choices, field, value) {
+  if (!field.multiple) return resolveChoices({ ...choices, [field.id]: value });
+  const previous = choices[field.id];
+  let selected = [value];
+  if (previous.includes(value)) {
+    selected = previous.filter((item) => item !== value);
+  } else if (!exclusiveChoices.includes(value)) {
+    selected = [...previous.filter((item) => !exclusiveChoices.includes(item)), value];
+  }
+  return resolveChoices({ ...choices, [field.id]: selected });
+}
+
+export function describeChoices(choices) {
+  return fields.filter((field) => isApplicable(field, choices)).map((field) => {
+    const selected = field.multiple ? choices[field.id] : [choices[field.id]];
+    const status = { no: '当前方案不采用', local: '已选择', pending: '待决定', ai: '交给 AI 补充' };
+    return {
+      ...field,
+      status: status[selected[0]] ?? '已选择 · 计划',
+      labels: optionsFor(field, choices).filter(([id]) => selected.includes(id)).map(([, label]) => label),
+    };
+  });
+}

@@ -1,0 +1,82 @@
+
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="选择 SPE 工程配置，在浏览器中生成并下载 PROJECT.md 草稿。">
+  <title>SPE 项目定义向导</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./version.js" defer></script>
+  <script type="module" src="./wizard.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <a class="brand" href="https://github.com/MJ-AgentLab/spe-framework">
+        <span class="brand-mark" aria-hidden="true">SPE</span>
+        <span>SPE Framework</span>
+      </a>
+      <a class="template-link" href="https://github.com/MJ-AgentLab/spe-framework/blob/main/supporting-library/templates/PROJECT.md">查看 PROJECT 模板 ↗</a>
+    </div>
+  </header>
+
+  <main class="page">
+    <header class="intro">
+      <h1>项目定义向导</h1>
+      <p>选择项目的工程配置，生成 <code>PROJECT.md</code> 草稿。项目目标、范围和验收条件可在新 AI 会话中补写。</p>
+    </header>
+
+    <noscript><p class="notice">此向导需要 JavaScript 在浏览器内生成草稿。也可以从上方链接打开 PROJECT 模板。</p></noscript>
+
+    <section aria-labelledby="presets-title" class="presets">
+      <div class="presets-heading">
+        <h2 id="presets-title">选择起点</h2>
+        <p>套用起点会替换当前选择。之后可逐项调整。</p>
+      </div>
+      <div id="presets" class="preset-grid"></div>
+    </section>
+
+    <div class="workspace">
+      <aside class="rail">
+        <nav aria-label="向导步骤"><ol id="steps"></ol></nav>
+        <p class="privacy">草稿在当前浏览器生成，无需登录。刷新页面会重置选择。</p>
+      </aside>
+
+      <div class="main-panel">
+        <section id="configuration" aria-labelledby="step-title">
+          <div class="section-heading">
+            <h2 id="step-title" tabindex="-1"></h2>
+            <p id="step-description"></p>
+          </div>
+          <form id="choices"></form>
+          <div id="result" class="result" hidden>
+            <h3 id="preview-title">PROJECT.md 预览</h3>
+            <pre id="preview" aria-labelledby="preview-title" tabindex="0"></pre>
+            <button id="download" class="primary" type="button">下载 PROJECT.md</button>
+            <p id="version-notice" class="notice" hidden>未能加载 SPE 提交。请重新打开已发布的向导后下载。</p>
+            <h3><label for="prompt">AI 续写提示词</label></h3>
+            <p>把下载的文件交给新会话，再粘贴下面的提示词。</p>
+            <textarea id="prompt" rows="5" readonly></textarea>
+            <button id="copy" class="secondary" type="button">复制提示词</button>
+            <p id="copy-status" class="status" role="status"></p>
+          </div>
+          <div class="step-actions">
+            <button id="back" class="secondary" type="button">上一步</button>
+            <button id="next" class="primary" type="button">下一步</button>
+          </div>
+        </section>
+        <details id="summary" class="summary" open>
+          <summary>已选工程配置</summary>
+          <div id="summary-content"></div>
+        </details>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <a href="https://github.com/MJ-AgentLab/spe-framework">SPE Framework</a>
+      <span id="revision"></span>
+    </footer>
+  </main>
+</body>
+</html>
