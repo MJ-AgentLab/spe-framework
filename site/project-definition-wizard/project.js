@@ -1,5 +1,5 @@
 
-import { describeChoices } from './choices.js';
+import { describeChoices, platformVerification } from './choices.js';
 
 export const continuation = [
   '请根据这份 PROJECT.md 接续项目定义。先简要复述已选工程配置与关键未决事项。',
@@ -15,9 +15,10 @@ export function generateProject(choices, revision) {
   const evidence = /^[0-9a-f]{40}$/.test(revision)
     ? '[SPE 提交 ' + revision + '](https://github.com/MJ-AgentLab/spe-framework/tree/' + revision + ')'
     : 'SPE 版本待载入';
-  const platform = choices.hosting === 'local'
-    ? 'GitHub 协作及托管 Runner 在当前方案中不适用。'
-    : '各项 CI 配置、检查来源、规则生效状态和资源可用性，按实际启用的能力核实。';
+  const verification = platformVerification(choices);
+  const platformStatus = choices.hosting === 'local'
+    ? ['GitHub 协作及托管 Runner 在当前方案中不适用。', '']
+    : verification ? ['**待平台核实**　' + verification, ''] : [];
   return [
     '# 〈待补项目名称〉 · 项目定义',
     '',
@@ -57,8 +58,7 @@ export function generateProject(choices, revision) {
     '',
     ...linesFor('C'),
     '',
-    platform,
-    '',
+    ...platformStatus,
     '### 授权依据',
     '',
     '状态为待核对。已有责任分工为计划。执行需授权的操作前，记录授权方、对象、环境、范围与依据。',

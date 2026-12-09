@@ -202,11 +202,19 @@ export function changeChoice(choices, field, value) {
 export function describeChoices(choices) {
   return fields.filter((field) => isApplicable(field, choices)).map((field) => {
     const selected = field.multiple ? choices[field.id] : [choices[field.id]];
-    const status = { no: '当前方案不采用', local: '已选择', pending: '待决定', ai: '交给 AI 补充' };
+    const status = { no: '当前方案不采用', pending: '待决定', ai: '交给 AI 补充' };
     return {
       ...field,
       status: status[selected[0]] ?? '已选择 · 计划',
       labels: optionsFor(field, choices).filter(([id]) => selected.includes(id)).map(([, label]) => label),
     };
   });
+}
+
+export function platformVerification(choices) {
+  if (choices.requiredChecks === 'yes') {
+    return '核实必需检查名称、检查来源及目标分支规则的生效状态。';
+  }
+  if (choices.ci === 'yes') return '核实 CI 工作流、运行结果与 Runner 可用性。';
+  return '';
 }

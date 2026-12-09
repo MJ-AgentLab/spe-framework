@@ -17,7 +17,9 @@ test('the three starting points produce usable and distinct drafts', () => {
   assert.match(localDraft, /GitHub 协作及托管 Runner 在当前方案中不适用/);
   assert.doesNotMatch(localDraft, /Pull Request|必需检查|CI Runner/);
   assert.match(generateProject(minimal, revision), /\*\*Pull Request（PR）\*\*　当前方案不采用/);
+  assert.doesNotMatch(generateProject(minimal, revision), /待平台核实/);
   assert.match(generateProject(agent, revision), /计划将 CI 设为合并条件/);
+  assert.match(generateProject(agent, revision), /待平台核实.*核实必需检查名称、检查来源及目标分支规则的生效状态/);
   assert.match(generateProject(agent, revision), /裸仓库＋关联工作树/);
 });
 
@@ -47,6 +49,10 @@ test('multi-select can retain compatible resources, or defer the decision', () =
   let choices = resolveChoices(presets[1].choices);
   choices = choose(choices, 'dev', 'remote');
   assert.deepEqual(choices.dev, ['local', 'remote']);
+  const both = generateProject(choices, revision);
+  choices = choose(choices, 'dev', 'local');
+  choices = choose(choices, 'dev', 'local');
+  assert.equal(generateProject(choices, revision), both);
   choices = choose(choices, 'dev', 'ai');
   assert.deepEqual(choices.dev, ['ai']);
   choices = choose(choices, 'dev', 'remote');

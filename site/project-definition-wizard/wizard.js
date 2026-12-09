@@ -1,11 +1,11 @@
 
-import { changeChoice, describeChoices, fields, isApplicable, optionsFor, presets, resolveChoices, steps } from './choices.js';
+import { changeChoice, describeChoices, fields, isApplicable, optionsFor, platformVerification, presets, resolveChoices, steps } from './choices.js';
 import { continuation, generateProject } from './project.js';
 
 const element = (id) => document.getElementById(id);
 const form = element('choices');
 const prompt = element('prompt');
-const revision = globalThis.SPE_WIZARD_REVISION ?? '';
+const revision = document.querySelector('meta[name="spe-revision"]').content;
 const published = /^[0-9a-f]{40}$/.test(revision);
 const finalStep = steps.length - 1;
 let current = 0;
@@ -82,6 +82,10 @@ function renderSummary() {
     }
     if (step === 1 && choices.hosting === 'local') {
       list.append(create('dt', '', '不适用'), create('dd', '', 'GitHub 协作能力'));
+    }
+    if (step === 1) {
+      const verification = platformVerification(choices);
+      if (verification) list.append(create('dt', '', '待平台核实'), create('dd', 'unresolved', verification));
     }
     section.append(heading, list);
     return section;

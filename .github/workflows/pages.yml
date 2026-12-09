@@ -31,9 +31,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/spe-site"
-          cp site/project-definition-wizard/* "$RUNNER_TEMP/spe-site/"
-          printf 'globalThis.SPE_WIZARD_REVISION = "%s";\n' "$(git rev-parse HEAD)" > "$RUNNER_TEMP/spe-site/version.js"
+          revision="$(git rev-parse HEAD)"
+          source="site/project-definition-wizard"
+          output="$RUNNER_TEMP/spe-site"
+          mkdir -p "$output/assets/$revision"
+          cp "$source/"*.js "$source/style.css" "$output/assets/$revision/"
+          sed -e "s|name=\"spe-revision\" content=\"\"|name=\"spe-revision\" content=\"$revision\"|" \
+              -e "s|\"\./style.css\"|\"./assets/$revision/style.css\"|" \
+              -e "s|\"\./wizard.js\"|\"./assets/$revision/wizard.js\"|" \
+              "$source/index.html" > "$output/index.html"
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: ${{ runner.temp }}/spe-site
