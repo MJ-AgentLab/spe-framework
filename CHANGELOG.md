@@ -1,5 +1,9 @@
 # 变更记录
 
+## 项目定义向导 · 2026-12-09
+
+- 从 [GitHub Pages 向导](https://mj-agentlab.github.io/spe-framework/)选择工程配置，预览并下载带 SPE 提交版本的 PROJECT.md 草稿，随后在外部 AI 会话完成项目定义。[需求与验收条件](docs/project-definition-wizard/INTENT.md)
+
 ## 未发布
 
 - 项目实例化可选用[分支策略](standards/version-control/workspace-policy.md)，通过同一份配置准备工作树、核对已推送候选并[创建或复用 PR](supporting-library/skills/create-or-reuse-pr/SKILL.md)。

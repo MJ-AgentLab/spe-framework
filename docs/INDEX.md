@@ -26,3 +26,8 @@
 - SPE 实际采用的 [Issue 模板](../.github/ISSUE_TEMPLATE/task.md)和 [PR 模板](../.github/pull_request_template.md)位于 GitHub 识别的目录。[检查工作流](../.github/workflows/checks.yml)与[主分支规则集](../.github/rulesets/main.json)供目标仓库配置与核验。
 - 本地回归覆盖[文档引用](../tests/check-docs.test.mjs)、[Git 工作流](../tests/git-workflow.test.mjs)和 [PR 就绪判断](../tests/pr-readiness.test.mjs)。PR 测试读取[公开观测数据](verification/github-public-observations.json)以及样例的[策略](../supporting-library/examples/github-review/policy.json)和[快照](../supporting-library/examples/github-review/snapshot.json)。
 - 面向使用者的变化从[变更记录](../CHANGELOG.md)查阅。
+
+## 项目定义向导
+
+- [发布入口](https://mj-agentlab.github.io/spe-framework/)
+- [需求原意与验收条件](project-definition-wizard/INTENT.md)

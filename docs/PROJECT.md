@@ -15,7 +15,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 | 领域 | 本阶段交付的结果 |
 |---|---|
-| 文档管理 | 从阅读入口找到正本，首次填写和渐进维护 PROJECT，核对相对链接与锚点。交付 HTML 学习制品的项目可选用 [Site 命名规范](../standards/documentation/site-naming.md)。 |
+| 文档管理 | 从阅读入口找到正本，首次填写和渐进维护 PROJECT，核对相对链接与锚点。[项目定义向导](project-definition-wizard/INTENT.md)将工程选择导出为 PROJECT 草稿，供后续 AI 对话完善。交付 HTML 学习制品的项目可选用 [Site 命名规范](../standards/documentation/site-naming.md)。 |
 | 需求管理 | 保存原意与成功条件，经 Intake 判断可执行范围，关联任务和成果。 |
 | Git 工程管理 | 核对工作区与基线，在普通仓库或关联工作树中实施、同步并安全收尾。 |
 | GitHub 协作 | 关联 Issue 和 PR，按准确版本、适用规则及检查来源判断合并条件。 |
@@ -55,7 +55,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 **合并条件。** 主 PR 需要核心成果、候选版本的必需检查、独立试用证据及 Owner 对具名成果和范围的接受。Codex 负责把证据和决定关联到准确提交。若候选变化影响已接受结果，复验并请 Owner 接受受影响部分。由 Owner 或获准的 Codex 以 merge commit 合并。子 PR 通过与主 PR 等价的检查后，可由已获任务分支授权的 Codex 合并，并将命令、结果和余项带回主 PR。草稿、冲突、必需检查失败会阻止合并，关键证据未知时先补证。收尾时回读目标分支与 Issue，按[Git 清理规则](../standards/version-control/README.md#4-清理与恢复)核对保留位置和清理授权。
 
-**检查和验收记录。** [SPE checks](../.github/workflows/checks.yml)运行 Markdown 本地引用检查和文档、Git 工作流、PR 就绪判断三组回归，PR 事件另运行[命名检查](#命名约定)。每个 Issue 的主 PR 数量、独立试用和 Owner 对准确候选的接受及合并授权由审查和任务记录核对。收尾时在主 PR 提供最终决定、合并结果及 Issue 去向的入口。
+**检查和验收记录。** [SPE checks](../.github/workflows/checks.yml)运行 Markdown 本地引用检查和文档、Git 工作流、PR 就绪判断、项目定义向导回归，PR 事件另运行[命名检查](#命名约定)。每个 Issue 的主 PR 数量、独立试用和 Owner 对准确候选的接受及合并授权由审查和任务记录核对。收尾时在主 PR 提供最终决定、合并结果及 Issue 去向的入口。
 
 **平台配置。** [仓库规则集](../.github/rulesets/main.json)定义 `main` 通过 PR 更新，只允许 merge commit，要求解决讨论、同步目标分支，并通过 GitHub Actions（App ID `15368`）的 `SPE checks`。规则集禁止删除和强推，平台必需批准数设为 0。Owner 对成品的接受另记于任务或 PR。2026-12-01 回读时，`main` 无生效规则集或经典分支保护，仓库允许 merge commit、squash 和 rebase。规则集待获授权者启用并回读。
 
