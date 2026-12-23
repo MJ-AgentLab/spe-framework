@@ -19,7 +19,7 @@
 
 ## 首次取得与调用
 
-在 Windows 上准备 PowerShell、Git 和已选定的 SPE 版本。尚无目标检出时，可用浏览器打开该 SPE 提交的[独立脚本](../../spe-framework-clone-bare.ps1)与策略模板，选择原始文件下载。把脚本放到工程父目录，把采用项目提供的策略正本或已核验的副本放到可读取的位置。脚本可单文件分发；默认策略供 SPE 自用，其他项目显式传入策略。使用绝对路径可从其他终端目录运行。
+在 Windows 上准备 PowerShell、Git 和已选定的 SPE 版本。尚无目标检出时，可用浏览器打开该 SPE 提交的[独立脚本](../../spe-framework-clone-bare.ps1)与策略模板，选择原始文件下载。把脚本放到工程父目录，把采用项目提供的策略正本或已核验的副本放到可读取的位置。脚本可单文件分发；默认策略供 SPE 自用，其他项目显式传入策略。初始化工作区时，脚本将自身所在目录（`$PSScriptRoot`）与策略中的 `workspace` 名称拼成目标工作区根目录。例如，脚本放在 `D:\projects`、`workspace` 为 `product` 时，从任意终端目录调用都定位到 `D:\projects\product`。若把脚本放进目标项目内部，初始化会按该内部目录继续拼接 `product`；要使用原版脚本初始化预期位置，请调用放在目标工作区父目录的脚本副本。
 
 ```powershell
 $entry = 'D:\projects\spe-framework-clone-bare.ps1'
