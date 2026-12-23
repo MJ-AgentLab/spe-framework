@@ -6,6 +6,7 @@
 
 | 工作 | 规则与执行入口 | 可复用的资产 |
 |---|---|---|
+| 用对话启动项目 | [新项目启动](../EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap) · [对话启动指南](../supporting-library/skills/bootstrap-project/SKILL.md) | [选择与起草](../supporting-library/skills/bootstrap-project/scripts/draft.mjs) · [核实关联并交接](../supporting-library/skills/bootstrap-project/SKILL.md#核实关联并交接) |
 | 定义项目，维护文档及入口 | [文档管理标准](../standards/documentation/README.md) · [文档维护 Skill](../supporting-library/skills/maintain-docs/SKILL.md) | [PROJECT 模板](../supporting-library/templates/PROJECT.md) · [本地引用检查器](../supporting-library/automation/check-docs.mjs) |
 | 命名与验收 HTML 学习制品 | [Site 命名规范（可选）](../standards/documentation/site-naming.md) | [认识地图图例（本地 HTML 示例）](../supporting-library/examples/site-naming/map-legend.html) |
 | 从任务工作树提出 PR | [项目分支策略](../standards/version-control/workspace-policy.md) | [单主线模板](../supporting-library/templates/git/branch-policy.json) · [双长期分支示例](../supporting-library/examples/git-workspace/two-branches.json) · [创建或复用 PR](../supporting-library/skills/create-or-reuse-pr/SKILL.md) |
@@ -30,5 +31,5 @@
 ## 项目定义向导
 
 - 项目初始化优化（PBO） · [需求原意](project-bootstrap/INTENT.md) · [总体实施方案](project-bootstrap/DESIGN.md) · [实施与验收计划](project-bootstrap/PLAN.md)
-- [发布入口](https://mj-agentlab.github.io/spe-framework/)
-- [需求原意与验收条件](project-definition-wizard/INTENT.md)
+- [离线回归](../tests/project-definition-wizard.test.mjs) · [本地验证命令](../README.md#在本地验证)
+- [网页向导发布入口](https://mj-agentlab.github.io/spe-framework/) · [需求原意与验收条件](project-definition-wizard/INTENT.md)

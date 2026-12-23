@@ -6,6 +6,8 @@
 
 ## 未发布
 
+- 可按[对话启动指南](supporting-library/skills/bootstrap-project/SKILL.md)复用网页向导的预设和生成逻辑，确认同一份 PROJECT.md。在[工作空间就绪后](EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap)核实人工关联、执行根和正本版本，再交给目标项目。网页向导继续可用。
+
 - 项目实例化可选用[分支策略](standards/version-control/workspace-policy.md)，通过同一份配置准备工作树、核对已推送候选并[创建或复用 PR](supporting-library/skills/create-or-reuse-pr/SKILL.md)。
 
 - 项目可从 AGENTS 引用[任务总结与交接](standards/execution/session-maintenance.md)，说明成果、决定、验证证据和中断后的恢复步骤。
