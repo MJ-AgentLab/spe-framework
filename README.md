@@ -18,11 +18,13 @@ Software Project Engineering Framework（SPE）为工程师和 Coding Agent 提�
 
 把固定版本的 SPE 检出位置和已有的 PROJECT.md 交给 Dot 或能读文件的 Agent。SPE 默认采用 AI-native 协作。人负责决策、授权和最终接受，AI 负责规划与实施，由未参与实施的上下文独立验证。具体工具可换，步骤也可由人完成。
 
+固定引用 SPE，在[写入前核实目的地](supporting-library/skills/bootstrap-project/SKILL.md#准备工作空间)。项目文件和记录归目标项目，框架中不留实例副本。仅本地 Git 的完善治理可用普通仓库。
+
 > 请读 `supporting-library/skills/bootstrap-project/SKILL.md`。保留已有回答，先问代码放在哪里（仅本地 Git 或 Git + GitHub 托管），再问治理程度（基础或完善）。只问缺项，说明推荐理由。核对适用差异和影响规划的未知项，把答案写进同一份 PROJECT.md，交我确认版本。按授权准备工作空间，需要我手动关联时提醒我，核实目标后再交接。
 
 ## 在本地验证
 
-在仓库根目录使用 Node.js 22 和 Git，可运行与本仓库工作流对应的检查。PowerShell 示例读取 Git 跟踪的全部 Markdown 文件，包括隐藏目录中的仓库模板和 Skill。
+在仓库根目录使用 Node.js 22 和 Git，可运行与本仓库工作流对应的检查。请使用 SPE 外的系统临时目录运行合成测试。PowerShell 示例读取 Git 跟踪的全部 Markdown 文件，包括隐藏目录中的仓库模板和 Skill。
 
 ```powershell
 $docs = @(git -c core.quotepath=false ls-files -- '*.md')

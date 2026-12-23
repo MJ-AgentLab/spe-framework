@@ -42,7 +42,8 @@ function recommend({ hosting, governance }) {
   const local = hosting === 'local';
   const source = full ? 'agent' : (local ? 'local' : 'minimal');
   const preset = presets.find(p => p.id === source);
-  return { ...preset.choices, hosting, codex: 'pending', workflow: local ? 'local' : preset.choices.workflow };
+  return { ...preset.choices, hosting, codex: 'pending', workspace: 'clone',
+    workflow: local ? 'local' : preset.choices.workflow };
 }
 
 function select(edits) {
@@ -96,11 +97,12 @@ function render({ answers, choices, fields: details, questions }, commit) {
   const local = answers.hosting === 'local';
   const full = answers.governance === 'full';
   const guidance = local
-    ? full ? '建议在本地隔离任务，保留测试失败、修复、复测、独审证据及接受记录。' : '建议本地记录任务、测试与接受结果。'
+    ? full ? '建议在本地隔离任务，保留测试失败、修复、复测、独审证据及接受记录。普通仓库和任务分支即可，无需远端。' : '建议本地记录任务、测试与接受结果。'
     : full ? '按需选择平台能力，逐项核实配置和生效情况。' : '建议远端保存代码，可沿用本地任务和验证。';
   const header = [
     start, '', '**仓库托管**　' + labels[0] + '　**工程治理**　' + labels[1], '',
     roles, '', guidance + '下列建议可裁剪，未经确认不纳入已定计划。', '',
+    '固定引用 SPE，项目文件和记录归目标项目，框架内不留实例文件。', '',
     '**续写参数**　`' + args + '`', '', '## 渐进补充（P）',
   ].join('\n');
   const markdown = generateProject(choices, commit)

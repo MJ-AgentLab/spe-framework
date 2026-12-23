@@ -140,6 +140,8 @@ test('all four combinations name the source and separate suggested choices, tool
       assert.match(md, /其他 Agent 或人工.*不授予操作权限/);
       assert.match(md, /Codex\*\*　待决定/);
       assert.match(md, /Git 工作区.*建议（待确认）/);
+      assert.match(md, /Git 工作区.*普通克隆/);
+      assert.match(md, /固定引用 SPE.*框架内不留实例文件/);
       assert.match(md, /授权依据\n\n状态为待核对/);
       assert.match(md, /已验证事实\n\n目标项目事实待补证/);
       assert.doesNotMatch(md, /点选|个人 AI-native 工程项目|计划使用 Codex/);
@@ -148,6 +150,10 @@ test('all four combinations name the source and separate suggested choices, tool
         assert.match(md, /仓库托管.*仅本地 Git/);
         assert.doesNotMatch(md, /Pull Request|必需检查|GitHub Issue|CI Runner|创建 PR|合并责任|推送责任/);
         assert.match(md, governance === 'full' ? /本地隔离任务.*失败.*修复.*独审证据/ : /本地记录任务、测试与接受结果/);
+        if (governance === 'full') {
+          assert.match(md, /普通仓库和任务分支即可，无需远端/);
+          assert.match(preview(...args, 'workspace=bare'), /Git 工作区.*已选择.*关联工作树/);
+        }
       } else {
         assert.match(md, /仓库托管.*Git \+ GitHub 托管/);
         if (governance === 'basic') {

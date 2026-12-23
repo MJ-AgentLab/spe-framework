@@ -24,7 +24,9 @@
 
 阶段序号是默认组织方式，前置工作按依赖提前执行。外部资源与环境按实际使用时点验证，不统一提前建设。Owner 提供必要信息、实质决策及授权；具备权限的 Executor（工程师或 Agent）执行技术操作。具体 Git 初始化、分支创建等方法由项目选用的规范、实践、Skill 或脚本提供，不在此复制命令。
 
-2.02 阶段可选用[工作区与分支策略](standards/version-control/workspace-policy.md)。先选定任务来源、基线与 PR 目标，按采用版本取得独立脚本和项目策略，再从登记的工作树[创建或复用 PR](supporting-library/skills/create-or-reuse-pr/SKILL.md)。
+实例化固定引用 SPE。按[写前检查](supporting-library/skills/bootstrap-project/SKILL.md#准备工作空间)核对真实目的地，实例文件归目标项目。交接后比对框架状态，检查忽略文件和临时副本。仅本地 Git 的完善治理可从普通仓库的本地提交建任务分支，无需远端。仅明确选择时建立关联工作树。
+
+已有远端且选择 PR 的项目可在 2.02 选用[工作区与分支策略](standards/version-control/workspace-policy.md)。先选定任务来源、基线与 PR 目标，按采用版本取得独立脚本和项目策略，再从登记的工作树[创建或复用 PR](supporting-library/skills/create-or-reuse-pr/SKILL.md)。
 
 选择 Git 的项目可从[Git 工程管理标准](standards/version-control/README.md)核对仓库、工作树和起始版本；有已知基线时，可用[本地检查器](supporting-library/automation/inspect-git.mjs)读取实际状态。
 

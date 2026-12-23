@@ -7,6 +7,16 @@ description: 用对话起草或接续同一份 PROJECT.md，确认工程选择�
 
 工程师、Dot 或其他 Agent 可直接读本页，无需安装。先对照[新项目启动步骤](../../../EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap)找出首个未完成动作。已有 PROJECT 或交接记录时，先打开原文，复述已定选择、关键未知和下一步。工作空间已就绪时先[复核现场](#核实关联并交接)，不要重跑初始化。
 
+**固定引用 SPE，实例留在目标项目。** PROJECT 正本、配置、工程文档、初始化记录、代码和交接文件都归目标。准备期间可在框架外用独立临时草稿。不要把脚本输出、日志或临时目录放到 SPE 内，包括 Git 忽略的位置。框架侧仅留获准且去除实例信息的通用验收证据。通用缺陷另立框架任务。
+
+开始前和交接后，在固定 SPE 检出根各运行一次下列只读检查，逐项比对提交、暂存区、工作树、未跟踪和忽略项。已有改动还要核对实际内容或摘要，另查空目录、嵌套仓库和工具产生的文件。状态相同不能排除同名文件被改写。发现差异先查归属，保留恢复依据，禁止批量清扫。
+
+```sh
+git rev-parse HEAD
+git ls-files --stage
+git --no-optional-locks status --porcelain=v1 --ignored --untracked-files=all
+```
+
 ## 从工程选择起草
 
 1. **认准来源。** 使用可取回的固定 SPE 版本。Git 检出中核对仓库身份、`git rev-parse HEAD` 全长提交和 `git status --short`，确保采用的文件与该提交一致。已有草稿沿用其中的提交，查不到就标明缺口，先找回依据。改变采用版本须说明差异并确认影响。
@@ -50,13 +60,25 @@ node supporting-library/skills/bootstrap-project/scripts/draft.mjs draft hosting
 
 ## 准备工作空间
 
-按手册 1.01 核实授权的主机、规范绝对目录、已有文件和访问条件。检查父目录归属、重定向与上层仓库。非空时先辨认项目及已有成果，身份不明或已有不同正本就停，保留现场。仅按已选方案和操作授权建立或复用最小工作空间。采用 Git 时按[工作区步骤](../manage-git-workspace/SKILL.md#确认工作位置与起点)核对实际工作树根、公共仓库、分支、基线、修改和适用的远端身份。裸仓库选择具体工作树。创建仓库、推送和改平台规则各自核对授权。
+从框架外的原委托或交接记录取得项目身份、主机、规范绝对根、正本路径和适用的仓库身份。每次写入前，按工具位置、参数、策略、环境覆盖和已有工作树登记推导所有真实目的地。核对父目录归属、访问条件和已有文件。执行目录不能证明写入位置。与框架重叠、发生重定向、身份不明、已有不同正本或路径不符时停止，保留现场。
+
+**仅本地 Git。** 完善治理也可用普通仓库。新目录核准后用 `git init --initial-branch=main "$destination"`，再核对实际根和初始文件。在目标内按授权形成明确的本地初始提交，核实完整提交 ID，再从它建任务分支。无需托管、origin 或 fetch。只有明确选择关联工作树时，才另核实其目标路径，用 `git -C "$expectedRoot" worktree add -b "$branch" "$taskRoot" "$seed"` 从已确认的本地基线创建。已有仓库按[工作区步骤](../manage-git-workspace/SKILL.md#确认工作位置与起点)核对实际工作树、公共 Git 目录、分支、基线、修改和适用的远端，勿重复初始化。
+
+**新工作区写前检查。** 下面的 PowerShell 示例只读。先将 `$speRoot` 设为已核实的 SPE 检出绝对路径，`$expectedHost` 和 `$expectedRoot` 取自独立记录，`$destination` 取自实际命令将写入的绝对路径。父目录须已存在。只在检查成功、目标未变且授权覆盖时继续。
+
+```powershell
+$check = Join-Path $speRoot 'supporting-library/skills/bootstrap-project/scripts/check-target.mjs'
+node $check --before $expectedHost $expectedRoot --path $destination
+if ($LASTEXITCODE -ne 0) { throw '停止写入，核对目标' }
+```
+
+**仅选用已有远端的[独立脚本](../../../standards/version-control/workspace-policy.md#首次取得与调用)时**，将上例的 `--path $destination` 换成 `--policy $entry $policy $expectedOrigin`。传入框架外同版本脚本副本、项目显式策略的规范绝对路径和独立记录的仓库地址。检查器按脚本所在目录加策略 `workspace` 推导尚不存在的工作区根。另核实各分支路径与读写地址，创建后再核对实际工作树。框架脚本默认指向 SPE，会配置 origin、抓取远端，不能用于仅本地初始化。此检查不执行脚本或验证完整策略。
 
 在获准位置安放同一份已确认的 PROJECT.md，核对内容和版本。原快照只供追溯。若尚不能安放，先补齐授权或路径，保留原文。目录为空、只有 Git 元数据或正本缺失时不能接续。写入结果不明时按[执行标准](../../../standards/execution/README.md#3-处理写入结果与中断)回读，未查清前不重复写入。
 
 达到 `workspace-ready` 后，按[交接约定](../../../standards/execution/session-maintenance.md)在获准的原记录或当前回复中交接。仅总结时只在回复中说明。以下字段可合为一段，私有路径和身份留在获准渠道，省去凭据。
 
-> 项目名与授权范围 · 实际主机和规范绝对根 · 仓库身份与基线（如有）· PROJECT 正本绝对路径、确认依据、可取回版本及摘要 · SPE 来源与固定提交 · 已确认与未决事项 · 预期客户端项目和关联位置或无需关联的依据 · 当前状态、最后已核实结果、首个未完成动作和恢复条件
+> 项目名与授权范围 · 实际主机和规范绝对根 · 公共 Git 目录、分支、完整 HEAD 与远端身份（如有）· PROJECT 正本绝对路径、确认依据、可取回版本及摘要 · SPE 来源与固定提交 · 已确认与未决事项 · 预期客户端项目和关联位置或无需关联的依据 · 当前状态、最后已核实结果、首个未完成动作和恢复条件
 
 ## 核实关联并交接
 
@@ -70,11 +92,12 @@ node supporting-library/skills/bootstrap-project/scripts/draft.mjs draft hosting
 
    ```powershell
    $check = Join-Path $speRoot 'supporting-library/skills/bootstrap-project/scripts/check-target.mjs'
-   node $check $expectedHost $expectedRoot $projectFile $confirmedHash $clientHost $clientRoot
+   node $check $expectedHost $expectedRoot $projectFile $confirmedHash --git $commonDir $expectedHead $entryProject $clientHost $clientRoot
    if ($LASTEXITCODE -ne 0) { throw '暂停交接，核查差异' }
    ```
 
-   只有流程本就无需客户端时，才将最后两个参数替换为 `--direct`。脚本要求根内常规 PROJECT.md 文件且路径不经过链接。它无法读取客户端、证明输入来源或确认授权。无 Node 时逐项人工实核，取回确认版与现场文件比较。任何一项证据缺失都不能通过。
+   Git 项目从交接记录取得预期公共 Git 目录和完整 HEAD，从目标项目入口独立解析 `$entryProject`。比对执行根、仓库、正本绝对路径和字节摘要，同名同内容的其他目录也须拒绝。只在可信仓库运行[Git 检查器](../../automation/inspect-git.mjs)。无 Git 时省略 `--git` 和紧随的三个参数。只有无需客户端时，才将最后两个参数替换为 `--direct`。脚本无法读取客户端、证明输入来源或确认授权。无 Node 时逐项人工实核。任何一项证据缺失都不能通过。
 
 3. **接续而不重建。** 全部匹配才记录 `association-verified` 及证据，交给目标负责人进入 `instantiate`。目标端先读原委托、同一 PROJECT、交接和固定版本的[手册 2.01 与 2.02](../../../EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap)，从首个未完成动作续做。现场变化重新核验。目标工作留在目标项目。链接正本到项目入口，记录采用范围、裁剪理由、实际位置、权限与实测结果。只启用已选能力，分别验证适用的工具、远端、PR、CI、检查来源及规则生效情况。
-4. 用[最小任务](../../../EXECUTION_HANDBOOK.md#3-任务交付task-delivery)检验链路。由未参与实施者从目标入口复核，接受方确认准确成果和限制。若选用 PR 与 CI 阻断，核实真实失败能阻止通过及修复后结果，另按授权合并。本地方案保存等效失败、修复、独审和接受证据。
+4. 交接核实且目标正本与历史可取回后，仅清理本次自建且获准清理的临时副本，复查临时位置和框架前后差异。失败或结果未知时保留恢复依据并暂停重复操作。
+5. 用[最小任务](../../../EXECUTION_HANDBOOK.md#3-任务交付task-delivery)检验链路。由未参与实施者从目标入口复核，接受方确认准确成果和限制。若选用 PR 与 CI 阻断，核实真实失败能阻止通过及修复后结果，另按授权合并。本地方案保存等效失败、修复、独审和接受证据。
