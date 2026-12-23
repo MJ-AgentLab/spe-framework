@@ -62,7 +62,7 @@ PROJECT 维护项目方向、当前阶段选择和整体约束；INTENT 维护�
 
 ## 4. 通用执行协议（Execution Protocol）
 
-已明确的任务按 [Agent 工程执行标准](standards/execution/README.md)确定调查范围、执行责任与恢复条件。需要逐步操作时直接读取[任务执行 Skill](supporting-library/skills/execute-task/SKILL.md)。换人接手或结果不明时，可用[交接提纲](supporting-library/templates/TASK_HANDOFF.md)记下实际目标、已发生的操作、证据和首个未完成步骤。
+已明确的任务按 [Agent 工程执行标准](standards/execution/README.md)确定调查范围、执行责任与恢复条件。需要逐步操作时直接读取[任务执行 Skill](supporting-library/skills/execute-task/SKILL.md)。整理进展时，可按[任务总结与交接](standards/execution/session-maintenance.md)说明成果、决定和验证证据。换人接手或结果不明时，可用[交接提纲](supporting-library/templates/TASK_HANDOFF.md)记下实际目标、已发生的操作和首个未完成步骤。
 
 判断是否可以交付时，按[工程质量保障标准](standards/quality/README.md)逐项比对成功条件、实际变更和可复查证据。用[交付验证 Skill](supporting-library/skills/verify-delivery/SKILL.md)处置范围偏移、失败或证据缺口。可将[证据提纲](supporting-library/templates/DELIVERY_EVIDENCE.md)嵌入原任务，保留独立审查和复核结果。
 
@@ -79,10 +79,10 @@ PROJECT 维护项目方向、当前阶段选择和整体约束；INTENT 维护�
 
 Agent 或工程师直接读取框架，选择适用规则和资产，记录来源版本、采用范围、裁剪决定及实际位置，再在目标项目中验证。按需复制模板、规则或可执行资产，不要求建立 `integrations/`、通用 CLI 或自动同步服务。
 
-需要会话维护的团队，可在项目根 `AGENTS.md` 加入下面这一行。示例沿用框架目录布局。实例化时将链接换成项目实际采用的规则路径，从该入口打开规则，再核对规则里的交接提纲链接。
+采用任务总结与交接规则的团队，可在项目根 `AGENTS.md` 加入下面这一行。示例沿用框架目录布局。实例化时按项目实际位置调整链接，从该入口打开规则，再核对规则指向的交接提纲和执行标准。
 
 ```markdown
-需要总结对话、推荐标题或修改聊天名称时，读取[对话总结与改名规则](standards/execution/session-maintenance.md)。
+总结任务进展或准备交接时，读取[任务总结与交接](standards/execution/session-maintenance.md)。
 ```
 
 项目需保留目标和范围、适用责任及计划、真实实现位置、执行与验证证据、状态及例外。可以采用阶段清单与责任视图查看同一组事实，不要求维护两套正本。详细项目技术配置以实际配置文件为准。
