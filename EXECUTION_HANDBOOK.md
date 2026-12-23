@@ -6,7 +6,7 @@
 
 前置：有可读取的框架定义，以及开展当前工作所需的规则和资源。项目初始信息允许不完整。初始项目定义可依据框架外部模板形成草稿，不必预先部署全量工程脚手架；正式入仓时再按采用的文档规范纳管。
 
-按[对话启动指南](supporting-library/skills/bootstrap-project/SKILL.md)先选仅本地 Git 或 Git + GitHub 托管，再独立选择基础或完善治理。只问缺项，保留业务回答和适用的明确选择。默认 AI-native，人负责决策、授权与最终接受，AI 规划实施，由未参与实施的上下文独立验证。具体工具按需选，单步可由人执行。也可接续[网页草稿](https://mj-agentlab.github.io/spe-framework/)或手填 [PROJECT 模板](supporting-library/templates/PROJECT.md)。
+按[对话启动指南](supporting-library/skills/bootstrap-project/SKILL.md)从业务目标起步，依次确认仓库托管（仅本地 Git 或 Git + GitHub 托管）、工作区布局（普通克隆或裸仓库＋关联工作树）、工程治理（基础或完善）。按任意顺序接收已有答案，只问最早未决项。三项齐备后核对差异，接续项目归属等问题。默认 AI-native，人负责决策、授权与最终接受，AI 规划实施，由未参与实施的上下文独立验证。具体工具按需选，单步可由人执行。也可接续[网页草稿](https://mj-agentlab.github.io/spe-framework/)或手填 [PROJECT 模板](supporting-library/templates/PROJECT.md)。
 
 按[填写规则](standards/documentation/README.md#5-project-的填写与维护)记录足以规划的事实、阻塞和恢复条件。能说明本阶段交付什么、怎样判断完成、哪些工作可先做，就可开始相应规划。独立需求可用 [INTENT 模板](supporting-library/templates/INTENT.md)起草，纳入本期时从 PROJECT 链接相应正本与版本。
 

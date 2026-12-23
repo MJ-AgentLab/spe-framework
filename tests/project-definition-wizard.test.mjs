@@ -102,72 +102,91 @@ function run(cwd, script, args, failure) {
 
 const ask = (...args) => JSON.parse(run(root, draft, ['questions', ...args]));
 const preview = (...args) => run(root, draft, ['draft', ...args]);
-const githubFull = ['hosting=github', 'governance=full'];
+const githubFull = ['hosting=github', 'governance=full', 'workspace=bare'];
 const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
 
 test('conversation asks only the first missing axis and never offers a collaboration mode', () => {
   for (const [args, id, options] of [
     [[], 'hosting', ['local', 'github']],
     [['governance=full'], 'hosting', ['local', 'github']],
-    [['hosting=local'], 'governance', ['basic', 'full']],
-    [['hosting=github'], 'governance', ['basic', 'full']],
+    [['workspace=bare'], 'hosting', ['local', 'github']],
+    [['workspace=clone', 'governance=basic'], 'hosting', ['local', 'github']],
+    [['hosting=local'], 'workspace', ['clone', 'bare']],
+    [['hosting=github', 'governance=full'], 'workspace', ['clone', 'bare']],
+    [['hosting=local', 'workspace=clone'], 'governance', ['basic', 'full']],
+    [['workspace=bare', 'hosting=github'], 'governance', ['basic', 'full']],
+    [[...githubFull, 'hosting=ai'], 'hosting', ['local', 'github']],
+    [[...githubFull, 'workspace=pending'], 'workspace', ['clone', 'bare']],
+    [[...githubFull, 'governance=pending'], 'governance', ['basic', 'full']],
   ]) {
     const result = ask(...args);
     assert.deepEqual(result.questions.map(q => q.id), [id]);
     assert.deepEqual(result.questions[0].options.map(([key]) => key), options);
     assert.ok(result.questions[0].recommendation);
     assert.deepEqual(result.fields, []);
-    assert.equal(Object.keys(result.answers).length, args.length);
+    assert.deepEqual(result.answers, Object.fromEntries(args.map(arg => arg.split('='))));
   }
   run(root, draft, ['presets'], /Usage/);
   run(root, draft, ['draft', 'agent'], /FIELD=VALUE/);
   run(root, draft, ['draft', 'hosting=github'], /尚未回答/);
+  run(root, draft, ['draft', 'hosting=github', 'governance=full'], /尚未回答.*布局/);
+  run(root, draft, ['draft', ...githubFull, 'workspace=ai'], /尚未回答.*布局/);
   run(root, draft, ['questions', 'governance=agent'], /可选值/);
 });
 
-test('all four combinations name the source and separate suggested choices, tools and authority', () => {
+test('eight combinations in all six orders retain identical drafts and only ask about differences next', () => {
   for (const hosting of ['local', 'github']) {
     for (const governance of ['basic', 'full']) {
-      const args = ['hosting=' + hosting, 'governance=' + governance];
-      const result = ask(...args);
-      assert.deepEqual(result.questions, []);
-      assert.deepEqual(result.answers, { hosting, governance });
-      assert.ok(result.fields.every(f => f.id !== 'hosting' && fields.some(({ id }) => f.id === id)));
-      assert.ok(result.fields.every(f => f.options.every(([, label, effect]) => label && effect)));
-      const md = preview(...args);
-      assert.ok(md.includes('/tree/' + head));
-      assert.match(md, /AI-native.*人负责决策、授权和最终接受.*AI 负责规划与实施.*未参与实施.*独立验证/);
-      assert.match(md, /其他 Agent 或人工.*不授予操作权限/);
-      assert.match(md, /Codex\*\*　待决定/);
-      assert.match(md, /Git 工作区.*建议（待确认）/);
-      assert.match(md, /Git 工作区.*普通克隆/);
-      assert.match(md, /固定引用 SPE.*框架内不留实例文件/);
-      assert.match(md, /授权依据\n\n状态为待核对/);
-      assert.match(md, /已验证事实\n\n目标项目事实待补证/);
-      assert.doesNotMatch(md, /点选|个人 AI-native 工程项目|计划使用 Codex/);
-      assert.match(md, governance === 'full' ? /工程治理.*完善配置/ : /工程治理.*基础配置/);
-      if (hosting === 'local') {
-        assert.match(md, /仓库托管.*仅本地 Git/);
-        assert.doesNotMatch(md, /Pull Request|必需检查|GitHub Issue|CI Runner|创建 PR|合并责任|推送责任/);
-        assert.match(md, governance === 'full' ? /本地隔离任务.*失败.*修复.*独审证据/ : /本地记录任务、测试与接受结果/);
-        if (governance === 'full') {
-          assert.match(md, /普通仓库和任务分支即可，无需远端/);
-          assert.match(preview(...args, 'workspace=bare'), /Git 工作区.*已选择.*关联工作树/);
-        }
-      } else {
-        assert.match(md, /仓库托管.*Git \+ GitHub 托管/);
-        if (governance === 'basic') {
-          assert.match(md, /Pull Request.*建议（待确认）。不采用/);
-          assert.match(md, /CI 自动检查.*建议（待确认）。不采用/);
-          assert.doesNotMatch(md, /必需检查|CI Runner|待平台核实/);
-        } else {
-          assert.match(md, /必需检查.*建议（待确认）/);
-          assert.match(md, /待平台核实.*检查来源/);
-        }
-      }
+      for (const workspace of ['clone', 'bare']) verifyCombination(hosting, workspace, governance);
     }
   }
 });
+
+function verifyCombination(hosting, workspace, governance) {
+  const h = 'hosting=' + hosting, w = 'workspace=' + workspace, g = 'governance=' + governance;
+  let md;
+  for (const args of [[h, w, g], [h, g, w], [w, h, g], [w, g, h], [g, h, w], [g, w, h]]) {
+    const result = ask(...args);
+    assert.deepEqual(result.questions, []);
+    assert.match(result.nextStep, /差异.*项目归属（Q5）/);
+    assert.deepEqual(result.answers, { hosting, workspace, governance });
+    assert.ok(result.fields.every(f => !(f.id in result.answers) && fields.some(({ id }) => f.id === id)));
+    assert.ok(result.fields.every(f => f.options.every(([, label, effect]) => label && effect)));
+    const current = preview(...args);
+    md ??= current;
+    assert.equal(current, md);
+  }
+  assert.ok(md.includes('/tree/' + head));
+  assert.match(md, /AI-native.*人负责决策、授权和最终接受.*AI 负责规划与实施.*未参与实施.*独立验证/);
+  assert.match(md, /其他 Agent 或人工.*不授予操作权限/);
+  assert.match(md, /Codex\*\*　待决定/);
+  assert.match(md, workspace === 'clone' ? /工作区布局.*普通克隆/ : /工作区布局.*裸仓库＋关联工作树/);
+  assert.match(md, workspace === 'clone' ? /Git 工作区.*已选择.*普通克隆/ : /Git 工作区.*已选择.*关联工作树/);
+  if (workspace === 'bare') assert.doesNotMatch(md, /普通克隆|普通仓库/);
+  assert.match(md, /固定引用 SPE.*框架内不留实例文件/);
+  assert.match(md, /授权依据\n\n状态为待核对/);
+  assert.match(md, /已验证事实\n\n目标项目事实待补证/);
+  assert.doesNotMatch(md, /点选|个人 AI-native 工程项目|计划使用 Codex/);
+  assert.match(md, governance === 'full' ? /工程治理.*完善配置/ : /工程治理.*基础配置/);
+  if (hosting === 'local') {
+    assert.match(md, /仓库托管.*仅本地 Git/);
+    assert.doesNotMatch(md, /Pull Request|必需检查|GitHub Issue|CI Runner|创建 PR|合并责任|推送责任/);
+    assert.match(md, governance === 'full' ? /本地隔离任务.*失败.*修复.*独审证据/ : /本地记录任务、测试与接受结果/);
+    if (governance === 'full') {
+      assert.match(md, workspace === 'clone' ? /普通仓库和任务分支即可，无需远端/ : /本地基线建立关联工作树，无需远端/);
+    }
+  } else {
+    assert.match(md, /仓库托管.*Git \+ GitHub 托管/);
+    if (governance === 'basic') {
+      assert.match(md, /Pull Request.*建议（待确认）。不采用/);
+      assert.match(md, /CI 自动检查.*建议（待确认）。不采用/);
+      assert.doesNotMatch(md, /必需检查|CI Runner|待平台核实/);
+    } else {
+      assert.match(md, /必需检查.*建议（待确认）/);
+      assert.match(md, /待平台核实.*检查来源/);
+    }
+  }
+}
 
 test('explicit Web choices retain the same engineering sections and continuation', () => {
   const cases = presets.map(p => resolveChoices(p.choices));
@@ -177,18 +196,28 @@ test('explicit Web choices retain the same engineering sections and continuation
     const args = ['hosting=' + expected.hosting, expected.codex === 'yes' ? 'governance=full' : 'governance=basic',
       ...Object.entries(expected).filter(([id]) => id !== 'hosting').map(([id, value]) => id + '=' + value)];
     const { fields: details } = ask(...args);
-    assert.deepEqual({ hosting: expected.hosting, ...Object.fromEntries(details.map(f => [f.id, f.selected])) }, expected);
+    assert.deepEqual({ hosting: expected.hosting, workspace: expected.workspace,
+      ...Object.fromEntries(details.map(f => [f.id, f.selected])) }, expected);
     assert.ok(details.find(f => f.id === 'dev').multiple);
     const web = generateProject(expected, head);
     assert.ok(preview(...args).endsWith(web.slice(web.indexOf('## 渐进补充（P）'))));
   }
 });
 
-test('switching either axis recomputes suggestions without restoring invalidated overrides', () => {
+test('switching any axis preserves applicable answers without restoring invalidated overrides', () => {
   const changes = [...githubFull, 'intent=issue', 'runner=self', 'codex=yes', 'mergeRole=checkedAgent',
     'ci=yes', 'dev=local,remote', 'plan=pending', 'external=ai'];
   const basic = ask(...changes, 'governance=basic');
   assert.equal(basic.answers.hosting, 'github');
+  assert.equal(basic.answers.workspace, 'bare');
+  const single = ask(...changes, 'workspace=clone');
+  assert.deepEqual(single.answers, { ...ask(...changes).answers, workspace: 'clone' });
+  assert.deepEqual(single.cleared, []);
+  const deferred = ask(...changes, 'hosting=pending');
+  assert.deepEqual(deferred.questions.map(q => q.id), ['hosting']);
+  assert.ok(deferred.cleared.includes('runner'));
+  assert.equal(deferred.answers.workspace, 'bare');
+  assert.equal(deferred.answers.plan, 'pending');
   assert.equal(basic.answers.ci, 'yes');
   assert.equal(basic.answers.runner, 'self');
   assert.equal(basic.answers.intent, 'pending');
@@ -196,7 +225,7 @@ test('switching either axis recomputes suggestions without restoring invalidated
   assert.equal(basic.fields.find(f => f.id === 'pullRequests').selected, 'no');
   const local = [...changes, 'hosting=local', 'codex=no'];
   const result = ask(...local);
-  assert.deepEqual(result.answers, { hosting: 'local', governance: 'full', intent: 'pending', codex: 'no',
+  assert.deepEqual(result.answers, { hosting: 'local', workspace: 'bare', governance: 'full', intent: 'pending', codex: 'no',
     dev: ['local', 'remote'], plan: 'pending', external: 'ai' });
   assert.ok(result.cleared.includes('runner'));
   assert.ok(!result.fields.find(f => f.id === 'intent').options.some(([id]) => id === 'issue'));
@@ -241,12 +270,22 @@ test('a fresh invocation preserves business answers and evidence across changes 
     hosting: 'github', governance: 'full', workspace: 'clone', external: 'pending', ci: 'no',
   });
   assert.equal(preview('--resume', file), updated);
+  const switched = preview('--resume', file, 'workspace=bare');
+  assert.match(switched, /工作区布局.*裸仓库＋关联工作树/);
+  assert.match(switched, /CI 自动检查.*当前方案不采用/);
+  assert.equal(switched.split('## 工程选择')[0], initial.split('## 工程选择')[0]);
+  assert.equal(switched.split('### 授权依据')[1], initial.split('### 授权依据')[1]);
+  assert.equal(readFileSync(file, 'utf8'), updated);
   writeFileSync(file, updated.replace('普通克隆', '手工修订'));
   run(root, draft, ['draft', '--resume', file], /已有改写/);
   writeFileSync(file, updated.replace(head, revision));
   run(root, draft, ['draft', '--resume', file], /同一 SPE 提交/);
   writeFileSync(file, updated.replace('/tree/' + head, '/tree/' + revision));
   run(root, draft, ['draft', '--resume', file], /同一 SPE 提交/);
+  const oldDraft = updated.replaceAll(head, revision).replace(' workspace=clone', '');
+  writeFileSync(file, oldDraft);
+  run(root, draft, ['draft', '--resume', file, 'workspace=bare'], /同一 SPE 提交/);
+  assert.equal(readFileSync(file, 'utf8'), oldDraft);
 });
 
 function fixture(t) {

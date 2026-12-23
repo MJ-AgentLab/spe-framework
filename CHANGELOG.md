@@ -8,7 +8,7 @@
 
 - [启动项目](supporting-library/skills/bootstrap-project/SKILL.md#准备工作空间)时核对实际写入位置和目标仓库，固定引用 SPE，项目文件只留在目标项目。仅本地 Git 也可在普通仓库采用完善治理。
 
-- [对话启动指南](supporting-library/skills/bootstrap-project/SKILL.md)默认采用 AI-native，先选仓库托管，再选治理程度。切换时保留业务回答和适用的显式选择，沿用同一份 PROJECT.md。在[工作空间就绪后](EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap)核实人工关联、执行根和正本版本，再交给目标项目。网页向导继续可用。
+- [对话启动指南](supporting-library/skills/bootstrap-project/SKILL.md)默认采用 AI-native，从业务目标接续，依次确认仓库托管、工作区布局与工程治理。三项可按任意顺序回答。切换时保留业务回答和适用的显式选择，沿用同一份 PROJECT.md。在[工作空间就绪后](EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap)核实人工关联、执行根和正本版本，再交给目标项目。网页向导继续可用。
 
 - 项目实例化可选用[分支策略](standards/version-control/workspace-policy.md)，通过同一份配置准备工作树、核对已推送候选并[创建或复用 PR](supporting-library/skills/create-or-reuse-pr/SKILL.md)。
 

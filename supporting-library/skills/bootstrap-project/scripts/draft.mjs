@@ -27,6 +27,11 @@ const axes = [
     recommendation: '无需远端共享时建议仅本地 Git，减少平台依赖。需要远端协作时建议 Git + GitHub 托管。',
   },
   {
+    id: 'workspace', label: '工作区采用哪种布局？',
+    options: fields.find(f => f.id === 'workspace').options.filter(([id]) => ['clone', 'bare'].includes(id)),
+    recommendation: '单目录串行开发建议普通克隆。需要并行检出不同分支时建议裸仓库＋关联工作树。',
+  },
+  {
     id: 'governance', label: '本阶段需要哪种工程治理？',
     options: [
       ['basic', '基础配置', '保留任务、测试、独立验证和接受记录。'],
@@ -37,17 +42,18 @@ const axes = [
 ];
 
 // Use Web presets only as sources of suggested field values. Never infer a tool from an axis.
-function recommend({ hosting, governance }) {
+function recommend({ hosting, workspace, governance }) {
   const full = governance === 'full';
   const local = hosting === 'local';
   const source = full ? 'agent' : (local ? 'local' : 'minimal');
   const preset = presets.find(p => p.id === source);
-  return { ...preset.choices, hosting, codex: 'pending', workspace: 'clone',
+  return { ...preset.choices, hosting, workspace, codex: 'pending',
     workflow: local ? 'local' : preset.choices.workflow };
 }
 
 function select(edits) {
   const answers = {};
+  const missing = () => axes.find(({ id }) => !answers[id] || ['pending', 'ai'].includes(answers[id]));
   const cleared = new Set();
   let choices;
   for (const edit of edits) {
@@ -56,19 +62,19 @@ function select(edits) {
     const values = answer.split(',');
     const axis = axes.find(item => item.id === id);
     const field = axis ?? fields.find(item => item.id === id);
-    if (!axis && (!choices || !field || !isApplicable(field, choices))) {
-      throw Error('请先回答托管与治理，再核对未知或不适用的字段 ' + id);
+    if (!axis && (missing() || !field || !isApplicable(field, choices))) {
+      throw Error('请先确认托管、布局与治理，再核对未知或不适用的字段 ' + id);
     }
     const options = axis ? axis.options : optionsFor(field, choices);
-    if (values.some(value => !options.some(([key]) => key === value))) throw Error('请核对当前可选值 ' + edit);
+    const deferred = axis && ['pending', 'ai'].includes(answer);
+    if (!deferred && values.some(value => !options.some(([key]) => key === value))) throw Error('请核对当前可选值 ' + edit);
     if (values.length > 1 && (!field.multiple || values.some(value => exclusiveChoices.includes(value))
       || new Set(values).size !== values.length)) throw Error('不可组合 ' + edit);
     answers[id] = field.multiple ? values : answer;
     cleared.delete(id);
-    if (!answers.hosting || !answers.governance) continue;
-
-    // Resolve after every edit. Only applicable answers can override the next recommendation.
-    choices = resolveChoices({ ...recommend(answers), ...answers });
+    // A reopened decision still invalidates children, but cannot select a new preset.
+    if (missing() && !choices) continue;
+    choices = resolveChoices({ ...(missing() ? choices : recommend(answers)), ...answers });
     for (const key of Object.keys(answers)) {
       if (key === 'governance' || String(answers[key]) === String(choices[key])) continue;
       cleared.add(key);
@@ -76,14 +82,16 @@ function select(edits) {
       else delete answers[key];
     }
   }
-  const next = axes.find(axis => !answers[axis.id]);
-  const details = choices ? describeChoices(choices).filter(f => f.id !== 'hosting').map(field => ({
+  const next = missing();
+  if (next) choices = undefined;
+  const details = choices ? describeChoices(choices).filter(f => !axes.some(axis => axis.id === f.id)).map(field => ({
     id: field.id, label: field.label, phase: field.phase, multiple: field.multiple,
     selected: choices[field.id], labels: field.labels, options: optionsFor(field, choices),
     status: field.id in answers || ['pending', 'ai'].includes(String(choices[field.id]))
       ? field.status : '建议（待确认）',
   })) : [];
-  return { roles, answers, questions: next ? [next] : [], cleared: [...cleared], exclusiveChoices, fields: details, choices };
+  const nextStep = next ? undefined : '核对适用差异，再从项目归属（Q5）等首个未决事项接续。';
+  return { roles, answers, questions: next ? [next] : [], nextStep, cleared: [...cleared], exclusiveChoices, fields: details, choices };
 }
 
 const start = '## 工程选择（对话）';
@@ -92,15 +100,16 @@ const end = '### 授权依据';
 function render({ answers, choices, fields: details, questions }, commit) {
   if (!choices) throw Error('尚未回答 ' + questions[0].label);
   const labels = axes.map(axis => axis.options.find(([id]) => id === answers[axis.id])[1]);
-  const args = ['hosting', 'governance', ...details.map(f => f.id)].filter(id => id in answers)
+  const args = [...axes, ...details].map(f => f.id).filter(id => id in answers)
     .map(id => id + '=' + answers[id]).join(' ');
   const local = answers.hosting === 'local';
   const full = answers.governance === 'full';
+  const offline = answers.workspace === 'bare' ? '从本地基线建立关联工作树，无需远端。' : '普通仓库和任务分支即可，无需远端。';
   const guidance = local
-    ? full ? '建议在本地隔离任务，保留测试失败、修复、复测、独审证据及接受记录。普通仓库和任务分支即可，无需远端。' : '建议本地记录任务、测试与接受结果。'
+    ? full ? '建议在本地隔离任务，保留测试失败、修复、复测、独审证据及接受记录。' + offline : '建议本地记录任务、测试与接受结果。'
     : full ? '按需选择平台能力，逐项核实配置和生效情况。' : '建议远端保存代码，可沿用本地任务和验证。';
   const header = [
-    start, '', '**仓库托管**　' + labels[0] + '　**工程治理**　' + labels[1], '',
+    start, '', '**仓库托管**　' + labels[0] + '　**工作区布局**　' + labels[1] + '　**工程治理**　' + labels[2], '',
     roles, '', guidance + '下列建议可裁剪，未经确认不纳入已定计划。', '',
     '固定引用 SPE，项目文件和记录归目标项目，框架内不留实例文件。', '',
     '**续写参数**　`' + args + '`', '', '## 渐进补充（P）',
@@ -124,7 +133,8 @@ function resume(file, commit) {
   const args = /^\*\*续写参数\*\*　`([^`\r\n]+)`/m.exec(text)?.[1].split(' ');
   const from = text.indexOf(start);
   const to = text.indexOf(end);
-  if (!args || from < 0 || to < from || from !== text.lastIndexOf(start) || to !== text.lastIndexOf(end)) {
+  if (!args || from < 0 || to < from || from !== text.lastIndexOf(start) || to !== text.lastIndexOf(end)
+      || !text.slice(0, from).includes('[SPE 提交 ' + commit + ']')) {
     throw Error('需要同一 SPE 提交的对话草稿，请核对原文并手工接续');
   }
   const previous = render(select(args), commit);

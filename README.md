@@ -20,7 +20,7 @@ Software Project Engineering Framework（SPE）为工程师和 Coding Agent 提�
 
 固定引用 SPE，在[写入前核实目的地](supporting-library/skills/bootstrap-project/SKILL.md#准备工作空间)。项目文件和记录归目标项目，框架中不留实例副本。仅本地 Git 的完善治理可用普通仓库。
 
-> 请读 `supporting-library/skills/bootstrap-project/SKILL.md`。保留已有回答，先问代码放在哪里（仅本地 Git 或 Git + GitHub 托管），再问治理程度（基础或完善）。只问缺项，说明推荐理由。核对适用差异和影响规划的未知项，把答案写进同一份 PROJECT.md，交我确认版本。按授权准备工作空间，需要我手动关联时提醒我，核实目标后再交接。
+> 请读 `supporting-library/skills/bootstrap-project/SKILL.md`。从业务目标起步，依次确认仓库托管、工作区布局和工程治理。保留已有回答，只问最早的未决项，说明推荐理由。三项齐备后核对适用差异，接续项目归属等问题。把答案写进同一份 PROJECT.md，交我确认版本。按授权准备工作空间，需要我手动关联时提醒我，核实目标后再交接。
 
 ## 在本地验证
 

@@ -21,31 +21,33 @@ git --no-optional-locks status --porcelain=v1 --ignored --untracked-files=all
 
 1. **认准来源。** 使用可取回的固定 SPE 版本。Git 检出中核对仓库身份、`git rev-parse HEAD` 全长提交和 `git status --short`，确保采用的文件与该提交一致。已有草稿沿用其中的提交，查不到就标明缺口，先找回依据。改变采用版本须说明差异并确认影响。
 2. **沿用默认分工。** SPE 默认 AI-native。人负责决策、授权和最终接受，AI 负责规划和实施，由未参与实施的上下文独立验证。可换其他 Coding Agent 或由人完成具体步骤。不问协作模式。Codex 仅为工具选项，默认待定。分工、使用工具和取得操作授权各自核对。
-3. **只问未决定的维度。** 先读已有回答，按下面的顺序一次问一题。给出符合项目需要的推荐和理由，不代选。已经回答两题就直接核对差异。
+3. **从业务目标起步。** 先读已有回答。目标未知时先问“为谁解决什么问题，本期要交付什么？”（Q1）。接着按下面的顺序只问最早未决的一题，说明推荐理由。已有答案按任意顺序接收。三项齐备直接核对适用差异，再接续项目归属（Q5），已知归属则继续下一项。
 
-   - **代码放在哪里？** 仅本地 Git（`hosting=local`），或 Git + GitHub 托管（`hosting=github`）。无远端需要时推荐前者，减少依赖。需要远端共享时推荐后者。
-   - **本阶段需要哪种工程治理？** 基础配置（`governance=basic`），或完善配置（`governance=full`）。轻量单任务可从基础开始，需要更强隔离和可追溯验证时推荐完善。托管不决定治理。
+   - **Q2 代码放在哪里？** 仅本地 Git（`hosting=local`），或 Git + GitHub 托管（`hosting=github`）。无远端需要时推荐前者，减少依赖。需要远端共享时推荐后者。
+   - **Q3 工作区采用哪种布局？** 普通克隆（`workspace=clone`）适合在同一个工作目录切换分支。裸仓库＋关联工作树（`workspace=bare`）适合共享仓库、并行检出。两种布局均须明确选择，均可用于下表四种组合。实际路径和初始化权限另行核实。
+   - **Q4 本阶段需要哪种工程治理？** 基础配置（`governance=basic`），或完善配置（`governance=full`）。轻量单任务可从基础开始，需要更强隔离和可追溯验证时推荐完善。
 
 | 已选托管 | 基础配置建议 | 完善配置建议 |
 |---|---|---|
 | 仅本地 Git | 本地记录任务、测试与接受结果 | 本地隔离任务，保留验证、失败、修复、复测与独审证据 |
 | Git + GitHub 托管 | 远端保存代码，可沿用本地任务与验证，无需启用 PR 或 CI | 按需采用 Issue、PR、CI 和合并条件，逐项验证实际生效情况 |
 
-**再谈差异。** 展示适用建议及影响，可整组确认或逐项裁剪。只追问会影响下一步的差异，例如团队分工、工具、容器、服务、部署或运行限制。区分建议、已定计划、明确不采用、待决定、请 AI 提议和不适用。预选和沉默均不算同意。父项未知时暂不问子项。更改前说明失效项和冲突，等有权人决定。切换后重算建议，保留另一维度、仍适用的显式选择和业务回答。不要恢复已失效的子项。
+**再谈差异。** 展示适用建议及影响，可整组确认或逐项裁剪。只追问会影响下一步的差异，例如团队分工、工具、容器、服务、部署或运行限制。区分建议、已定计划、明确不采用、待决定、请 AI 提议和不适用。预选和沉默均不算同意。父项未知时暂不问子项。更改前说明失效项和冲突，等有权人决定。切换后重算建议，保留另两项、仍适用的显式选择和业务回答。不要恢复已失效的子项。
 
 ### 调用与接续
 
-在 SPE 检出根用 Node.js 22 和 Git 运行[只读脚本](scripts/draft.mjs)。下例先查看两次缺项，再预览选择和裁剪。示例值只用于演示。
+在 SPE 检出根用 Node.js 22 和 Git 运行[只读脚本](scripts/draft.mjs)。业务目标由对话接续。下例依次查看工程缺项，再按已有答案的另一种顺序预览选择和裁剪。
 
 ```sh
 node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions
-node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions hosting=local
-node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions hosting=local governance=full
-node supporting-library/skills/bootstrap-project/scripts/draft.mjs draft hosting=local governance=full "dev=local,remote" external=ai
+node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions hosting=github
+node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions hosting=github workspace=bare
+node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions hosting=github governance=full workspace=bare
+node supporting-library/skills/bootstrap-project/scripts/draft.mjs draft hosting=github governance=full workspace=bare "dev=local,remote" external=ai
 ```
 
-- `questions` 只返回下一道缺题。已知治理时可单传 `governance=full`。两题齐备后 `questions` 数组为空，`fields` 列出可用配置、填写时机、当前值与状态，供核对差异。勿把列表逐项重问。`options` 依次给出值、显示名、影响，`exclusiveChoices` 中的值只能单选。
-- 两题后按顺序带上已有修改，再追加 `字段=值`。多选传完整列表。先用 `questions` 查看 `cleared` 中的失效项和 `answers` 中保留的输入。比如关闭 CI 会清除 Runner 和必需检查，保留仍适用的 PR 决定。每个已确认的具体字段都要显式传入，包括明确接受的推荐值。未确认建议仅供讨论。
+- `questions` 只返回首个未决工程问题。缺失、`pending` 和 `ai` 都算未决，不能生成新草稿。三项齐备后 `questions` 数组为空，`nextStep` 提醒接续，`fields` 列出可用配置、填写时机、当前值与状态。勿把列表逐项重问。`options` 依次给出值、显示名、影响，`exclusiveChoices` 中的值只能单选。
+- 三项后按顺序带上已有修改，再追加 `字段=值`。多选传完整列表。先用 `questions` 查看 `cleared` 中的失效项和 `answers` 中保留的输入。比如关闭 CI 会清除 Runner 和必需检查，保留仍适用的 PR 决定。每个已确认的具体字段都要显式传入，包括明确接受的推荐值。旧草稿的布局建议不能代替实际回答。
 - `draft` 读取 SPE 检出提交，输出 Markdown 到终端。把已有业务回答填回原段，在获准位置维护同一份 PROJECT.md。无写入授权时在回复中给出正文。本地未发布的提交从原检出取回。
 - 接续本版对话草稿时，在命令模式后加 `--resume "原草稿路径"`，例如 `node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions --resume "PROJECT.md" hosting=github`。把示例路径换成实际文件。核对差异后改用 `draft` 预览。脚本依据草稿中的续写参数重算工程段，保留业务内容和授权、验证记录。不要将输出重定向到输入文件。已有手工修订、旧版或网页草稿时直接沿原文逐段核对，保留已答内容和决定依据。非零退出时先检查输入、适用性和版本。
 
@@ -62,7 +64,7 @@ node supporting-library/skills/bootstrap-project/scripts/draft.mjs draft hosting
 
 从框架外的原委托或交接记录取得项目身份、主机、规范绝对根、正本路径和适用的仓库身份。每次写入前，按工具位置、参数、策略、环境覆盖和已有工作树登记推导所有真实目的地。核对父目录归属、访问条件和已有文件。执行目录不能证明写入位置。与框架重叠、发生重定向、身份不明、已有不同正本或路径不符时停止，保留现场。
 
-**仅本地 Git。** 完善治理也可用普通仓库。新目录核准后用 `git init --initial-branch=main "$destination"`，再核对实际根和初始文件。在目标内按授权形成明确的本地初始提交，核实完整提交 ID，再从它建任务分支。无需托管、origin 或 fetch。只有明确选择关联工作树时，才另核实其目标路径，用 `git -C "$expectedRoot" worktree add -b "$branch" "$taskRoot" "$seed"` 从已确认的本地基线创建。已有仓库按[工作区步骤](../manage-git-workspace/SKILL.md#确认工作位置与起点)核对实际工作树、公共 Git 目录、分支、基线、修改和适用的远端，勿重复初始化。
+**仅本地 Git。** 两种布局都无需托管、origin 或 fetch。选普通布局时，新目录核准后可用 `git init --initial-branch=main "$destination"`，核对实际根和初始文件，按授权形成初始提交。选裸仓库＋关联工作树时，分别核实共享裸仓库和工作树路径，从明确的本地提交创建关联工作树，例如 `git --git-dir="$bareRoot" worktree add -b "$branch" "$taskRoot" "$seed"`。执行根指向工作树。已有仓库按[工作区步骤](../manage-git-workspace/SKILL.md#确认工作位置与起点)核对实际工作树、公共 Git 目录、分支、基线、修改和适用的远端，勿重复初始化。
 
 **新工作区写前检查。** 下面的 PowerShell 示例只读。先将 `$speRoot` 设为已核实的 SPE 检出绝对路径，`$expectedHost` 和 `$expectedRoot` 取自独立记录，`$destination` 取自实际命令将写入的绝对路径。父目录须已存在。只在检查成功、目标未变且授权覆盖时继续。
 
