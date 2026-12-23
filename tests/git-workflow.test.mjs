@@ -167,8 +167,8 @@ test('offline handoff checks the recorded repository and entry, then cleans only
   checkLocation(env, target, [...recorded, '--direct'], /基线/)
 })
 
-test('a bare parent requires a real pointer and the explicitly registered worktree, ref and revision', t => {
-  const { root, env, git } = sandbox(t)
+test('a bare parent requires a real pointer and the explicitly registered worktree, ref and revision', async t => {
+  const { root, env, git, invoke } = sandbox(t)
   env.GIT_ALLOW_PROTOCOL = ''
   const host = os.hostname()
   const parent = path.join(root, 'project')
@@ -191,7 +191,33 @@ test('a bare parent requires a real pointer and the explicitly registered worktr
   const mode = ['--bare-parent', parent, ref]
   const client = [host, parent]
   const args = [...expected, ...mode, ...client]
+  assert.equal(git(parent, 'symbolic-ref', 'HEAD'), 'refs/heads/main')
+  assert.equal(invoke(parent, 'rev-parse', '--verify', '--quiet', 'HEAD').status, 1)
   checkLocation(env, parent, args)
+  await t.test('the parent must resolve as a bare repository even when its HEAD is unborn', child => {
+    const saved = read(bare, 'HEAD')
+    child.after(() => write(bare, 'HEAD', saved))
+    for (const invalid of ['', 'not a reference\n']) {
+      write(bare, 'HEAD', invalid)
+      assert.notEqual(invoke(parent, 'rev-parse', '--is-bare-repository').status, 0)
+      checkLocation(env, parent, args, /父目录.*裸仓/)
+    }
+  })
+  await t.test('a sibling index cannot substitute for the registered tree at the same ref and HEAD', child => {
+    git(sibling, 'switch', '--ignore-other-worktrees', 'topic')
+    const saved = read(tree, '.git')
+    child.after(() => {
+      write(tree, '.git', saved)
+      git(sibling, 'switch', 'sibling')
+    })
+    // Git for Windows marks this fixture's .git file hidden, preventing truncation.
+    unlinkSync(path.join(tree, '.git'))
+    write(tree, '.git', read(sibling, '.git'))
+    assert.equal(git(tree, 'symbolic-ref', 'HEAD'), ref)
+    assert.equal(git(tree, 'rev-parse', 'HEAD'), head)
+    assert.equal(git(tree, 'rev-parse', '--absolute-git-dir'), git(sibling, 'rev-parse', '--absolute-git-dir'))
+    checkLocation(env, parent, args, /反向/)
+  })
   checkLocation(env, tree, [...expected, host, tree])
   checkLocation(env, parent, [...expected, ...mode, '--direct'], /Usage/)
   checkLocation(env, parent, [...expected, ...mode], /Usage/)
@@ -224,6 +250,10 @@ test('a bare parent requires a real pointer and the explicitly registered worktr
   checkLocation(env, parent, args.map(v => v === bare ? foreign : v), /自身 .bare/)
   checkLocation(env, parent, args.map(v => v === hash ? '0'.repeat(64) : v), /正本版本/)
   checkLocation(env, parent, args.map(v => v === entry ? path.join(tree, 'PROJECT (1).md') : v), /正本|PROJECT.md/)
+  checkLocation(env, parent, args)
+  git(bare, 'worktree', 'repair', '--relative-paths', tree)
+  const admin = git(tree, 'rev-parse', '--absolute-git-dir')
+  assert.equal(path.isAbsolute(read(admin, 'gitdir').trimEnd()), false)
   checkLocation(env, parent, args)
   git(tree, 'commit', '--allow-empty', '-m', 'Changed HEAD')
   checkLocation(env, parent, args, /基线/)

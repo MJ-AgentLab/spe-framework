@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { hostname } from 'node:os';
@@ -58,16 +58,17 @@ function before(host, expected, mode, ...args) {
   console.log('新工作区位置匹配。仍须核实授权及其他写入位置。');
 }
 
-function gitPointer(dir) {
-  const file = path.join(dir, '.git');
-  if (!lstatSync(file).isFile()) throw Error('需要常规 .git 指针文件');
-  const match = /^gitdir: ([^\r\n]+)\r?\n?$/.exec(readFileSync(file, 'utf8'));
-  if (!match) throw Error('无效的 .git 指针');
+function gitPointer(dir, name = '.git') {
+  const file = path.join(dir, name);
+  if (!lstatSync(file).isFile()) throw Error('需要常规 Git 指针文件');
+  const format = name === '.git' ? /^gitdir: ([^\r\n]+)\r?\n?$/ : /^([^\r\n]+)\r?\n?$/;
+  const match = format.exec(readFileSync(file, 'utf8'));
+  if (!match) throw Error('无效的 Git 指针');
   const target = path.resolve(dir, match[1]);
-  // Git may store a relative path back to the common repository.
+  // Both directions may use paths relative to the pointer's directory.
   const raw = match[1].replaceAll('/', path.sep);
   if (raw !== target && raw !== path.relative(dir, target) && raw !== '.' + path.sep + path.relative(dir, target)) {
-    throw Error('非规范 .git 指针');
+    throw Error('非规范 Git 指针');
   }
   return target;
 }
@@ -79,11 +80,22 @@ function checkParent(parent, root, common, ref) {
       !lstatSync(bare).isDirectory() || realpathSync.native(bare) !== bare) {
     throw Error('关联父目录未指向自身 .bare');
   }
+  // Discover the repository from the client root. Its HEAD may still be unborn.
+  const probe = spawnSync('git', [
+    '--no-optional-locks', '-C', parent, 'rev-parse', '--is-bare-repository',
+    '--absolute-git-dir', '--path-format=absolute', '--git-common-dir',
+  ], { encoding: 'utf8', windowsHide: true });
+  const [isBare, ...dirs] = probe.stdout?.trimEnd().split(/\r?\n/) ?? [];
+  if (probe.status !== 0 || isBare !== 'true' || dirs.length !== 2 ||
+      dirs.some(dir => path.normalize(dir) !== bare)) throw Error('父目录未识别为预期裸仓');
   if (!ref?.startsWith('refs/heads/') || !contains(parent, root) || root === parent ||
       contains(bare, root) || realpathSync.native(root) !== root) throw Error('执行工作树路径或完整分支引用无效');
   const admin = gitPointer(root);
   if (path.dirname(admin) !== path.join(bare, 'worktrees') || realpathSync.native(admin) !== admin) {
     throw Error('工作树未指向该裸仓的登记目录');
+  }
+  if (gitPointer(admin, 'gitdir') !== path.join(root, '.git')) {
+    throw Error('裸仓登记的 gitdir 未反向指向该工作树');
   }
   return admin;
 }
