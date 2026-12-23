@@ -29,5 +29,6 @@
 
 ## 项目定义向导
 
+- 项目初始化优化（PBO） · [需求原意](project-bootstrap/INTENT.md) · [总体实施方案](project-bootstrap/DESIGN.md) · [实施与验收计划](project-bootstrap/PLAN.md)
 - [发布入口](https://mj-agentlab.github.io/spe-framework/)
 - [需求原意与验收条件](project-definition-wizard/INTENT.md)

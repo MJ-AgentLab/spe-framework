@@ -13,6 +13,8 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 ## 2. 当前建设范围与需求
 
+本阶段纳入[项目初始化优化 v1](project-bootstrap/INTENT.md)，从项目定义延伸到工作空间关联与目标项目接续。替代链路的实际验收和旧向导退役条件见[实施计划](project-bootstrap/PLAN.md)。
+
 | 领域 | 本阶段交付的结果 |
 |---|---|
 | 文档管理 | 从阅读入口找到正本，首次填写和渐进维护 PROJECT，核对相对链接与锚点。[项目定义向导](project-definition-wizard/INTENT.md)将工程选择导出为 PROJECT 草稿，供后续 AI 对话完善。交付 HTML 学习制品的项目可选用 [Site 命名规范](../standards/documentation/site-naming.md)。 |
