@@ -13,7 +13,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 ## 2. 当前建设范围与需求
 
-本阶段纳入[项目初始化优化 v1](project-bootstrap/INTENT.md)，[对话启动指南](../supporting-library/skills/bootstrap-project/SKILL.md)从项目定义延伸到工作空间关联与目标项目接续。替代链路的实际验收和旧向导退役条件见[实施计划](project-bootstrap/PLAN.md)。
+本阶段纳入[项目初始化优化及试用修订](project-bootstrap/INTENT.md)，[对话启动指南](../supporting-library/skills/bootstrap-project/SKILL.md)从项目定义延伸到工作空间关联与目标项目接续。替代链路的实际验收和旧向导退役条件见[实施计划](project-bootstrap/PLAN.md)。
 
 | 领域 | 本阶段交付的结果 |
 |---|---|
