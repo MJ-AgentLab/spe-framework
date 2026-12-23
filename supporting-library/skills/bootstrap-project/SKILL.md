@@ -10,28 +10,43 @@ description: 用对话起草或接续同一份 PROJECT.md，确认工程选择�
 ## 从工程选择起草
 
 1. **认准来源。** 使用可取回的固定 SPE 版本。Git 检出中核对仓库身份、`git rev-parse HEAD` 全长提交和 `git status --short`，确保采用的文件与该提交一致。已有草稿沿用其中的提交，查不到就标明缺口，先找回依据。改变采用版本须说明差异并确认影响。
-2. **推荐起点。** 根据已知的协作、托管和工具需求，用下方 `presets` 给出三种起点、推荐理由和影响。展示推荐组合的实际内容，让工程师确认可整组沿用的部分，只问差异。预选和沉默均不算同意。项目另有做法时按[模板](../../templates/PROJECT.md)直接写明，勿强套 Git、GitHub、Codex 或 CI。
-3. **先筛选再问。** 用 `questions` 查看当前适用题。按主题用自然语言给出选项、影响和建议。单选只取一项，多选允许组合，互斥值只能单独选。每次修改按原顺序带上此前修改，重算后核对消失、变为待定及仍适用的项。例如关闭 CI 后不再问 Runner 和必需检查，保留仍适用的 PR 决定。对失效的既有决定先说明影响并取得取舍。禁止把旧子项重新填回。
-4. **汇总一次。** 区分已定计划、明确不采用、待决定、请 AI 提议和不适用。父项未知时子项暂不问，记录何时重查。只对相关场景追问团队分工、工具权限、容器、服务、部署或运行限制。工程师核对后用 `draft` 取得网页同款初稿，去掉点选说明，将答案写入获准的同一份 PROJECT.md。无写入授权时在回复中给出正文。已有文件只更新受影响段落，保留业务回答、证据及历史决定。
+2. **沿用默认分工。** SPE 默认 AI-native。人负责决策、授权和最终接受，AI 负责规划和实施，由未参与实施的上下文独立验证。可换其他 Coding Agent 或由人完成具体步骤。不问协作模式。Codex 仅为工具选项，默认待定。分工、使用工具和取得操作授权各自核对。
+3. **只问未决定的维度。** 先读已有回答，按下面的顺序一次问一题。给出符合项目需要的推荐和理由，不代选。已经回答两题就直接核对差异。
 
-在 SPE 检出根用 Node.js 22 和 Git 运行[只读调用脚本](scripts/draft.mjs)。以下是查看预设、修改一组选择、预览同一输入草稿的示例。只向标准输出返回结果，不会保存答案、写项目或联网创建资源。
+   - **代码放在哪里？** 仅本地 Git（`hosting=local`），或 Git + GitHub 托管（`hosting=github`）。无远端需要时推荐前者，减少依赖。需要远端共享时推荐后者。
+   - **本阶段需要哪种工程治理？** 基础配置（`governance=basic`），或完善配置（`governance=full`）。轻量单任务可从基础开始，需要更强隔离和可追溯验证时推荐完善。托管不决定治理。
+
+| 已选托管 | 基础配置建议 | 完善配置建议 |
+|---|---|---|
+| 仅本地 Git | 本地记录任务、测试与接受结果 | 本地隔离任务，保留验证、失败、修复、复测与独审证据 |
+| Git + GitHub 托管 | 远端保存代码，可沿用本地任务与验证，无需启用 PR 或 CI | 按需采用 Issue、PR、CI 和合并条件，逐项验证实际生效情况 |
+
+**再谈差异。** 展示适用建议及影响，可整组确认或逐项裁剪。只追问会影响下一步的差异，例如团队分工、工具、容器、服务、部署或运行限制。区分建议、已定计划、明确不采用、待决定、请 AI 提议和不适用。预选和沉默均不算同意。父项未知时暂不问子项。更改前说明失效项和冲突，等有权人决定。切换后重算建议，保留另一维度、仍适用的显式选择和业务回答。不要恢复已失效的子项。
+
+### 调用与接续
+
+在 SPE 检出根用 Node.js 22 和 Git 运行[只读脚本](scripts/draft.mjs)。下例先查看两次缺项，再预览选择和裁剪。示例值只用于演示。
 
 ```sh
-node supporting-library/skills/bootstrap-project/scripts/draft.mjs presets
-node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions agent ci=no "dev=local,remote" external=ai
-node supporting-library/skills/bootstrap-project/scripts/draft.mjs draft agent ci=no "dev=local,remote" external=ai
+node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions
+node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions hosting=local
+node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions hosting=local governance=full
+node supporting-library/skills/bootstrap-project/scripts/draft.mjs draft hosting=local governance=full "dev=local,remote" external=ai
 ```
 
-`questions` 返回字段标识、标签、填写时机、是否多选、当前值与状态。`options` 每项依次为值、显示名、影响，`exclusiveChoices` 列出互斥值。用 `字段=值` 按次序替换该字段，多选传完整列表。`draft` 读取脚本所在 SPE 工作树的提交，核对生成依据与选定版本是否一致。本地未发布的提交从原检出取回。非零退出时先查输入、适用性和版本，不使用失败输出覆盖文件。
+- `questions` 只返回下一道缺题。已知治理时可单传 `governance=full`。两题齐备后 `questions` 数组为空，`fields` 列出可用配置、填写时机、当前值与状态，供核对差异。勿把列表逐项重问。`options` 依次给出值、显示名、影响，`exclusiveChoices` 中的值只能单选。
+- 两题后按顺序带上已有修改，再追加 `字段=值`。多选传完整列表。先用 `questions` 查看 `cleared` 中的失效项和 `answers` 中保留的输入。比如关闭 CI 会清除 Runner 和必需检查，保留仍适用的 PR 决定。每个已确认的具体字段都要显式传入，包括明确接受的推荐值。未确认建议仅供讨论。
+- `draft` 读取 SPE 检出提交，输出 Markdown 到终端。把已有业务回答填回原段，在获准位置维护同一份 PROJECT.md。无写入授权时在回复中给出正文。本地未发布的提交从原检出取回。
+- 接续本版对话草稿时，在命令模式后加 `--resume "原草稿路径"`，例如 `node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions --resume "PROJECT.md" hosting=github`。把示例路径换成实际文件。核对差异后改用 `draft` 预览。脚本依据草稿中的续写参数重算工程段，保留业务内容和授权、验证记录。不要将输出重定向到输入文件。已有手工修订、旧版或网页草稿时直接沿原文逐段核对，保留已答内容和决定依据。非零退出时先检查输入、适用性和版本。
 
-无脚本环境可直接读[共享选择定义](../../../site/project-definition-wizard/choices.js)中的 `presets` 与 `fields`，依次按 `isApplicable`、`optionsFor` 和 `resolveChoices` 判断适用字段、可选值和联动结果。[生成模块](../../../site/project-definition-wizard/project.js)的 `generateProject` 直接拼接 Markdown，`continuation` 提供续写提示。[PROJECT 模板](../../templates/PROJECT.md)规定内容，不由脚本解析。也可接续网页下载的草稿。
+无脚本环境可直接读[共享选择定义](../../../site/project-definition-wizard/choices.js)中的 `fields`，依次按 `isApplicable`、`optionsFor` 和 `resolveChoices` 判断适用性、可选值和联动结果。网页旧预设仅供内部对照。[生成模块](../../../site/project-definition-wizard/project.js)的 `generateProject` 直接拼接 Markdown，`continuation` 提供续写提示。[PROJECT 模板](../../templates/PROJECT.md)规定内容，不由脚本解析。项目另有做法时可直接按模板填写。
 
 ## 从草稿到确认基线
 
 - **每轮只问最影响下一步的问题。** 先读已有材料，沿草稿中的开放题追问。比如“谁在什么场景遇到什么问题？”回答后把目标写回原段，再问“本期必须交给他什么，哪些明确不做？”用可观察的输入和结果追问“怎样才算完成，由谁接受？”同步补齐项目名、简介、负责人、阶段、已纳入需求及其依据、可用资源和限制。能在授权内查明的事实由执行者核实。
 - **按[填写规则](../../../standards/documentation/README.md#5-project-的填写与维护)审读。** 问法与填写时机分开。M 首次覆盖足以规划的事实，包括已知环境、技术、治理、安全边界及重大风险。P 随决定补齐。C 只在适用时展开，已影响可行性的约束首次就写。未知写清影响、可先做的工作、核实人、最迟环节与恢复条件。核心目标或验收仍无法判断就保留草稿，暂停依赖部分。已核实没有才写“无”。
 - **处理冲突。** 例如已选仅本地 Git，又要求 GitHub 必需检查阻止合并。指出冲突及影响，给出本地等效检查或改用托管并配置 PR 和 CI 的成本、建议和理由，等有权人决定。保留原选择，未决期间只做无依赖的事。决定后重算选项并同步正文。选择、操作授权、已生效事实、验证和最终接受分别记录。
-- **固定同一份文件。** 将已答问题替换成项目事实，清理点选说明、续写提示、占位和无用项。呈交准确全文、拟生效范围和剩余限制，取得负责人明确确认。按[基线规则](../../../standards/documentation/README.md#3-命名修订与归档)记录接受方、时间、决定依据和准确版本。用提交加路径或可取回的只读快照保留当时内容，另从确认版本计算 SHA-256 供交接比对。可在决定记录中标明生效，若改写文件状态则让确认覆盖最终文件。后续原位修订，保留前版和决定链。
+- **固定同一份文件。** 将已答问题替换成项目事实，清理续写参数、临时提示、占位和无用项，将未确认建议转为真实未决项或移除。呈交准确全文、拟生效范围和剩余限制，取得负责人明确确认。按[基线规则](../../../standards/documentation/README.md#3-命名修订与归档)记录接受方、时间、决定依据和准确版本。用提交加路径或可取回的只读快照保留当时内容，另从确认版本计算 SHA-256 供交接比对。可在决定记录中标明生效，若改写文件状态则让确认覆盖最终文件。后续原位修订，保留前版和决定链。
 
 ## 准备工作空间
 

@@ -16,9 +16,9 @@ Software Project Engineering Framework（SPE）为工程师和 Coding Agent 提�
 
 ## 用对话开始
 
-把固定版本的 SPE 检出位置和已有的 PROJECT.md 交给 Dot 或能读文件的 Agent。首次定义可以直接用下面的请求。
+把固定版本的 SPE 检出位置和已有的 PROJECT.md 交给 Dot 或能读文件的 Agent。SPE 默认采用 AI-native 协作。人负责决策、授权和最终接受，AI 负责规划与实施，由未参与实施的上下文独立验证。具体工具可换，步骤也可由人完成。
 
-> 请读 `supporting-library/skills/bootstrap-project/SKILL.md`。从已有决定继续，推荐合适的工程预设并说明理由，只问需要我取舍的差异和影响规划的未知项。把答案写进同一份 PROJECT.md，交我确认版本。按授权准备工作空间，需要我手动关联时提醒我，核实目标后再交接。
+> 请读 `supporting-library/skills/bootstrap-project/SKILL.md`。保留已有回答，先问代码放在哪里（仅本地 Git 或 Git + GitHub 托管），再问治理程度（基础或完善）。只问缺项，说明推荐理由。核对适用差异和影响规划的未知项，把答案写进同一份 PROJECT.md，交我确认版本。按授权准备工作空间，需要我手动关联时提醒我，核实目标后再交接。
 
 ## 在本地验证
 
