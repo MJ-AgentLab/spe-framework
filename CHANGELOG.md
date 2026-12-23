@@ -8,7 +8,7 @@
 
 - 项目实例化可选用[分支策略](standards/version-control/workspace-policy.md)，通过同一份配置准备工作树、核对已推送候选并[创建或复用 PR](supporting-library/skills/create-or-reuse-pr/SKILL.md)。
 
-- 新增可从项目 AGENTS 挂接的[对话总结与改名规则](standards/execution/session-maintenance.md)，供团队总结进展、推荐标题和核实聊天改名结果。
+- 项目可从 AGENTS 引用[任务总结与交接](standards/execution/session-maintenance.md)，说明成果、决定、验证证据和中断后的恢复步骤。
 
 - 从项目索引可查[首发前决策记录](docs/prelaunch-decisions.md)，追溯早期委托、工程取舍和试验结果。
 
