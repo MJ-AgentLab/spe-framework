@@ -58,24 +58,70 @@ function before(host, expected, mode, ...args) {
   console.log('新工作区位置匹配。仍须核实授权及其他写入位置。');
 }
 
+function gitPointer(dir) {
+  const file = path.join(dir, '.git');
+  if (!lstatSync(file).isFile()) throw Error('需要常规 .git 指针文件');
+  const match = /^gitdir: ([^\r\n]+)\r?\n?$/.exec(readFileSync(file, 'utf8'));
+  if (!match) throw Error('无效的 .git 指针');
+  const target = path.resolve(dir, match[1]);
+  // Git may store a relative path back to the common repository.
+  const raw = match[1].replaceAll('/', path.sep);
+  if (raw !== target && raw !== path.relative(dir, target) && raw !== '.' + path.sep + path.relative(dir, target)) {
+    throw Error('非规范 .git 指针');
+  }
+  return target;
+}
+
+function checkParent(parent, root, common, ref) {
+  separate(parent);
+  const bare = path.join(parent, '.bare');
+  if (common !== bare || gitPointer(parent) !== bare ||
+      !lstatSync(bare).isDirectory() || realpathSync.native(bare) !== bare) {
+    throw Error('关联父目录未指向自身 .bare');
+  }
+  if (!ref?.startsWith('refs/heads/') || !contains(parent, root) || root === parent ||
+      contains(bare, root) || realpathSync.native(root) !== root) throw Error('执行工作树路径或完整分支引用无效');
+  const admin = gitPointer(root);
+  if (path.dirname(admin) !== path.join(bare, 'worktrees') || realpathSync.native(admin) !== admin) {
+    throw Error('工作树未指向该裸仓的登记目录');
+  }
+  return admin;
+}
+
 function handoff(host, root, project, digest, ...association) {
   const git = association[0] === '--git' ? association.splice(0, 4) : null;
+  const parentMode = association[0] === '--bare-parent' ? association.splice(0, 3) : null;
+  const associatedRoot = parentMode ? parentMode[1] : root;
   const direct = association.length === 1 && association[0] === '--direct';
-  if (!digest || (!direct && association.length !== 2)) {
-    throw Error('Usage: HOST ROOT PROJECT SHA256 [--git COMMON_DIR HEAD ENTRY] (CLIENT_HOST CLIENT_ROOT | --direct)');
+  if (!digest || (parentMode && (!git || direct)) || (!direct && association.length !== 2)) {
+    throw Error('Usage: HOST ROOT PROJECT SHA256 [--git COMMON_DIR HEAD ENTRY [--bare-parent PARENT REF]] (CLIENT_HOST CLIENT_ROOT | --direct)');
   }
   if (host !== hostname() || (!direct && association[0] !== host)) throw Error('主机不匹配');
-  if (!path.isAbsolute(root) || (!direct && association[1] !== root)) throw Error('关联目录不匹配或非绝对路径');
-  if (realpathSync.native(process.cwd()) !== root) throw Error('执行根与交接目录不匹配');
+  if (!path.isAbsolute(root) || !path.isAbsolute(associatedRoot) || (!direct && association[1] !== associatedRoot)) {
+    throw Error('关联目录不匹配或非绝对路径');
+  }
+  if (realpathSync.native(process.cwd()) !== associatedRoot || (parentMode && process.cwd() !== associatedRoot)) {
+    throw Error('自然执行根与交接目录不匹配');
+  }
   separate(root);
   if (git) {
     const [, common, head, entry] = git;
     if (entry !== project) throw Error('项目入口与确认的正本路径不匹配');
+    const admin = parentMode && checkParent(associatedRoot, root, common, parentMode[2]);
     const inspector = path.join(spe, 'supporting-library/automation/inspect-git.mjs');
     const report = JSON.parse(execFileSync(process.execPath, [inspector, root, head], { encoding: 'utf8' }));
     if (report.root !== root || report.kind === 'bare' || report.commonDir !== common || report.head.oid !== head ||
         contains(spe, report.commonDir) || contains(spe, report.gitDir) ||
         report.worktrees.some(tree => path.relative(spe, tree.path) === '')) throw Error('仓库身份或基线不匹配');
+    if (parentMode) {
+      const ref = parentMode[2];
+      const registered = report.worktrees.find(tree => path.normalize(tree.path) === root);
+      if (report.kind !== 'linked-worktree' || report.gitDir !== admin || report.head.ref !== ref ||
+          !report.worktrees.some(tree => tree.bare && path.normalize(tree.path) === common) ||
+          !registered || registered.prunable || registered.ref !== ref || registered.oid !== head) {
+        throw Error('裸仓登记、工作树、分支或提交不匹配');
+      }
+    }
   } else outsideRepository(root);
 
   if (!path.isAbsolute(project) || path.basename(project) !== 'PROJECT.md' ||

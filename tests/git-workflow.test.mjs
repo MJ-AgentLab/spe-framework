@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import os from 'node:os'
 import path from 'node:path'
@@ -165,6 +165,68 @@ test('offline handoff checks the recorded repository and entry, then cleans only
   assert.equal(git(linked, 'remote'), '')
   git(target, 'commit', '--allow-empty', '-m', 'Changed baseline')
   checkLocation(env, target, [...recorded, '--direct'], /基线/)
+})
+
+test('a bare parent requires a real pointer and the explicitly registered worktree, ref and revision', t => {
+  const { root, env, git } = sandbox(t)
+  env.GIT_ALLOW_PROTOCOL = ''
+  const host = os.hostname()
+  const parent = path.join(root, 'project')
+  const bare = path.join(parent, '.bare')
+  const tree = path.join(parent, 'task')
+  const sibling = path.join(parent, 'other', 'task')
+  const entry = path.join(tree, 'PROJECT.md')
+  const ref = 'refs/heads/topic'
+  const pointer = 'gitdir: ./.bare\n'
+  git(root, 'init', '--bare', '--initial-branch=main', bare)
+  write(parent, '.git', pointer)
+  git(bare, 'worktree', 'add', '--orphan', '-b', 'topic', tree)
+  write(tree, 'PROJECT.md', '# Fixture\n')
+  git(tree, 'add', 'PROJECT.md')
+  git(tree, 'commit', '-m', 'Seed')
+  const head = git(tree, 'rev-parse', 'HEAD')
+  git(bare, 'worktree', 'add', '-b', 'sibling', sibling, head)
+  const hash = createHash('sha256').update(readFileSync(entry)).digest('hex')
+  const expected = [host, tree, entry, hash, '--git', bare, head, entry]
+  const mode = ['--bare-parent', parent, ref]
+  const client = [host, parent]
+  const args = [...expected, ...mode, ...client]
+  checkLocation(env, parent, args)
+  checkLocation(env, tree, [...expected, host, tree])
+  checkLocation(env, parent, [...expected, ...mode, '--direct'], /Usage/)
+  checkLocation(env, parent, [...expected, ...mode], /Usage/)
+  checkLocation(env, parent, [...expected, ...mode, 'other-' + host, parent], /主机/)
+  checkLocation(env, parent, [...expected, ...mode, host, tree], /关联目录/)
+  checkLocation(env, tree, args, /执行根/)
+  checkLocation(env, parent, [...expected, '--bare-parent', parent, 'topic', ...client], /完整分支/)
+  checkLocation(env, parent, [...expected, '--bare-parent', parent, 'refs/heads/sibling', ...client], /分支/)
+  const forTree = dir => args.map(value => value === tree ? dir : value === entry ? path.join(dir, 'PROJECT.md') : value)
+  checkLocation(env, parent, forTree(sibling), /分支/)
+  const spe = realpathSync.native(fileURLToPath(new URL('../', import.meta.url)))
+  checkLocation(env, parent, forTree(spe), /与 SPE 重叠/)
+  const alias = path.join(parent, 'alias')
+  symlinkSync(tree, alias, process.platform === 'win32' ? 'junction' : 'dir')
+  checkLocation(env, parent, forTree(alias), /工作树路径/)
+  const empty = path.join(parent, 'empty')
+  mkdirSync(empty)
+  checkLocation(env, parent, forTree(empty), /ENOENT/)
+  copyFileSync(entry, path.join(empty, 'PROJECT.md'))
+  copyFileSync(path.join(tree, '.git'), path.join(empty, '.git'))
+  checkLocation(env, parent, forTree(empty), /裸仓登记/)
+  const foreign = path.join(root, 'foreign.git')
+  const unrelated = path.join(parent, 'unrelated')
+  git(root, 'init', '--bare', '--initial-branch=main', foreign)
+  git(foreign, 'worktree', 'add', '--orphan', '-b', 'topic', unrelated)
+  checkLocation(env, parent, forTree(unrelated), /登记目录/)
+  write(parent, '.git', 'gitdir: ' + foreign + '\n')
+  checkLocation(env, parent, args, /自身 .bare/)
+  write(parent, '.git', pointer)
+  checkLocation(env, parent, args.map(v => v === bare ? foreign : v), /自身 .bare/)
+  checkLocation(env, parent, args.map(v => v === hash ? '0'.repeat(64) : v), /正本版本/)
+  checkLocation(env, parent, args.map(v => v === entry ? path.join(tree, 'PROJECT (1).md') : v), /正本|PROJECT.md/)
+  checkLocation(env, parent, args)
+  git(tree, 'commit', '--allow-empty', '-m', 'Changed HEAD')
+  checkLocation(env, parent, args, /基线/)
 })
 
 test('framework status comparison detects untracked and ignored instance residue', t => {
