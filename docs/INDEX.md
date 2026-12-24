@@ -19,6 +19,8 @@
 
 ## 维护本仓库
 
+- 选择工程操作入口或判断证据能支持哪些结论时，查阅 EEV [入口选择与验收报告](execution-entry-verification/REPORT.md)。范围与进度见[需求与成功条件](execution-entry-verification/INTENT.md)、[实施与验收计划](execution-entry-verification/PLAN.md)及[主任务 #26](https://github.com/MJ-AgentLab/spe-framework/issues/26)。
+
 - 查阅[首发前决策记录](prelaunch-decisions.md)，了解早期取舍的理由、证据及现行规则。
 
 - 准备裸仓库和任务工作树时，查阅[工作区入口](PROJECT.md#工作区入口)及[初始化脚本](../spe-framework-clone-bare.ps1)。
