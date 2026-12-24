@@ -3,18 +3,32 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   describeChoices, exclusiveChoices, fields, isApplicable, optionsFor, presets, resolveChoices,
-} from '../../../../site/project-definition-wizard/choices.js';
-import { generateProject } from '../../../../site/project-definition-wizard/project.js';
+} from './choices.js';
+import { generateProject } from './project.js';
 
 function revision() {
   const cwd = fileURLToPath(new URL('../../../../', import.meta.url));
-  const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trimEnd();
-  const [root, commit] = git('rev-parse', '--show-toplevel', 'HEAD').split(/\r?\n/);
+  const git = (...args) => execFileSync('git', ['--no-optional-locks', ...args], {
+    cwd, encoding: 'utf8', stdio: 'pipe', env: { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_NO_REPLACE_OBJECTS: '1' },
+  });
+  const [root, commit] = git('rev-parse', '--show-toplevel', 'HEAD').trimEnd().split(/\r?\n/);
   if (realpathSync.native(root) !== realpathSync.native(cwd) || !/^[0-9a-f]{40}$/.test(commit)) {
     throw Error('无法定位 SPE 工作树与提交');
   }
-  git('diff', '--quiet', commit, '--', 'site/project-definition-wizard/choices.js',
-    'site/project-definition-wizard/project.js');
+  // A diff alone misses new, untracked sources. Compare the actual inputs to committed blobs.
+  const normalize = text => text.replaceAll('\r\n', '\n');
+  for (const file of ['draft.mjs', 'choices.js', 'project.js']) {
+    const source = 'supporting-library/skills/bootstrap-project/scripts/' + file;
+    let saved;
+    try {
+      saved = git('cat-file', 'blob', commit + ':' + source);
+    } catch {
+      throw Error('无法从 SPE 提交读取生成来源：' + source);
+    }
+    if (normalize(readFileSync(new URL(file, import.meta.url), 'utf8')) !== normalize(saved)) {
+      throw Error('生成来源与 SPE 提交不一致：' + source);
+    }
+  }
   return commit;
 }
 

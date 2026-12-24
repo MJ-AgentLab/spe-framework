@@ -7,8 +7,8 @@ import { hostname, tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { changeChoice, fields, presets, resolveChoices } from '../site/project-definition-wizard/choices.js';
-import { continuation, generateProject } from '../site/project-definition-wizard/project.js';
+import { changeChoice, fields, presets, resolveChoices } from '../supporting-library/skills/bootstrap-project/scripts/choices.js';
+import { continuation, generateProject } from '../supporting-library/skills/bootstrap-project/scripts/project.js';
 
 const revision = '0123456789012345678901234567890123456789';
 
@@ -88,6 +88,30 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const scripts = path.join(root, 'supporting-library/skills/bootstrap-project/scripts');
 const draft = path.join(scripts, 'draft.mjs');
 const check = path.join(scripts, 'check-target.mjs');
+
+test('the migration notice keeps the guide, existing drafts and non-Dot routes reachable', () => {
+  const guide = 'supporting-library/examples/dot-project-bootstrap/README.md';
+  const read = file => readFileSync(path.join(root, file), 'utf8');
+  for (const file of ['README.md', 'docs/INDEX.md']) {
+    const links = [...read(file).matchAll(/\]\(([^)]+)\)/g)].map(m => path.resolve(root, path.dirname(file), m[1]));
+    assert.ok(links.includes(path.resolve(root, guide)), file);
+  }
+  const notice = read('site/migration/index.html');
+  assert.doesNotMatch(notice, /<(?:form|input|script|iframe)\b/i);
+  const links = [...notice.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
+  const base = 'https://github.com/MJ-AgentLab/spe-framework/blob/main/';
+  for (const target of [guide, 'README.md#用对话开始', 'supporting-library/skills/bootstrap-project/SKILL.md',
+    'supporting-library/templates/PROJECT.md', 'EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap']) {
+    assert.ok(links.includes(base + target), target);
+    const [file, anchor] = target.split('#');
+    const content = read(file);
+    if (anchor) {
+      const headings = [...content.matchAll(/^#+ (.+)$/gm)].map(m =>
+        m[1].toLowerCase().replace(/[^\p{L}\p{M}\p{N}_ -]/gu, '').replaceAll(' ', '-'));
+      assert.ok(headings.includes(anchor), target);
+    }
+  }
+});
 
 function run(cwd, script, args, failure) {
   const result = spawnSync(process.execPath, [script, ...args], { cwd, encoding: 'utf8', timeout: 15000 });

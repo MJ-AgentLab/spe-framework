@@ -48,10 +48,10 @@ node supporting-library/skills/bootstrap-project/scripts/draft.mjs draft hosting
 
 - `questions` 只返回首个未决工程问题。缺失、`pending` 和 `ai` 都算未决，不能生成新草稿。三项齐备后 `questions` 数组为空，`nextStep` 提醒接续，`fields` 列出可用配置、填写时机、当前值与状态。勿把列表逐项重问。`options` 依次给出值、显示名、影响，`exclusiveChoices` 中的值只能单选。
 - 三项后按顺序带上已有修改，再追加 `字段=值`。多选传完整列表。先用 `questions` 查看 `cleared` 中的失效项和 `answers` 中保留的输入。比如关闭 CI 会清除 Runner 和必需检查，保留仍适用的 PR 决定。每个已确认的具体字段都要显式传入，包括明确接受的推荐值。旧草稿的布局建议不能代替实际回答。
-- `draft` 读取 SPE 检出提交，输出 Markdown 到终端。把已有业务回答填回原段，在获准位置维护同一份 PROJECT.md。无写入授权时在回复中给出正文。本地未发布的提交从原检出取回。
+- `questions` 和 `draft` 均核对当前 SPE 提交中的脚本、选择定义与生成模块。来源缺失或内容不一致时停止，先核对原检出和固定版本。`draft` 输出 Markdown 到终端。把已有业务回答填回原段，在获准位置维护同一份 PROJECT.md。无写入授权时在回复中给出正文。本地未发布的提交从原检出取回。
 - 接续本版对话草稿时，在命令模式后加 `--resume "原草稿路径"`，例如 `node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions --resume "PROJECT.md" hosting=github`。把示例路径换成实际文件。核对差异后改用 `draft` 预览。脚本依据草稿中的续写参数重算工程段，保留业务内容和授权、验证记录。不要将输出重定向到输入文件。已有手工修订、旧版或网页草稿时直接沿原文逐段核对，保留已答内容和决定依据。非零退出时先检查输入、适用性和版本。
 
-无脚本环境可直接读[共享选择定义](../../../site/project-definition-wizard/choices.js)中的 `fields`，依次按 `isApplicable`、`optionsFor` 和 `resolveChoices` 判断适用性、可选值和联动结果。网页旧预设仅供内部对照。[生成模块](../../../site/project-definition-wizard/project.js)的 `generateProject` 直接拼接 Markdown，`continuation` 提供续写提示。[PROJECT 模板](../../templates/PROJECT.md)规定内容，不由脚本解析。项目另有做法时可直接按模板填写。
+无脚本环境可直接读[共享选择定义](scripts/choices.js)中的 `fields`，依次按 `isApplicable`、`optionsFor` 和 `resolveChoices` 判断适用性、可选值和联动结果。网页旧预设仅供内部对照。[生成模块](scripts/project.js)的 `generateProject` 直接拼接 Markdown，`continuation` 提供续写提示。[PROJECT 模板](../../templates/PROJECT.md)规定内容，不由脚本解析。项目另有做法时可直接按模板填写。
 
 ## 从草稿到确认基线
 
