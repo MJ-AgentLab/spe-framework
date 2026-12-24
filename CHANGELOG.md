@@ -2,9 +2,13 @@
 
 ## 项目定义向导 · 2026-12-09
 
-- 从 [GitHub Pages 向导](https://mj-agentlab.github.io/spe-framework/)选择工程配置，预览并下载带 SPE 提交版本的 PROJECT.md 草稿，随后在外部 AI 会话完成项目定义。[需求与验收条件](docs/project-definition-wizard/INTENT.md)
+- 当时的[网页向导](https://github.com/MJ-AgentLab/spe-framework/tree/7c89d49e2cc63c9f8aa68118381d9664527e0e28/site/project-definition-wizard)支持选择工程配置、预览和下载 PROJECT.md 草稿。[需求与验收条件](docs/project-definition-wizard/INTENT.md)
 
 ## 未发布
+
+- [启动项目](supporting-library/skills/bootstrap-project/SKILL.md#准备工作空间)时核对实际写入位置和目标仓库，固定引用 SPE，项目文件只留在目标项目。仅本地 Git 也可在普通仓库采用完善治理。
+
+- [对话启动指南](supporting-library/skills/bootstrap-project/SKILL.md)默认采用 AI-native，从业务目标接续，依次确认仓库托管、工作区布局与工程治理。三项可按任意顺序回答。切换时保留业务回答和适用的显式选择，沿用同一份 PROJECT.md。在[工作空间就绪后](EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap)核实人工关联、执行根和正本版本，再交给目标项目。[Dot 项目初始化与交接指南](supporting-library/examples/dot-project-bootstrap/README.md)说明如何复用已有草稿、关联项目并核对接手会话。
 
 - 项目实例化可选用[分支策略](standards/version-control/workspace-policy.md)，通过同一份配置准备工作树、核对已推送候选并[创建或复用 PR](supporting-library/skills/create-or-reuse-pr/SKILL.md)。
 

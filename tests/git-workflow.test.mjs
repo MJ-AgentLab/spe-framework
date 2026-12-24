@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { inspectPull } from '../supporting-library/skills/create-or-reuse-pr/scripts/check-pr.mjs'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const retainRef = 'refs/heads/keep'
 const write = (dir, name, content) => writeFileSync(path.join(dir, name), content)
 const read = (dir, name) => readFileSync(path.join(dir, name), 'utf8')
 
-function fixture(t, initialBranch = 'keep') {
+function sandbox(t) {
   const temp = realpathSync.native(os.tmpdir())
   const root = mkdtempSync(path.join(temp, 'spe-git-'))
   t.after(() => {
@@ -48,6 +49,11 @@ function fixture(t, initialBranch = 'keep') {
   }
   git(root, 'config', '--global', 'core.hooksPath', empty)
   git(root, 'config', '--global', 'core.autocrlf', 'false')
+  return { root, git, env, invoke }
+}
+
+function fixture(t, initialBranch = 'keep') {
+  const { root, git, env, invoke } = sandbox(t)
   const origin = path.join(root, 'origin.git')
   const author = path.join(root, 'author')
   const initialRef = `refs/heads/${initialBranch}`
@@ -77,6 +83,200 @@ function fixture(t, initialBranch = 'keep') {
   }
   return { root, author, origin, base, env, invoke, git, runInspect, inspect }
 }
+
+const checkTarget = fileURLToPath(new URL('../supporting-library/skills/bootstrap-project/scripts/check-target.mjs', import.meta.url))
+function checkLocation(env, cwd, args, failure) {
+  const result = spawnSync(process.execPath, [checkTarget, ...args], { cwd, env, encoding: 'utf8', timeout: 15000 })
+  if (result.error) throw result.error
+  assert.equal(result.status, failure ? 1 : 0, result.stderr || result.stdout)
+  if (failure) assert.match(result.stderr, failure)
+}
+
+test('new workspace preflight uses tool location and explicit policy before any write', t => {
+  const { root, env } = sandbox(t)
+  const other = path.join(root, 'other')
+  mkdirSync(other)
+  const target = path.join(root, 'product')
+  const tool = path.join(root, 'entry.ps1')
+  const moved = path.join(other, 'entry.ps1')
+  const policy = path.join(root, 'policy.json')
+  const origin = 'https://example.invalid/product.git'
+  copyFileSync(new URL('../spe-framework-clone-bare.ps1', import.meta.url), tool)
+  copyFileSync(tool, moved)
+  const before = ['--before', os.hostname(), target, '--policy']
+  const setWorkspace = workspace => writeFileSync(policy, JSON.stringify({ workspace, origin }))
+  setWorkspace('product')
+  checkLocation(env, other, [...before, tool, policy, origin])
+  checkLocation(env, root, [...before, moved, policy, origin], /实际写入位置/)
+  checkLocation(env, root, [...before, tool, policy, origin + '-wrong'], /仓库来源/)
+  checkLocation({ ...env, GIT_DIR: other }, root, [...before, tool, policy, origin], /环境变量/)
+  setWorkspace('wrong')
+  checkLocation(env, root, [...before, tool, policy, origin], /实际写入位置/)
+  const spe = realpathSync.native(fileURLToPath(new URL('../', import.meta.url)))
+  checkLocation(env, root, ['--before', os.hostname(), spe, '--path', spe], /与 SPE 重叠/)
+  for (const dest of [target, path.join(other, 'product'), path.join(root, 'wrong')]) assert.ok(!existsSync(dest))
+})
+
+test('offline handoff checks the recorded repository and entry, then cleans only the temporary draft', t => {
+  const { root, env, git } = sandbox(t)
+  env.GIT_ALLOW_PROTOCOL = ''
+  const host = os.hostname()
+  const target = path.join(root, 'product')
+  const copy = path.join(root, 'other', 'product')
+  const temp = path.join(root, 'draft.md')
+  writeFileSync(temp, '# 示例\n仅本地 Git，完善配置。\n')
+  write(root, 'keep.md', 'unrelated')
+  const hash = createHash('sha256').update(readFileSync(temp)).digest('hex')
+  const project = path.join(target, 'PROJECT.md')
+  checkLocation(env, root, ['--before', host, target, '--path', copy], /实际写入位置/)
+  checkLocation(env, root, ['--before', host, target, '--path', target])
+  for (const dir of [target, copy]) {
+    git(root, 'init', '--initial-branch=main', dir)
+    copyFileSync(temp, path.join(dir, 'PROJECT.md'))
+    git(dir, 'add', 'PROJECT.md')
+    git(dir, 'commit', '-m', 'Local seed')
+    assert.equal(git(dir, 'remote'), '')
+  }
+  const seed = git(target, 'rev-parse', 'HEAD')
+  assert.equal(git(copy, 'rev-parse', 'HEAD'), seed)
+  checkLocation(env, root, ['--before', host, target, '--path', target], /已占用/)
+  const common = path.join(target, '.git')
+  const expected = [host, target, project, hash]
+  const recorded = [...expected, '--git', common, seed, project]
+  git(target, 'switch', '-c', 'task', seed)
+  assert.equal(git(target, 'worktree', 'list', '--porcelain').match(/^worktree /gm).length, 1)
+  checkLocation(env, target, [...expected, '--direct'], /仓库身份/)
+  checkLocation(env, copy, [...recorded, '--direct'], /执行根/)
+  checkLocation(env, target, [...recorded, host, copy], /关联目录/)
+  checkLocation(env, target, [...expected, '--git', path.join(copy, '.git'), seed, project, '--direct'], /仓库身份/)
+  checkLocation(env, target, [...expected, '--git', common, seed, path.join(copy, 'PROJECT.md'), '--direct'], /正本路径/)
+  assert.ok(existsSync(temp))
+  checkLocation(env, target, [...recorded, host, target])
+  unlinkSync(temp)
+  assert.ok(!existsSync(temp))
+  assert.equal(read(root, 'keep.md'), 'unrelated')
+  checkLocation(env, target, [...recorded, '--direct'])
+  // Only the explicitly selected linked variant creates another tree, from the same local seed.
+  const linked = path.join(root, 'linked')
+  checkLocation(env, root, ['--before', host, linked, '--path', linked])
+  git(target, 'worktree', 'add', '-b', 'parallel', linked, seed)
+  const entry = path.join(linked, 'PROJECT.md')
+  checkLocation(env, linked, [host, linked, entry, hash, '--git', common, seed, entry, '--direct'])
+  assert.equal(git(linked, 'remote'), '')
+  git(target, 'commit', '--allow-empty', '-m', 'Changed baseline')
+  checkLocation(env, target, [...recorded, '--direct'], /基线/)
+})
+
+test('a bare parent requires a real pointer and the explicitly registered worktree, ref and revision', async t => {
+  const { root, env, git, invoke } = sandbox(t)
+  env.GIT_ALLOW_PROTOCOL = ''
+  const host = os.hostname()
+  const parent = path.join(root, 'project')
+  const bare = path.join(parent, '.bare')
+  const tree = path.join(parent, 'task')
+  const sibling = path.join(parent, 'other', 'task')
+  const entry = path.join(tree, 'PROJECT.md')
+  const ref = 'refs/heads/topic'
+  const pointer = 'gitdir: ./.bare\n'
+  git(root, 'init', '--bare', '--initial-branch=main', bare)
+  write(parent, '.git', pointer)
+  git(bare, 'worktree', 'add', '--orphan', '-b', 'topic', tree)
+  write(tree, 'PROJECT.md', '# Fixture\n')
+  git(tree, 'add', 'PROJECT.md')
+  git(tree, 'commit', '-m', 'Seed')
+  const head = git(tree, 'rev-parse', 'HEAD')
+  git(bare, 'worktree', 'add', '-b', 'sibling', sibling, head)
+  const hash = createHash('sha256').update(readFileSync(entry)).digest('hex')
+  const expected = [host, tree, entry, hash, '--git', bare, head, entry]
+  const mode = ['--bare-parent', parent, ref]
+  const client = [host, parent]
+  const args = [...expected, ...mode, ...client]
+  assert.equal(git(parent, 'symbolic-ref', 'HEAD'), 'refs/heads/main')
+  assert.equal(invoke(parent, 'rev-parse', '--verify', '--quiet', 'HEAD').status, 1)
+  checkLocation(env, parent, args)
+  await t.test('the parent must resolve as a bare repository even when its HEAD is unborn', child => {
+    const saved = read(bare, 'HEAD')
+    child.after(() => write(bare, 'HEAD', saved))
+    for (const invalid of ['', 'not a reference\n']) {
+      write(bare, 'HEAD', invalid)
+      assert.notEqual(invoke(parent, 'rev-parse', '--is-bare-repository').status, 0)
+      checkLocation(env, parent, args, /父目录.*裸仓/)
+    }
+  })
+  await t.test('a sibling index cannot substitute for the registered tree at the same ref and HEAD', child => {
+    git(sibling, 'switch', '--ignore-other-worktrees', 'topic')
+    const saved = read(tree, '.git')
+    child.after(() => {
+      write(tree, '.git', saved)
+      git(sibling, 'switch', 'sibling')
+    })
+    // Git for Windows marks this fixture's .git file hidden, preventing truncation.
+    unlinkSync(path.join(tree, '.git'))
+    write(tree, '.git', read(sibling, '.git'))
+    assert.equal(git(tree, 'symbolic-ref', 'HEAD'), ref)
+    assert.equal(git(tree, 'rev-parse', 'HEAD'), head)
+    assert.equal(git(tree, 'rev-parse', '--absolute-git-dir'), git(sibling, 'rev-parse', '--absolute-git-dir'))
+    checkLocation(env, parent, args, /反向/)
+  })
+  checkLocation(env, tree, [...expected, host, tree])
+  checkLocation(env, parent, [...expected, ...mode, '--direct'], /Usage/)
+  checkLocation(env, parent, [...expected, ...mode], /Usage/)
+  checkLocation(env, parent, [...expected, ...mode, 'other-' + host, parent], /主机/)
+  checkLocation(env, parent, [...expected, ...mode, host, tree], /关联目录/)
+  checkLocation(env, tree, args, /执行根/)
+  checkLocation(env, parent, [...expected, '--bare-parent', parent, 'topic', ...client], /完整分支/)
+  checkLocation(env, parent, [...expected, '--bare-parent', parent, 'refs/heads/sibling', ...client], /分支/)
+  const forTree = dir => args.map(value => value === tree ? dir : value === entry ? path.join(dir, 'PROJECT.md') : value)
+  checkLocation(env, parent, forTree(sibling), /分支/)
+  const spe = realpathSync.native(fileURLToPath(new URL('../', import.meta.url)))
+  checkLocation(env, parent, forTree(spe), /与 SPE 重叠/)
+  const alias = path.join(parent, 'alias')
+  symlinkSync(tree, alias, process.platform === 'win32' ? 'junction' : 'dir')
+  checkLocation(env, parent, forTree(alias), /工作树路径/)
+  const empty = path.join(parent, 'empty')
+  mkdirSync(empty)
+  checkLocation(env, parent, forTree(empty), /ENOENT/)
+  copyFileSync(entry, path.join(empty, 'PROJECT.md'))
+  copyFileSync(path.join(tree, '.git'), path.join(empty, '.git'))
+  checkLocation(env, parent, forTree(empty), /裸仓登记/)
+  const foreign = path.join(root, 'foreign.git')
+  const unrelated = path.join(parent, 'unrelated')
+  git(root, 'init', '--bare', '--initial-branch=main', foreign)
+  git(foreign, 'worktree', 'add', '--orphan', '-b', 'topic', unrelated)
+  checkLocation(env, parent, forTree(unrelated), /登记目录/)
+  write(parent, '.git', 'gitdir: ' + foreign + '\n')
+  checkLocation(env, parent, args, /自身 .bare/)
+  write(parent, '.git', pointer)
+  checkLocation(env, parent, args.map(v => v === bare ? foreign : v), /自身 .bare/)
+  checkLocation(env, parent, args.map(v => v === hash ? '0'.repeat(64) : v), /正本版本/)
+  checkLocation(env, parent, args.map(v => v === entry ? path.join(tree, 'PROJECT (1).md') : v), /正本|PROJECT.md/)
+  checkLocation(env, parent, args)
+  git(bare, 'worktree', 'repair', '--relative-paths', tree)
+  const admin = git(tree, 'rev-parse', '--absolute-git-dir')
+  assert.equal(path.isAbsolute(read(admin, 'gitdir').trimEnd()), false)
+  checkLocation(env, parent, args)
+  git(tree, 'commit', '--allow-empty', '-m', 'Changed HEAD')
+  checkLocation(env, parent, args, /基线/)
+})
+
+test('framework status comparison detects untracked and ignored instance residue', t => {
+  const { root, git } = sandbox(t)
+  const framework = path.join(root, 'framework')
+  git(root, 'init', '--initial-branch=main', framework)
+  write(framework, '.gitignore', '*.local\n')
+  git(framework, 'add', '.gitignore')
+  git(framework, 'commit', '-m', 'Framework seed')
+  const status = () => git(framework, '--no-optional-locks', 'status', '--porcelain=v1', '--ignored', '--untracked-files=all')
+  const before = status()
+  write(framework, 'PROJECT.md', 'fixture')
+  write(framework, 'handoff.local', 'fixture')
+  assert.match(status(), /\?\? PROJECT.md/)
+  assert.match(status(), /!! handoff.local/)
+  unlinkSync(path.join(framework, 'PROJECT.md'))
+  assert.notEqual(status(), before)
+  unlinkSync(path.join(framework, 'handoff.local'))
+  assert.equal(status(), before)
+})
 
 function commitWork(git, dir, content) {
   assert.equal(git(dir, 'status', '--porcelain=v1', '--', 'work.txt'), '', 'work.txt already has changes')

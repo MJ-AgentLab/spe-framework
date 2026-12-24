@@ -1,0 +1,117 @@
+---
+name: bootstrap-project
+description: 用对话起草或接续同一份 PROJECT.md，确认工程选择和项目边界，核实工作空间、人工关联及正本后交给目标项目。
+---
+
+# 用对话启动项目
+
+工程师、Dot 或其他 Agent 可直接读本页，无需安装。先对照[新项目启动步骤](../../../EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap)找出首个未完成动作。已有 PROJECT 或交接记录时，先打开原文，复述已定选择、关键未知和下一步。工作空间已就绪时先[复核现场](#核实关联并交接)，不要重跑初始化。
+
+**固定引用 SPE，实例留在目标项目。** PROJECT 正本、配置、工程文档、初始化记录、代码和交接文件都归目标。准备期间可在框架外用独立临时草稿。不要把脚本输出、日志或临时目录放到 SPE 内，包括 Git 忽略的位置。框架侧仅留获准且去除实例信息的通用验收证据。通用缺陷另立框架任务。
+
+开始前和交接后，在固定 SPE 检出根各运行一次下列只读检查，逐项比对提交、暂存区、工作树、未跟踪和忽略项。已有改动还要核对实际内容或摘要，另查空目录、嵌套仓库和工具产生的文件。状态相同不能排除同名文件被改写。发现差异先查归属，保留恢复依据，禁止批量清扫。
+
+```sh
+git rev-parse HEAD
+git ls-files --stage
+git --no-optional-locks status --porcelain=v1 --ignored --untracked-files=all
+```
+
+## 从工程选择起草
+
+1. **认准来源。** 使用可取回的固定 SPE 版本。Git 检出中核对仓库身份、`git rev-parse HEAD` 全长提交和 `git status --short`，确保采用的文件与该提交一致。已有草稿沿用其中的提交，查不到就标明缺口，先找回依据。改变采用版本须说明差异并确认影响。
+2. **沿用默认分工。** SPE 默认 AI-native。人负责决策、授权和最终接受，AI 负责规划和实施，由未参与实施的上下文独立验证。可换其他 Coding Agent 或由人完成具体步骤。不问协作模式。Codex 仅为工具选项，默认待定。分工、使用工具和取得操作授权各自核对。
+3. **从业务目标起步。** 先读已有回答。目标未知时先问“为谁解决什么问题，本期要交付什么？”（Q1）。接着按下面的顺序只问最早未决的一题，说明推荐理由。已有答案按任意顺序接收。三项齐备直接核对适用差异，再接续项目归属（Q5），已知归属则继续下一项。
+
+   - **Q2 代码放在哪里？** 仅本地 Git（`hosting=local`），或 Git + GitHub 托管（`hosting=github`）。无远端需要时推荐前者，减少依赖。需要远端共享时推荐后者。
+   - **Q3 工作区采用哪种布局？** 普通克隆（`workspace=clone`）适合在同一个工作目录切换分支。裸仓库＋关联工作树（`workspace=bare`）适合共享仓库、并行检出。两种布局均须明确选择，均可用于下表四种组合。实际路径和初始化权限另行核实。
+   - **Q4 本阶段需要哪种工程治理？** 基础配置（`governance=basic`），或完善配置（`governance=full`）。轻量单任务可从基础开始，需要更强隔离和可追溯验证时推荐完善。
+
+| 已选托管 | 基础配置建议 | 完善配置建议 |
+|---|---|---|
+| 仅本地 Git | 本地记录任务、测试与接受结果 | 本地隔离任务，保留验证、失败、修复、复测与独审证据 |
+| Git + GitHub 托管 | 远端保存代码，可沿用本地任务与验证，无需启用 PR 或 CI | 按需采用 Issue、PR、CI 和合并条件，逐项验证实际生效情况 |
+
+**再谈差异。** 展示适用建议及影响，可整组确认或逐项裁剪。只追问会影响下一步的差异，例如团队分工、工具、容器、服务、部署或运行限制。区分建议、已定计划、明确不采用、待决定、请 AI 提议和不适用。预选和沉默均不算同意。父项未知时暂不问子项。更改前说明失效项和冲突，等有权人决定。切换后重算建议，保留另两项、仍适用的显式选择和业务回答。不要恢复已失效的子项。
+
+### 调用与接续
+
+在 SPE 检出根用 Node.js 22 和 Git 运行[只读脚本](scripts/draft.mjs)。业务目标由对话接续。下例依次查看工程缺项，再按已有答案的另一种顺序预览选择和裁剪。
+
+```sh
+node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions
+node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions hosting=github
+node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions hosting=github workspace=bare
+node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions hosting=github governance=full workspace=bare
+node supporting-library/skills/bootstrap-project/scripts/draft.mjs draft hosting=github governance=full workspace=bare "dev=local,remote" external=ai
+```
+
+- `questions` 只返回首个未决工程问题。缺失、`pending` 和 `ai` 都算未决，不能生成新草稿。三项齐备后 `questions` 数组为空，`nextStep` 提醒接续，`fields` 列出可用配置、填写时机、当前值与状态。勿把列表逐项重问。`options` 依次给出值、显示名、影响，`exclusiveChoices` 中的值只能单选。
+- 三项后按顺序带上已有修改，再追加 `字段=值`。多选传完整列表。先用 `questions` 查看 `cleared` 中的失效项和 `answers` 中保留的输入。比如关闭 CI 会清除 Runner 和必需检查，保留仍适用的 PR 决定。每个已确认的具体字段都要显式传入，包括明确接受的推荐值。旧草稿的布局建议不能代替实际回答。
+- `questions` 和 `draft` 均核对当前 SPE 提交中的脚本、选择定义与生成模块。来源缺失或内容不一致时停止，先核对原检出和固定版本。`draft` 输出 Markdown 到终端。把已有业务回答填回原段，在获准位置维护同一份 PROJECT.md。无写入授权时在回复中给出正文。本地未发布的提交从原检出取回。
+- 接续本版对话草稿时，在命令模式后加 `--resume "原草稿路径"`，例如 `node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions --resume "PROJECT.md" hosting=github`。把示例路径换成实际文件。核对差异后改用 `draft` 预览。脚本依据草稿中的续写参数重算工程段，保留业务内容和授权、验证记录。不要将输出重定向到输入文件。已有手工修订、旧版或网页草稿时直接沿原文逐段核对，保留已答内容和决定依据。非零退出时先检查输入、适用性和版本。
+
+无脚本环境可直接读[共享选择定义](scripts/choices.js)中的 `fields`，依次按 `isApplicable`、`optionsFor` 和 `resolveChoices` 判断适用性、可选值和联动结果。网页旧预设仅供内部对照。[生成模块](scripts/project.js)的 `generateProject` 直接拼接 Markdown，`continuation` 提供续写提示。[PROJECT 模板](../../templates/PROJECT.md)规定内容，不由脚本解析。项目另有做法时可直接按模板填写。
+
+## 从草稿到确认基线
+
+- **每轮只问最影响下一步的问题。** 先读已有材料，沿草稿中的开放题追问。比如“谁在什么场景遇到什么问题？”回答后把目标写回原段，再问“本期必须交给他什么，哪些明确不做？”用可观察的输入和结果追问“怎样才算完成，由谁接受？”同步补齐项目名、简介、负责人、阶段、已纳入需求及其依据、可用资源和限制。能在授权内查明的事实由执行者核实。
+- **按[填写规则](../../../standards/documentation/README.md#5-project-的填写与维护)审读。** 问法与填写时机分开。M 首次覆盖足以规划的事实，包括已知环境、技术、治理、安全边界及重大风险。P 随决定补齐。C 只在适用时展开，已影响可行性的约束首次就写。未知写清影响、可先做的工作、核实人、最迟环节与恢复条件。核心目标或验收仍无法判断就保留草稿，暂停依赖部分。已核实没有才写“无”。
+- **处理冲突。** 例如已选仅本地 Git，又要求 GitHub 必需检查阻止合并。指出冲突及影响，给出本地等效检查或改用托管并配置 PR 和 CI 的成本、建议和理由，等有权人决定。保留原选择，未决期间只做无依赖的事。决定后重算选项并同步正文。选择、操作授权、已生效事实、验证和最终接受分别记录。
+- **固定同一份文件。** 将已答问题替换成项目事实，清理续写参数、临时提示、占位和无用项，将未确认建议转为真实未决项或移除。呈交准确全文、拟生效范围和剩余限制，取得负责人明确确认。按[基线规则](../../../standards/documentation/README.md#3-命名修订与归档)记录接受方、时间、决定依据和准确版本。用提交加路径或可取回的只读快照保留当时内容，另从确认版本计算 SHA-256 供交接比对。可在决定记录中标明生效，若改写文件状态则让确认覆盖最终文件。后续原位修订，保留前版和决定链。
+
+## 准备工作空间
+
+从框架外的原委托或交接记录取得项目身份、主机、规范绝对根、正本路径和适用的仓库身份。每次写入前，按工具位置、参数、策略、环境覆盖和已有工作树登记推导所有真实目的地。核对父目录归属、访问条件和已有文件。执行目录不能证明写入位置。与框架重叠、发生重定向、身份不明、已有不同正本或路径不符时停止，保留现场。
+
+**仅本地 Git。** 两种布局都无需托管、origin 或 fetch。选普通布局时，新目录核准后可用 `git init --initial-branch=main "$destination"`，核对实际根和初始文件，按授权形成初始提交。选裸仓库＋关联工作树时，分别核实共享裸仓库和工作树路径，从明确的本地提交创建关联工作树，例如 `git --git-dir="$bareRoot" worktree add -b "$branch" "$taskRoot" "$seed"`。执行根指向工作树。已有仓库按[工作区步骤](../manage-git-workspace/SKILL.md#确认工作位置与起点)核对实际工作树、公共 Git 目录、分支、基线、修改和适用的远端，勿重复初始化。
+
+**新工作区写前检查。** 下面的 PowerShell 示例只读。先将 `$speRoot` 设为已核实的 SPE 检出绝对路径，`$expectedHost` 和 `$expectedRoot` 取自独立记录，`$destination` 取自实际命令将写入的绝对路径。父目录须已存在。只在检查成功、目标未变且授权覆盖时继续。
+
+```powershell
+$check = Join-Path $speRoot 'supporting-library/skills/bootstrap-project/scripts/check-target.mjs'
+node $check --before $expectedHost $expectedRoot --path $destination
+if ($LASTEXITCODE -ne 0) { throw '停止写入，核对目标' }
+```
+
+**仅选用已有远端的[独立脚本](../../../standards/version-control/workspace-policy.md#首次取得与调用)时**，将上例的 `--path $destination` 换成 `--policy $entry $policy $expectedOrigin`。传入框架外同版本脚本副本、项目显式策略的规范绝对路径和独立记录的仓库地址。检查器按脚本所在目录加策略 `workspace` 推导尚不存在的工作区根。另核实各分支路径与读写地址，创建后再核对实际工作树。框架脚本默认指向 SPE，会配置 origin、抓取远端，不能用于仅本地初始化。此检查不执行脚本或验证完整策略。
+
+在获准位置安放同一份已确认的 PROJECT.md，核对内容和版本。聊天附件的重名后缀只用于显示，正本文件名为 `PROJECT.md`。原快照只供追溯。若尚不能安放，先补齐授权或路径，保留原文。目录为空、只有 Git 元数据或正本缺失时不能接续。写入结果不明时按[执行标准](../../../standards/execution/README.md#3-处理写入结果与中断)回读，未查清前不重复写入。
+
+达到 `workspace-ready` 后，按[交接约定](../../../standards/execution/session-maintenance.md)在获准的原记录或当前回复中交接。仅总结时只在回复中说明。以下字段可合为一段，私有路径和身份留在获准渠道，省去凭据。
+
+> 项目名与授权范围 · 预期主机、关联根和执行根（规范绝对路径）· 公共 Git 目录、完整分支引用、完整 HEAD 与远端身份（如有）· PROJECT 正本绝对路径、确认依据、可取回版本及摘要 · SPE 定义来源与固定提交、核验工具版本 · 已确认与未决事项 · 预期客户端项目或无需关联的依据 · 当前状态、最后已核实结果、首个未完成动作和恢复条件
+
+## 核实关联并交接
+
+1. **需要客户端时先查关联。** 从客户端项目记录或获准的只读接口核对项目归属、主机和关联根。能直接查证就复用，无需工程师再开会话。缺失、错配或证据不足时停在 `awaiting-association`，只暂停依赖该工作区的步骤。缺少关联时由 Dot 替换括号内容后提醒。禁止写内部配置、自动注册、模拟授权或索取凭据。
+
+   > 请在（主机）的客户端中手动把（项目名）关联到（规范绝对目录），完成后告诉我。我会重新核对关联、实际执行根和（PROJECT 路径及版本），一致后才继续（下一步）。如果已关联到其他目录，请先保留原有工作。
+
+2. **回读再比较。** 收到回复后重新取证。若仍无法直接发现关联，请工程师从已关联项目发起首次只读核验，查原始启动记录中的项目归属、主机与默认工作目录。保留可见标识及证据限制。不得切换目录、照抄预期值或仅凭口头回复证明关联。无需客户端时直接核对实际执行位置。核对预期初始文件、仓库、分支、适用远端及正本版本。核验工具更新时另记提交，保留原定义来源和确认记录。缺失、错配或无权限时停止交接，记录重查条件，勿探查其他项目。
+
+   在自然启动目录运行[只读核对脚本](scripts/check-target.mjs)。PowerShell 示例中的 `$speRoot` 指向已核实工具版本，`$expectedRoot` 始终是预期执行根，前四个参数来自交接记录，最后两个来自客户端独立读数。主机采用 `node -p "require('node:os').hostname()"` 对应的名称，路径采用本机真实规范绝对路径。摘要用确认时保存的 `(Get-FileHash -LiteralPath $confirmedFile -Algorithm SHA256).Hash.ToLowerInvariant()`，不可从待查文件现算回填预期值。
+
+   **普通克隆或直接关联工作树**的执行根、关联根和自然启动目录相同。
+
+   ```powershell
+   $check = Join-Path $speRoot 'supporting-library/skills/bootstrap-project/scripts/check-target.mjs'
+   node $check $expectedHost $expectedRoot $projectFile $confirmedHash --git $commonDir $expectedHead $entryProject $clientHost $clientRoot
+   if ($LASTEXITCODE -ne 0) { throw '暂停交接，核查差异' }
+   ```
+
+   Git 项目从交接记录取得预期公共 Git 目录和完整 HEAD，从目标项目入口独立解析 `$entryProject`。只在可信仓库运行[Git 检查器](../../automation/inspect-git.mjs)。无 Git 时省略 `--git` 和紧随的三个参数。只有无需客户端时，才将最后两个参数替换为 `--direct`。
+
+   **关联裸仓项目父目录**时改用下例。客户端关联根和自然启动目录均须等于独立记录的 `$expectedParent`。其 `.git` 须指向自身 `.bare`。预先指定父目录下已登记的工作树 `$expectedRoot` 和完整分支引用 `$expectedRef`（如 `refs/heads/task`）。不猜默认树，不接受 `--direct`。
+
+   ```powershell
+   $check = Join-Path $speRoot 'supporting-library/skills/bootstrap-project/scripts/check-target.mjs'
+   node $check $expectedHost $expectedRoot $projectFile $confirmedHash --git $commonDir $expectedHead $entryProject --bare-parent $expectedParent $expectedRef $clientHost $clientRoot
+   if ($LASTEXITCODE -ne 0) { throw '暂停交接，核查父目录和登记工作树' }
+   ```
+
+   比对工作树、仓库、分支、提交、正本绝对路径和字节摘要。同名同内容或同提交异分支均不能替代。脚本无法读取客户端、证明输入来源或确认授权，适用远端另核。无 Node 时逐项人工实核。任何一项证据缺失都不能通过。后续只在已核实的执行树工作，例如用 `git -C "$expectedRoot" status` 查看状态。
+
+3. **接续而不重建。** 全部匹配才记录 `association-verified` 及证据，交给目标负责人进入 `instantiate`。目标端先读原委托、同一 PROJECT、交接和固定版本的[手册 2.01 与 2.02](../../../EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap)，从首个未完成动作续做。现场变化重新核验。目标工作留在目标项目。链接正本到项目入口，记录采用范围、裁剪理由、实际位置、权限与实测结果。只启用已选能力，分别验证适用的工具、远端、PR、CI、检查来源及规则生效情况。
+4. 交接核实且目标正本与历史可取回后，仅清理本次自建且获准清理的临时副本，复查临时位置和框架前后差异。失败或结果未知时保留恢复依据并暂停重复操作。
+5. 用[最小任务](../../../EXECUTION_HANDBOOK.md#3-任务交付task-delivery)检验链路。由未参与实施者从目标入口复核，接受方确认准确成果和限制。若选用 PR 与 CI 阻断，核实真实失败能阻止通过及修复后结果，另按授权合并。本地方案保存等效失败、修复、独审和接受证据。

@@ -1,0 +1,190 @@
+import { execFileSync } from 'node:child_process';
+import { readFileSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import {
+  describeChoices, exclusiveChoices, fields, isApplicable, optionsFor, presets, resolveChoices,
+} from './choices.js';
+import { generateProject } from './project.js';
+
+function revision() {
+  const cwd = fileURLToPath(new URL('../../../../', import.meta.url));
+  const git = (...args) => execFileSync('git', ['--no-optional-locks', ...args], {
+    cwd, encoding: 'utf8', stdio: 'pipe', env: { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_NO_REPLACE_OBJECTS: '1' },
+  });
+  const [root, commit] = git('rev-parse', '--show-toplevel', 'HEAD').trimEnd().split(/\r?\n/);
+  if (realpathSync.native(root) !== realpathSync.native(cwd) || !/^[0-9a-f]{40}$/.test(commit)) {
+    throw Error('无法定位 SPE 工作树与提交');
+  }
+  // A diff alone misses new, untracked sources. Compare the actual inputs to committed blobs.
+  const normalize = text => text.replaceAll('\r\n', '\n');
+  for (const file of ['draft.mjs', 'choices.js', 'project.js']) {
+    const source = 'supporting-library/skills/bootstrap-project/scripts/' + file;
+    let saved;
+    try {
+      saved = git('cat-file', 'blob', commit + ':' + source);
+    } catch {
+      throw Error('无法从 SPE 提交读取生成来源：' + source);
+    }
+    if (normalize(readFileSync(new URL(file, import.meta.url), 'utf8')) !== normalize(saved)) {
+      throw Error('生成来源与 SPE 提交不一致：' + source);
+    }
+  }
+  return commit;
+}
+
+const roles = '默认采用 AI-native 协作。人负责决策、授权和最终接受，AI 负责规划与实施，由未参与实施的 AI 上下文独立验证。可用其他 Agent 或人工完成具体步骤。工具和分工不授予操作权限。';
+const axes = [
+  {
+    id: 'hosting', label: '代码放在哪里？',
+    options: fields.find(f => f.id === 'hosting').options.filter(([id]) => ['local', 'github'].includes(id))
+      .map(([id, label, effect]) => [id, id === 'github' ? 'Git + GitHub 托管' : label, effect]),
+    recommendation: '无需远端共享时建议仅本地 Git，减少平台依赖。需要远端协作时建议 Git + GitHub 托管。',
+  },
+  {
+    id: 'workspace', label: '工作区采用哪种布局？',
+    options: fields.find(f => f.id === 'workspace').options.filter(([id]) => ['clone', 'bare'].includes(id)),
+    recommendation: '单目录串行开发建议普通克隆。需要并行检出不同分支时建议裸仓库＋关联工作树。',
+  },
+  {
+    id: 'governance', label: '本阶段需要哪种工程治理？',
+    options: [
+      ['basic', '基础配置', '保留任务、测试、独立验证和接受记录。'],
+      ['full', '完善配置', '加强任务隔离、失败与修复记录及独审证据。'],
+    ],
+    recommendation: '轻量单任务建议基础配置，减少维护。需要持续验证、隔离或追溯时建议完善配置。',
+  },
+];
+
+// Use Web presets only as sources of suggested field values. Never infer a tool from an axis.
+function recommend({ hosting, workspace, governance }) {
+  const full = governance === 'full';
+  const local = hosting === 'local';
+  const source = full ? 'agent' : (local ? 'local' : 'minimal');
+  const preset = presets.find(p => p.id === source);
+  return { ...preset.choices, hosting, workspace, codex: 'pending',
+    workflow: local ? 'local' : preset.choices.workflow };
+}
+
+function select(edits) {
+  const answers = {};
+  const missing = () => axes.find(({ id }) => !answers[id] || ['pending', 'ai'].includes(answers[id]));
+  const cleared = new Set();
+  let choices;
+  for (const edit of edits) {
+    const [id, answer, ...extra] = edit.split('=');
+    if (!answer || extra.length) throw Error('请按 FIELD=VALUE 传入选择');
+    const values = answer.split(',');
+    const axis = axes.find(item => item.id === id);
+    const field = axis ?? fields.find(item => item.id === id);
+    if (!axis && (missing() || !field || !isApplicable(field, choices))) {
+      throw Error('请先确认托管、布局与治理，再核对未知或不适用的字段 ' + id);
+    }
+    const options = axis ? axis.options : optionsFor(field, choices);
+    const deferred = axis && ['pending', 'ai'].includes(answer);
+    if (!deferred && values.some(value => !options.some(([key]) => key === value))) throw Error('请核对当前可选值 ' + edit);
+    if (values.length > 1 && (!field.multiple || values.some(value => exclusiveChoices.includes(value))
+      || new Set(values).size !== values.length)) throw Error('不可组合 ' + edit);
+    answers[id] = field.multiple ? values : answer;
+    cleared.delete(id);
+    // A reopened decision still invalidates children, but cannot select a new preset.
+    if (missing() && !choices) continue;
+    choices = resolveChoices({ ...(missing() ? choices : recommend(answers)), ...answers });
+    for (const key of Object.keys(answers)) {
+      if (key === 'governance' || String(answers[key]) === String(choices[key])) continue;
+      cleared.add(key);
+      if (key in choices) answers[key] = choices[key]; // e.g. Issue text becomes pending
+      else delete answers[key];
+    }
+  }
+  const next = missing();
+  if (next) choices = undefined;
+  const details = choices ? describeChoices(choices).filter(f => !axes.some(axis => axis.id === f.id)).map(field => ({
+    id: field.id, label: field.label, phase: field.phase, multiple: field.multiple,
+    selected: choices[field.id], labels: field.labels, options: optionsFor(field, choices),
+    status: field.id in answers || ['pending', 'ai'].includes(String(choices[field.id]))
+      ? field.status : '建议（待确认）',
+  })) : [];
+  const nextStep = next ? undefined : '核对适用差异，再从项目归属（Q5）等首个未决事项接续。';
+  return { roles, answers, questions: next ? [next] : [], nextStep, cleared: [...cleared], exclusiveChoices, fields: details, choices };
+}
+
+const start = '## 工程选择（对话）';
+const end = '### 授权依据';
+
+function render({ answers, choices, fields: details, questions }, commit) {
+  if (!choices) throw Error('尚未回答 ' + questions[0].label);
+  const labels = axes.map(axis => axis.options.find(([id]) => id === answers[axis.id])[1]);
+  const args = [...axes, ...details].map(f => f.id).filter(id => id in answers)
+    .map(id => id + '=' + answers[id]).join(' ');
+  const local = answers.hosting === 'local';
+  const full = answers.governance === 'full';
+  const offline = answers.workspace === 'bare' ? '从本地基线建立关联工作树，无需远端。' : '普通仓库和任务分支即可，无需远端。';
+  const guidance = local
+    ? full ? '建议在本地隔离任务，保留测试失败、修复、复测、独审证据及接受记录。' + offline : '建议本地记录任务、测试与接受结果。'
+    : full ? '按需选择平台能力，逐项核实配置和生效情况。' : '建议远端保存代码，可沿用本地任务和验证。';
+  const header = [
+    start, '', '**仓库托管**　' + labels[0] + '　**工作区布局**　' + labels[1] + '　**工程治理**　' + labels[2], '',
+    roles, '', guidance + '下列建议可裁剪，未经确认不纳入已定计划。', '',
+    '固定引用 SPE，项目文件和记录归目标项目，框架内不留实例文件。', '',
+    '**续写参数**　`' + args + '`', '', '## 渐进补充（P）',
+  ].join('\n');
+  const markdown = generateProject(choices, commit)
+    .replace('下列工程选择来自点选，可作为继续讨论的起点。', '工程选择来自对话。')
+    .replace('## 渐进补充（P）', header)
+    .replace(/^- \*\*(.+?)\*\*　.+$/gm, (line, label) => {
+      const detail = details.find(f => f.label === label);
+      return detail?.status === '建议（待确认）' ? line.replace(/　[^。]+。/, '　建议（待确认）。') : line;
+    });
+  if (markdown.includes('点选') || !markdown.includes(start) || !markdown.includes(end)) {
+    throw Error('请核对共享生成格式');
+  }
+  return markdown;
+}
+
+// Only replace an intact generated section of a same-version draft. Preserve the rest verbatim.
+function resume(file, commit) {
+  const text = readFileSync(file, 'utf8');
+  const args = /^\*\*续写参数\*\*　`([^`\r\n]+)`/m.exec(text)?.[1].split(' ');
+  const from = text.indexOf(start);
+  const to = text.indexOf(end);
+  if (!args || from < 0 || to < from || from !== text.lastIndexOf(start) || to !== text.lastIndexOf(end)
+      || !text.slice(0, from).includes('[SPE 提交 ' + commit + ']')) {
+    throw Error('需要同一 SPE 提交的对话草稿，请核对原文并手工接续');
+  }
+  const previous = render(select(args), commit);
+  const source = previous.split('\n').find(line => line.startsWith('**状态：草稿** · 生成依据'));
+  if (!source || !text.slice(0, from).split(/\r?\n/).includes(source)) {
+    throw Error('无法确认同一 SPE 提交，请核对草稿状态和来源');
+  }
+  if (text.slice(from, to).replaceAll('\r\n', '\n') !== previous.slice(previous.indexOf(start), previous.indexOf(end))) {
+    throw Error('工程段已有改写，请按原文核对差异');
+  }
+  return { args, update: markdown => text.slice(0, from) +
+    markdown.slice(markdown.indexOf(start), markdown.indexOf(end)).replaceAll('\n', text.includes('\r\n') ? '\r\n' : '\n') +
+    text.slice(to) };
+}
+
+try {
+  const [mode, ...edits] = process.argv.slice(2);
+  if (!['questions', 'draft'].includes(mode)) {
+    throw Error('Usage: node draft.mjs (questions|draft) [--resume PROJECT.md] [FIELD=VALUE[,VALUE] ...]');
+  }
+  const commit = revision();
+  let prior;
+  if (edits[0] === '--resume') {
+    if (!edits[1]) throw Error('请指定要接续的 PROJECT.md');
+    prior = resume(edits[1], commit);
+    edits.splice(0, 2);
+  }
+  const state = select([...(prior?.args ?? []), ...edits]);
+  if (mode === 'questions') {
+    const { choices, ...result } = state;
+    console.log(JSON.stringify(result, null, 2));
+  } else {
+    const markdown = render(state, commit);
+    process.stdout.write(prior ? prior.update(markdown) : markdown);
+  }
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}
