@@ -1,0 +1,34 @@
+{
+  "model": "git-flow",
+  "origin": "https://github.com/example/product.git",
+  "workspace": "product",
+  "longLived": ["main", "develop"],
+  "requireIssue": true,
+  "oneMainPrPerIssue": true,
+  "routes": [
+    {
+      "name": "task",
+      "source": "(feature|fix|docs|chore)/[1-9][0-9]*-[a-z0-9]+(?:-[a-z0-9]+)*",
+      "action": "task",
+      "baseline": "develop",
+      "prTarget": "develop"
+    },
+    {
+      "name": "release",
+      "source": "release/[A-Za-z0-9]+(?:[._-][A-Za-z0-9]+)*",
+      "action": "task",
+      "baseline": "develop",
+      "prTarget": "main",
+      "followUpTargets": ["develop"]
+    },
+    {
+      "name": "hotfix",
+      "source": "hotfix/[1-9][0-9]*-[a-z0-9]+(?:-[a-z0-9]+)*",
+      "action": "task",
+      "baseline": "main",
+      "prTarget": "main",
+      "followUpTargets": ["develop"],
+      "includeAffectedReleases": true
+    }
+  ]
+}

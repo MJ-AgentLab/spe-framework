@@ -12,24 +12,24 @@ export const presets = [
   {
     id: 'local', label: '仅本地 Git',
     description: '普通克隆，单主线。工程决定记录在本地。',
-    choices: { workspace: 'clone', branches: 'main', taskBranches: 'direct', hosting: 'local',
-      intent: 'docs', plan: 'docs', spec: 'tests', workflow: 'local', codex: 'no',
+    choices: { workspace: 'clone', model: 'github-flow', taskBranches: 'short', hosting: 'local',
+      intent: 'docs', plan: 'docs', spec: 'tests', codex: 'no',
       reviewRole: 'human', dev: ['local'], runtime: ['local'], container: 'no', external: 'no' },
   },
   {
     id: 'minimal', label: 'Git＋GitHub 最小托管',
     description: '用 GitHub 保存代码，按需开启 Issue、PR 和 CI。',
-    choices: { workspace: 'clone', branches: 'main', taskBranches: 'short', hosting: 'github',
+    choices: { workspace: 'clone', model: 'github-flow', taskBranches: 'short', hosting: 'github',
       issues: 'no', pullRequests: 'no', ci: 'no', intent: 'docs', plan: 'docs', spec: 'tests',
-      workflow: 'local', codex: 'no', pushRole: 'human', reviewRole: 'human',
+      codex: 'no', pushRole: 'human', reviewRole: 'human',
       dev: ['local'], runtime: ['local'], container: 'no', external: 'no' },
   },
   {
     id: 'agent', label: '个人 AI-native 工程项目',
     description: '用关联工作树、GitHub 和 Codex，保留验收与授权边界。',
-    choices: { workspace: 'bare', branches: 'main', taskBranches: 'short', hosting: 'github',
+    choices: { workspace: 'bare', model: 'github-flow', taskBranches: 'short', hosting: 'github',
       issues: 'yes', pullRequests: 'yes', ci: 'yes', requiredChecks: 'yes', mergeMethod: 'merge',
-      intent: 'docs', plan: 'docs', spec: 'tests', workflow: 'tracked', codex: 'yes',
+      intent: 'docs', plan: 'docs', spec: 'tests', codex: 'yes',
       agentTools: ['agents', 'skills'], pushRole: 'checkedAgent', prRole: 'checkedAgent',
       reviewRole: 'human', mergeRole: 'human', dev: ['local'], runtime: ['local'],
       container: 'no', runner: 'hosted', external: 'pending' },
@@ -58,15 +58,30 @@ function field(id, step, label, phase, options, { multiple = false, when = {} } 
   return { id, step, label, phase, options, multiple, when };
 }
 
+// Retained only for callers carrying forward explicit answers from older versions.
+export const legacyFields = [
+  field('branches', 0, '原长期分支', 'P', [
+    ['main', '单一主线', '沿用原单线约定。'],
+    ['stable', '主线＋长期维护分支', '沿用独立维护线，不自动升级为 Git Flow。'],
+    pending, ai,
+  ]),
+  field('workflow', 2, '原 Workflow 记录方式', 'P', [
+    ['local', '以本地任务记录接续', '保留原记录。'],
+    ['tracked', '按任务跟踪项接续', '保留原跟踪项。'],
+    pending, ai,
+  ]),
+];
+
 export const fields = [
   field('workspace', 0, 'Git 工作区', 'P', [
     ['clone', '普通克隆', '在常规检出目录里管理和切换分支。'],
     ['bare', '裸仓库＋关联工作树', '让不同任务使用独立目录，共享 Git 对象和引用。'],
     pending, ai,
   ]),
-  field('branches', 0, '长期分支', 'P', [
-    ['main', '单一主线', '以一个长期分支作为集成基线。'],
-    ['stable', '主线＋长期维护分支', '按需为稳定版本保留单独的维护线。'],
+  field('model', 0, '分支模型', 'P', [
+    ['github-flow', 'GitHub Flow', '单主线，常规任务从 main 开始并回到 main。'],
+    ['git-flow', 'Git Flow', '常规任务往返 develop，独立发布、热修及回灌逐目标复核。'],
+    ['existing', '沿用既有策略', '按原项目的固定版本接续，暂不迁移。'],
     pending, ai,
   ]),
   field('taskBranches', 0, '任务分支', 'P', [
@@ -107,11 +122,6 @@ export const fields = [
   field('spec', 2, '行为规格', 'P', [
     ['tests', '可执行测试与任务验收条件', '从可观察的行为判断结果，并把检查连回任务。'],
     ['specDoc', '单独维护行为规格文档', '为需要长期引用的行为保存独立正本。'],
-    pending, ai,
-  ]),
-  field('workflow', 2, '实施、审查和验收', 'P', [
-    ['local', '以本地任务记录接续', '从需求和成功条件开工，保存审查与验收结果。'],
-    ['tracked', '按任务跟踪项接续', '串联原意、计划、实现、审查证据和接受决定。'],
     pending, ai,
   ]),
   field('codex', 3, 'Codex', 'P', [
@@ -160,6 +170,9 @@ export function isApplicable(field, choices) {
 }
 
 export function optionsFor(field, choices) {
+  if (field.id === 'taskBranches' && ['github-flow', 'git-flow'].includes(choices.model)) {
+    return field.options.filter(([value]) => value !== 'direct');
+  }
   if (field.id === 'intent' && choices.issues !== 'yes') {
     return field.options.filter(([value]) => value !== 'issue');
   }
@@ -171,8 +184,17 @@ export function optionsFor(field, choices) {
 
 export const exclusiveChoices = ['pending', 'ai', 'no'];
 
+// A reopened model decision takes precedence over any retained historical answer.
+export function selectedModel({ model, branches }) {
+  if (model !== undefined) return model;
+  if (['main', 'stable'].includes(branches)) return 'existing';
+  if (['pending', 'ai'].includes(branches)) return branches;
+}
+
 export function resolveChoices(previous) {
   const choices = {};
+  if (['basic', 'full', 'pending', 'ai'].includes(previous.governance)) choices.governance = previous.governance;
+  previous = { ...previous, model: selectedModel(previous) };
   for (const field of fields) {
     if (!isApplicable(field, choices)) continue;
     const available = optionsFor(field, choices).map(([value]) => value);
@@ -183,6 +205,10 @@ export function resolveChoices(previous) {
     } else {
       choices[field.id] = available.includes(previous[field.id]) ? previous[field.id] : 'pending';
     }
+  }
+  for (const field of legacyFields) {
+    if (field.id === 'branches' && ['github-flow', 'git-flow'].includes(choices.model)) continue;
+    if (field.options.some(([value]) => previous[field.id] === value)) choices[field.id] = previous[field.id];
   }
   return choices;
 }
@@ -199,13 +225,15 @@ export function changeChoice(choices, field, value) {
   return resolveChoices({ ...choices, [field.id]: selected });
 }
 
-export function describeChoices(choices) {
-  return fields.filter((field) => isApplicable(field, choices)).map((field) => {
+export function describeChoices(choices, answers = choices) {
+  const retained = legacyFields.filter(f => Object.hasOwn(choices, f.id));
+  return [...fields, ...retained].filter((field) => isApplicable(field, choices)).map((field) => {
     const selected = field.multiple ? choices[field.id] : [choices[field.id]];
     const status = { no: '当前方案不采用', pending: '待决定', ai: '交给 AI 补充' };
     return {
       ...field,
-      status: status[selected[0]] ?? '已选择 · 计划',
+      status: !Object.hasOwn(answers, field.id) && !['pending', 'ai'].includes(selected[0])
+        ? '建议（待确认）' : status[selected[0]] ?? '已选择 · 计划',
       labels: optionsFor(field, choices).filter(([id]) => selected.includes(id)).map(([, label]) => label),
     };
   });

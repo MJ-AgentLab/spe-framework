@@ -28,7 +28,11 @@
 
 实例化固定引用 SPE。按[写前检查](supporting-library/skills/bootstrap-project/SKILL.md#准备工作空间)核对真实目的地，实例文件归目标项目。交接后比对框架状态，检查忽略文件和临时副本。仅本地 Git 的完善治理可从普通仓库的本地提交建任务分支，无需远端。仅明确选择时建立关联工作树。
 
+在三项选择后的适用差异中确认 GitHub Flow、Git Flow 或沿用旧策略。Workflow 默认执行，不另提问。仅本地或关闭 PR 时具名记录实际集成、审查、验收和恢复方式。
+
 已有远端且选择 PR 的项目可在 2.02 选用[工作区与分支策略](standards/version-control/workspace-policy.md)。先选定任务来源、基线与 PR 目标，按采用版本取得独立脚本和项目策略，再从登记的工作树[创建或复用 PR](supporting-library/skills/create-or-reuse-pr/SKILL.md)。
+
+GitHub 托管且选择完善治理时，2.01 核对项目权限、套餐和实际 CI，2.02 按[逐目标配置与回读](supporting-library/examples/git-workspace/rulesets.md)落实默认 Rulesets。已有保护满足时复用。生成预期、批准差异、写入和实效复验分别留证。缺少必要权限、检查入口或实际生效证据时，初始化未完成。基础治理不默认配置，原有保护继续保留。
 
 选择 Git 的项目可从[Git 工程管理标准](standards/version-control/README.md)核对仓库、工作树和起始版本；有已知基线时，可用[本地检查器](supporting-library/automation/inspect-git.mjs)读取实际状态。
 

@@ -30,9 +30,11 @@ git --no-optional-locks status --porcelain=v1 --ignored --untracked-files=all
 | 已选托管 | 基础配置建议 | 完善配置建议 |
 |---|---|---|
 | 仅本地 Git | 本地记录任务、测试与接受结果 | 本地隔离任务，保留验证、失败、修复、复测与独审证据 |
-| Git + GitHub 托管 | 远端保存代码，可沿用本地任务与验证，无需启用 PR 或 CI | 按需采用 Issue、PR、CI 和合并条件，逐项验证实际生效情况 |
+| Git + GitHub 托管 | 远端保存代码，可沿用本地任务与验证，不默认配套 Rulesets | 默认配套 Rulesets，按项目选择 Issue、PR 和 CI，逐目标核实生效情况 |
 
 **再谈差异。** 展示适用建议及影响，可整组确认或逐项裁剪。只追问会影响下一步的差异，例如团队分工、工具、容器、服务、部署或运行限制。区分建议、已定计划、明确不采用、待决定、请 AI 提议和不适用。预选和沉默均不算同意。父项未知时暂不问子项。更改前说明失效项和冲突，等有权人决定。切换后重算建议，保留另两项、仍适用的显式选择和业务回答。不要恢复已失效的子项。
+
+**分支模型与默认流程。** 在适用差异中确认 `model=github-flow`（常规任务往返 main）、`model=git-flow`（常规任务往返 develop，独立 release 和 hotfix 从核实基线开始并有序回灌）或 `model=existing`（沿用既有策略）。没有决定时保留建议或显式传入 `model=pending`。三者均不由托管或工作区推断。Workflow 默认执行实施、审查、独立验证、接受及交接，按已选载体存证。`workflow` 仅接续旧答案，`branches=stable` 始终保留长期维护线含义，明确切换新模型后另查失效项。旧回答 `branches=pending` 或 `branches=ai` 仍待确认。显式 `model` 优先于旧回答，包括重新设为待定。
 
 ### 调用与接续
 
@@ -43,7 +45,7 @@ node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions
 node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions hosting=github
 node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions hosting=github workspace=bare
 node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions hosting=github governance=full workspace=bare
-node supporting-library/skills/bootstrap-project/scripts/draft.mjs draft hosting=github governance=full workspace=bare "dev=local,remote" external=ai
+node supporting-library/skills/bootstrap-project/scripts/draft.mjs draft hosting=github governance=full workspace=bare model=github-flow issues=yes pullRequests=yes ci=yes requiredChecks=yes mergeMethod=merge "dev=local,remote" external=ai
 ```
 
 - `questions` 只返回首个未决工程问题。缺失、`pending` 和 `ai` 都算未决，不能生成新草稿。三项齐备后 `questions` 数组为空，`nextStep` 提醒接续，`fields` 列出可用配置、填写时机、当前值与状态。勿把列表逐项重问。`options` 依次给出值、显示名、影响，`exclusiveChoices` 中的值只能单选。
@@ -53,12 +55,16 @@ node supporting-library/skills/bootstrap-project/scripts/draft.mjs draft hosting
 
 无脚本环境可直接读[共享选择定义](scripts/choices.js)中的 `fields`，依次按 `isApplicable`、`optionsFor` 和 `resolveChoices` 判断适用性、可选值和联动结果。网页旧预设仅供内部对照。[生成模块](scripts/project.js)的 `generateProject` 直接拼接 Markdown，`continuation` 提供续写提示。[PROJECT 模板](../../templates/PROJECT.md)规定内容，不由脚本解析。项目另有做法时可直接按模板填写。
 
+仅有显式回答时调用 `generateProject(resolveChoices(answers), revision)`。混合展示预设建议时调用 `generateProject(choices, revision, answers)`，第三参数只传仍适用的实际回答，包含三项基础选择。预设不进入已确认的治理参数。
+
 ## 从草稿到确认基线
 
 - **每轮只问最影响下一步的问题。** 先读已有材料，沿草稿中的开放题追问。比如“谁在什么场景遇到什么问题？”回答后把目标写回原段，再问“本期必须交给他什么，哪些明确不做？”用可观察的输入和结果追问“怎样才算完成，由谁接受？”同步补齐项目名、简介、负责人、阶段、已纳入需求及其依据、可用资源和限制。能在授权内查明的事实由执行者核实。
 - **按[填写规则](../../../standards/documentation/README.md#5-project-的填写与维护)审读。** 问法与填写时机分开。M 首次覆盖足以规划的事实，包括已知环境、技术、治理、安全边界及重大风险。P 随决定补齐。C 只在适用时展开，已影响可行性的约束首次就写。未知写清影响、可先做的工作、核实人、最迟环节与恢复条件。核心目标或验收仍无法判断就保留草稿，暂停依赖部分。已核实没有才写“无”。
 - **处理冲突。** 例如已选仅本地 Git，又要求 GitHub 必需检查阻止合并。指出冲突及影响，给出本地等效检查或改用托管并配置 PR 和 CI 的成本、建议和理由，等有权人决定。保留原选择，未决期间只做无依赖的事。决定后重算选项并同步正文。选择、操作授权、已生效事实、验证和最终接受分别记录。
 - **固定同一份文件。** 将已答问题替换成项目事实，清理续写参数、临时提示、占位和无用项，将未确认建议转为真实未决项或移除。呈交准确全文、拟生效范围和剩余限制，取得负责人明确确认。按[基线规则](../../../standards/documentation/README.md#3-命名修订与归档)记录接受方、时间、决定依据和准确版本。用提交加路径或可取回的只读快照保留当时内容，另从确认版本计算 SHA-256 供交接比对。可在决定记录中标明生效，若改写文件状态则让确认覆盖最终文件。后续原位修订，保留前版和决定链。
+
+使用[项目策略与 Rulesets 入口](../../examples/git-workspace/rulesets.md)时，核对草稿的治理参数与正文，按真实仓库补齐仓库策略。基础信息确认后可先开展无依赖步骤。真实检查名和提供方尚未核实时保留未决，取得运行证据后另核更新版本。只对准确版本执行已授权操作，不能从草稿直接配置平台。
 
 ## 准备工作空间
 
@@ -113,5 +119,6 @@ if ($LASTEXITCODE -ne 0) { throw '停止写入，核对目标' }
    比对工作树、仓库、分支、提交、正本绝对路径和字节摘要。同名同内容或同提交异分支均不能替代。脚本无法读取客户端、证明输入来源或确认授权，适用远端另核。无 Node 时逐项人工实核。任何一项证据缺失都不能通过。后续只在已核实的执行树工作，例如用 `git -C "$expectedRoot" status` 查看状态。
 
 3. **接续而不重建。** 全部匹配才记录 `association-verified` 及证据，交给目标负责人进入 `instantiate`。目标端先读原委托、同一 PROJECT、交接和固定版本的[手册 2.01 与 2.02](../../../EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap)，从首个未完成动作续做。现场变化重新核验。目标工作留在目标项目。链接正本到项目入口，记录采用范围、裁剪理由、实际位置、权限与实测结果。只启用已选能力，分别验证适用的工具、远端、PR、CI、检查来源及规则生效情况。
+   GitHub 完善治理在目标项目内执行[规则盘点、差异审查、授权配置与复验](../../examples/git-workspace/rulesets.md)。其他组合按适用性保留原控制。缺少必要权限、套餐、运行或生效证据时记录首个缺口，初始化未完成。
 4. 交接核实且目标正本与历史可取回后，仅清理本次自建且获准清理的临时副本，复查临时位置和框架前后差异。失败或结果未知时保留恢复依据并暂停重复操作。
 5. 用[最小任务](../../../EXECUTION_HANDBOOK.md#3-任务交付task-delivery)检验链路。由未参与实施者从目标入口复核，接受方确认准确成果和限制。若选用 PR 与 CI 阻断，核实真实失败能阻止通过及修复后结果，另按授权合并。本地方案保存等效失败、修复、独审和接受证据。

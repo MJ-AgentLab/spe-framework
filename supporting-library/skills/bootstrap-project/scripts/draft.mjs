@@ -2,9 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  describeChoices, exclusiveChoices, fields, isApplicable, optionsFor, presets, resolveChoices,
+  describeChoices, exclusiveChoices, fields, isApplicable, legacyFields, optionsFor, presets, resolveChoices, selectedModel,
 } from './choices.js';
-import { generateProject } from './project.js';
+import { generateProject, roles } from './project.js';
 
 function revision() {
   const cwd = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -32,7 +32,6 @@ function revision() {
   return commit;
 }
 
-const roles = '默认采用 AI-native 协作。人负责决策、授权和最终接受，AI 负责规划与实施，由未参与实施的 AI 上下文独立验证。可用其他 Agent 或人工完成具体步骤。工具和分工不授予操作权限。';
 const axes = [
   {
     id: 'hosting', label: '代码放在哪里？',
@@ -56,13 +55,13 @@ const axes = [
 ];
 
 // Use Web presets only as sources of suggested field values. Never infer a tool from an axis.
-function recommend({ hosting, workspace, governance }) {
+function recommend({ hosting, workspace, governance, branches, taskBranches }) {
   const full = governance === 'full';
   const local = hosting === 'local';
   const source = full ? 'agent' : (local ? 'local' : 'minimal');
   const preset = presets.find(p => p.id === source);
-  return { ...preset.choices, hosting, workspace, codex: 'pending',
-    workflow: local ? 'local' : preset.choices.workflow };
+  const model = selectedModel({ branches }) ?? (taskBranches === 'direct' ? 'pending' : preset.choices.model);
+  return { ...preset.choices, hosting, workspace, model, mergeMethod: 'merge', codex: 'pending' };
 }
 
 function select(edits) {
@@ -75,11 +74,14 @@ function select(edits) {
     if (!answer || extra.length) throw Error('请按 FIELD=VALUE 传入选择');
     const values = answer.split(',');
     const axis = axes.find(item => item.id === id);
-    const field = axis ?? fields.find(item => item.id === id);
+    const field = axis ?? [...fields, ...legacyFields].find(item => item.id === id);
     if (!axis && (missing() || !field || !isApplicable(field, choices))) {
       throw Error('请先确认托管、布局与治理，再核对未知或不适用的字段 ' + id);
     }
-    const options = axis ? axis.options : optionsFor(field, choices);
+    if (id === 'branches' && ['github-flow', 'git-flow'].includes(answers.model)) {
+      throw Error('请先核对已选模型与旧分支约定的差异');
+    }
+    const options = axis ? axis.options : optionsFor(field, { ...choices, model: answers.model });
     const deferred = axis && ['pending', 'ai'].includes(answer);
     if (!deferred && values.some(value => !options.some(([key]) => key === value))) throw Error('请核对当前可选值 ' + edit);
     if (values.length > 1 && (!field.multiple || values.some(value => exclusiveChoices.includes(value))
@@ -98,11 +100,11 @@ function select(edits) {
   }
   const next = missing();
   if (next) choices = undefined;
-  const details = choices ? describeChoices(choices).filter(f => !axes.some(axis => axis.id === f.id)).map(field => ({
+  const details = choices ? describeChoices(choices, answers).filter(f => !axes.some(axis => axis.id === f.id)
+    && !legacyFields.some(old => old.id === f.id)).map(field => ({
     id: field.id, label: field.label, phase: field.phase, multiple: field.multiple,
-    selected: choices[field.id], labels: field.labels, options: optionsFor(field, choices),
-    status: field.id in answers || ['pending', 'ai'].includes(String(choices[field.id]))
-      ? field.status : '建议（待确认）',
+    selected: choices[field.id], labels: field.labels, options: optionsFor(field, { ...choices, model: answers.model }),
+    status: field.status,
   })) : [];
   const nextStep = next ? undefined : '核对适用差异，再从项目归属（Q5）等首个未决事项接续。';
   return { roles, answers, questions: next ? [next] : [], nextStep, cleared: [...cleared], exclusiveChoices, fields: details, choices };
@@ -114,7 +116,7 @@ const end = '### 授权依据';
 function render({ answers, choices, fields: details, questions }, commit) {
   if (!choices) throw Error('尚未回答 ' + questions[0].label);
   const labels = axes.map(axis => axis.options.find(([id]) => id === answers[axis.id])[1]);
-  const args = [...axes, ...details].map(f => f.id).filter(id => id in answers)
+  const args = [...axes, ...legacyFields, ...details].map(f => f.id).filter(id => id in answers)
     .map(id => id + '=' + answers[id]).join(' ');
   const local = answers.hosting === 'local';
   const full = answers.governance === 'full';
@@ -124,17 +126,13 @@ function render({ answers, choices, fields: details, questions }, commit) {
     : full ? '按需选择平台能力，逐项核实配置和生效情况。' : '建议远端保存代码，可沿用本地任务和验证。';
   const header = [
     start, '', '**仓库托管**　' + labels[0] + '　**工作区布局**　' + labels[1] + '　**工程治理**　' + labels[2], '',
-    roles, '', guidance + '下列建议可裁剪，未经确认不纳入已定计划。', '',
+    guidance + '下列建议可裁剪，未经确认不纳入已定计划。', '',
     '固定引用 SPE，项目文件和记录归目标项目，框架内不留实例文件。', '',
-    '**续写参数**　`' + args + '`', '', '## 渐进补充（P）',
+    '**续写参数**　`' + args + '`',
   ].join('\n');
-  const markdown = generateProject(choices, commit)
+  const markdown = generateProject(choices, commit, answers)
     .replace('下列工程选择来自点选，可作为继续讨论的起点。', '工程选择来自对话。')
-    .replace('## 渐进补充（P）', header)
-    .replace(/^- \*\*(.+?)\*\*　.+$/gm, (line, label) => {
-      const detail = details.find(f => f.label === label);
-      return detail?.status === '建议（待确认）' ? line.replace(/　[^。]+。/, '　建议（待确认）。') : line;
-    });
+    .replace('**默认协作**', header + '\n\n**默认协作**');
   if (markdown.includes('点选') || !markdown.includes(start) || !markdown.includes(end)) {
     throw Error('请核对共享生成格式');
   }

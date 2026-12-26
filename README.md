@@ -9,6 +9,7 @@ Software Project Engineering Framework（SPE）为工程师和 Coding Agent 提�
 | 要完成的工作 | 入口 |
 |---|---|
 | 启动新项目 | 跟着 [Dot 项目初始化与交接指南](supporting-library/examples/dot-project-bootstrap/README.md)走一遍。其他 Agent 可用[对话启动指南](supporting-library/skills/bootstrap-project/SKILL.md)，也可手填 [PROJECT 模板](supporting-library/templates/PROJECT.md)。沿[新项目启动步骤](EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap)准备工作空间并交接。 |
+| 采用分支模型并核实保护 | [GitHub Flow 与 Git Flow](supporting-library/examples/git-workspace/README.md) · [从 PROJECT 生成策略并核实 Rulesets](supporting-library/examples/git-workspace/rulesets.md) |
 | 为项目准备并行工作树和 PR | 选用[工作区策略](standards/version-control/workspace-policy.md)，再从实际工作树[创建或复用 PR](supporting-library/skills/create-or-reuse-pr/SKILL.md)。 |
 | 给现有项目接入一项工程实践 | 从[已有项目接入](EXECUTION_HANDBOOK.md#2-已有项目接入existing-project-adoption)找出现有做法和缺口，选一项实际任务试用。 |
 | 从需求走到可验收的成果 | 按[任务交付](EXECUTION_HANDBOOK.md#3-任务交付task-delivery)核实原意、实施边界和成功条件。完整的规则、Skill 与模板见[资产索引](docs/INDEX.md)。 |
@@ -19,6 +20,8 @@ Software Project Engineering Framework（SPE）为工程师和 Coding Agent 提�
 已有网页向导导出的草稿时，保留原稿与来源版本，按原文接续已答内容，单独确认仍属建议的选项。无需重新下载或填写。
 
 把固定版本的 SPE 检出位置和已有的 PROJECT.md 交给 Dot 或能读文件的 Agent。SPE 默认采用 AI-native 协作。人负责决策、授权和最终接受，AI 负责规划与实施，由未参与实施的上下文独立验证。具体工具可换，步骤也可由人完成。
+
+三项基础选择完成后，在适用差异中确认分支模型。Workflow 默认执行。GitHub 托管且选择完善治理时，默认配套 Rulesets，按项目自身的检查和来源逐目标核实。生成策略后另核配置授权和实际效果。已有项目保持原约定直至明确升级。
 
 固定引用 SPE，在[写入前核实目的地](supporting-library/skills/bootstrap-project/SKILL.md#准备工作空间)。项目文件和记录归目标项目，框架中不留实例副本。仅本地 Git 的完善治理可用普通仓库。
 

@@ -1,5 +1,5 @@
 
-import { describeChoices, platformVerification } from './choices.js';
+import { describeChoices, platformVerification, selectedModel } from './choices.js';
 
 export const continuation = [
   '请根据这份 PROJECT.md 接续项目定义。先简要复述已选工程配置与关键未决事项。',
@@ -8,8 +8,41 @@ export const continuation = [
   '沿用 M/P/C 及事项状态。只有取得依据后，才记录项目事实、平台生效状态、操作授权或接受决定。',
 ].join('\n');
 
-export function generateProject(choices, revision) {
-  const items = describeChoices(choices);
+export const roles = '默认采用 AI-native 协作。人负责决策、授权和最终接受，AI 负责规划与实施，由未参与实施的 AI 上下文独立验证。可用其他 Agent 或人工完成具体步骤。工具和分工不授予操作权限。';
+
+// Only explicit answers can become an adoption policy. Presets are suggestions.
+function governanceLines(answers) {
+  const { hosting, governance, pullRequests, issues } = answers;
+  const model = selectedModel(answers);
+  const lines = ['**默认协作**　' + roles, '',
+    '**Workflow**　默认执行实施、审查、独立验证、接受和交接。' +
+      (issues === 'yes' ? '从 Issue 接续。' : hosting === 'local' || issues === 'no' ? '保留本地任务编号与记录。' : '任务载体待确认。') +
+      (pullRequests === 'yes' ? '逐目标记录 PR 审查、检查和合并结果。' :
+        hosting === 'local' || pullRequests === 'no' ? '按本地审查、集成和结果回读留证。' : '平台协作待确认。'), ''];
+  if (model === 'github-flow') {
+    lines.push('GitHub Flow 采用 main 单主线，常规任务往返 main，紧急修复用 fix。');
+  } else if (model === 'git-flow') {
+    lines.push('Git Flow 采用 main、develop。常规任务往返 develop。独立 release 从 develop 切出，hotfix 从准确发布基线开始。两者先进入 main 再回灌 develop，热修还须同步受影响的活动 release。');
+  } else {
+    lines.push(model === 'existing' ? '沿用原策略及解释，未选择升级。' : '分支模型待确认，建议不作为执行路线。');
+  }
+  if (['github-flow', 'git-flow'].includes(model)) {
+    lines.push('固定策略正本和采用版本。分支、任务及提交分别按项目生效约定关联，保留旧历史与恢复点。');
+  }
+  if (hosting === 'github' && governance === 'full') {
+    lines.push(model === 'existing' ? '旧项目先核对原保护，升级前不自动迁移。' :
+      '默认配套 GitHub Rulesets，逐目标核对原保护、实际检查与可信来源。生成后另核授权和生效证据，缺证时初始化未完成。');
+  } else if (hosting === 'github' && governance === 'basic') {
+    lines.push('基础配置不默认启用 Rulesets，保留既有保护。');
+  }
+  const keys = ['hosting', 'governance', 'model', 'issues', 'pullRequests', 'ci', 'requiredChecks', 'mergeMethod'];
+  const confirmed = Object.fromEntries(keys.map(key => [key, key === 'model' ? model : answers[key]]));
+  lines.push('', '**治理参数**　`' + JSON.stringify(confirmed) + '`', '');
+  return lines;
+}
+
+export function generateProject(choices, revision, answers = choices) {
+  const items = describeChoices(choices, answers);
   const linesFor = (phase) => items.filter((item) => item.phase === phase)
     .map(({ label, status, labels }) => '- **' + label + '**　' + status + '。' + labels.join('、'));
   const evidence = /^[0-9a-f]{40}$/.test(revision)
@@ -50,6 +83,7 @@ export function generateProject(choices, revision) {
     '- **交付成果与成功条件**　待补写。交给谁？在什么场景观察到什么才算完成？谁作出接受决定？',
     '- **影响启动的未决事项**　待补写。记录事项、受影响的工作、核实责任与最迟环节，以及恢复条件。',
     '',
+    ...governanceLines(answers),
     '## 渐进补充（P）',
     '',
     ...linesFor('P'),
