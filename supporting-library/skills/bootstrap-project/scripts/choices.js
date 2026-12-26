@@ -289,11 +289,12 @@ export function assessAccess(answers, operation, observation) {
   if (restricted !== true || !observation ||
       !keys.every(key => present(operation[key]) && operation[key] === observation[key]) ||
       channel !== channel.toLowerCase() || (capability === 'mcp' && channel !== 'mcp') ||
-      !present(observation.basis) || !present(observation.date) ||
-      new Date(observation.date).toJSON()?.slice(0, 10) !== observation.date) return unknown;
+      !present(observation.basis) || !present(observation.date)) return unknown;
+  const observedDay = new Date(observation.date); // YYYY-MM-DD starts at midnight UTC.
+  if (observedDay.toJSON()?.slice(0, 10) !== observation.date) return unknown;
   const outcomes = { verified: '就绪', missing: '待配置', insufficient: '权限不足' };
   if (typeof observation.result !== 'string' || !Object.hasOwn(outcomes, observation.result)) return unknown;
   const status = outcomes[observation.result];
   if (observation.kind === 'simulation') return { ...unknown, simulation: status };
-  return observation.kind === 'real' ? { status } : unknown;
+  return observation.kind === 'real' && observedDay.getTime() <= Date.now() ? { status } : unknown;
 }

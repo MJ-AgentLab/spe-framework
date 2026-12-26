@@ -111,7 +111,7 @@ const operation = {
   capability: 'github', resource: '示例库', purpose: '核对基线', role: '执行者', environment: '演练',
   channel: 'cli', action: 'read', scope: '仓库只读', needed: true, protected: true,
 };
-const sample = { ...operation, basis: '离线夹具', date: '2026-12-26', kind: 'simulation', result: 'verified' };
+const sample = { ...operation, basis: '离线夹具', date: new Date().toISOString().slice(0, 10), kind: 'simulation', result: 'verified' };
 
 test('V02 only current protected operations apply, including tools, remote resources and external INTENT', () => {
   const answers = { ...full, intent: 'external', codex: 'yes', agentTools: ['mcp'], dev: ['local', 'remote'],
@@ -151,6 +151,17 @@ test('V02/V04 synthetic observations exercise reuse, gaps and separate channels 
   assert.deepEqual(assessAccess(full, mcp, { ...sample, channel: 'mcp' }), { status: '不适用' });
   assert.deepEqual(assessAccess(full, { ...mcp, channel: 'MCP' }, { ...sample, channel: 'MCP' }), unknown);
   assert.deepEqual(assessAccess(answers, { ...operation, capability: 'mcp' }, { ...sample, capability: 'mcp' }), unknown);
+});
+
+test('V04 synthetic evidence dated tomorrow cannot establish readiness before UTC midnight', t => {
+  let now = Date.parse('2098-12-31T23:59:59.999Z');
+  t.mock.method(Date, 'now', () => now);
+  const proof = { ...sample, kind: 'real', date: '2099-01-01' };
+  assert.deepEqual(assessAccess(full, operation, proof), { status: '待核验' });
+  assert.deepEqual(assessAccess(full, operation, { ...proof, kind: 'simulation' }), { status: '待核验', simulation: '就绪' });
+  assert.deepEqual(assessAccess(full, operation, { ...proof, date: '2098-12-30' }), { status: '就绪' });
+  now += 1;
+  assert.deepEqual(assessAccess(full, operation, proof), { status: '就绪' });
 });
 
 test('V04 manual and generated PROJECT keep one no-value entry and preserve handwritten evidence verbatim', t => {

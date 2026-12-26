@@ -75,7 +75,7 @@ const sample = { ...operation, kind: 'simulation', result: 'verified', basis: '�
 assessAccess({ hosting: 'github' }, operation, sample); // { status: '待核验', simulation: '就绪' }
 ```
 
-`capability` 取 `accessHints` 的键，`needed` 表示当期确需操作，`protected` 表示需要认证或授权。用小写通道标识区分 `git`、`cli`、`mcp`、`codex` 等，外部正本只用 `intent` 和 `read`。真实核验从仍有效的独立证据取得对应字段，勿从预期操作复制。日期用 `YYYY-MM-DD`。仅真实证据用 `kind: 'real'`。确认覆盖、缺失、范围不足分别用 `verified`、`missing`、`insufficient`，未知时省略观测。函数只比对传入信息，不验证证据来源或授予权限。
+`capability` 取 `accessHints` 的键，`needed` 表示当期确需操作，`protected` 表示需要认证或授权。用小写通道标识区分 `git`、`cli`、`mcp`、`codex` 等，外部正本只用 `intent` 和 `read`。真实核验从仍有效的独立证据取得对应字段，勿从预期操作复制。核验日期按 UTC 日历日填写 `YYYY-MM-DD`。真实证据的日期晚于当前 UTC 日期时，状态为待核验。仅真实证据用 `kind: 'real'`。确认覆盖、缺失、范围不足分别用 `verified`、`missing`、`insufficient`，未知时省略观测。函数只比对传入信息，不验证证据来源或授予权限。
 
 ## 从草稿到确认基线
 
