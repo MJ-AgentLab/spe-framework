@@ -146,7 +146,7 @@ export const fields = [
   field('mergeRole', 3, '合并责任', 'C', roles, { when: withPr }),
   field('dev', 4, '开发环境', 'P', [
     ['local', '本机环境', '确认所需操作系统、工具链和版本。'],
-    ['remote', '远程或云开发环境', '确认实例、网络、凭据和配额。'],
+    ['remote', '远程或云开发环境', '确认实例、网络和配额，实际访问受保护环境时核对权限。'],
     pending, ai,
   ], { multiple: true }),
   field('runtime', 4, '目标运行环境', 'P', [
@@ -233,16 +233,67 @@ export function describeChoices(choices, answers = choices) {
     return {
       ...field,
       status: !Object.hasOwn(answers, field.id) && !['pending', 'ai'].includes(selected[0])
-        ? '建议（待确认）' : status[selected[0]] ?? '已选择 · 计划',
+        ? '建议（待确认）' : status[selected[0]] ?? (isApplicable(field, answers) ? '已选择 · 计划' : '父项待确认'),
       labels: optionsFor(field, choices).filter(([id]) => selected.includes(id)).map(([, label]) => label),
     };
   });
 }
 
 export function platformVerification(choices) {
-  if (choices.requiredChecks === 'yes') {
-    return '核实必需检查名称、检查来源及目标分支规则的生效状态。';
+  if (choices.ci !== 'yes') return '';
+  if (choices.requiredChecks === 'yes') return '核实必需检查名称、检查来源及目标分支规则的生效状态。';
+  return '核实 CI 工作流和运行结果，选定 Runner 后核对可用性。';
+}
+
+// Resolve explicit answers alone so a suggested parent cannot activate a child.
+// These are conditions for a future check, never a list of required credentials.
+export function accessHints(answers) {
+  const a = resolveChoices(answers);
+  const hints = {};
+  if (a.hosting === 'github') {
+    hints.github = '访问 GitHub 时，按所用通道核对具名仓库的读取或推送权限，分别验证。';
+    if (a.governance === 'full' && a.model !== 'existing') {
+      hints.rulesets = '逐目标核对 Rulesets 读取权限，确需变更才另核管理权限和操作授权。';
+    }
+    if (a.issues === 'yes') hints.issues = '使用 Issue 时核对目标仓库的具体读写动作。';
+    if (a.pullRequests === 'yes') hints.pullRequests = '使用 PR 时分别核对创建、审查或合并权限。';
+    if (a.ci === 'yes') {
+      hints.ci = '运行 CI 时优先使用原生 GITHUB_TOKEN，按 job 授予最小权限，无需新建 PAT。';
+      if (a.runner === 'self') hints.runner = '实际接入自托管 Runner 时，分开核对注册权限与运行身份。';
+    }
   }
-  if (choices.ci === 'yes') return '核实 CI 工作流、运行结果与 Runner 可用性。';
-  return '';
+  if (a.codex === 'yes') {
+    hints.codex = '使用 Codex 时核对登录和实际工具权限，项目规则和 Skill 不保存凭证。';
+    if (a.agentTools.includes('mcp')) hints.mcp = '经 MCP 访问受保护资源时，单独核对该连接对目标动作的权限。';
+  }
+  if (a.intent === 'external') hints.intent = '本期需读取外部 INTENT 时，仅核对具名正本的读取权限。';
+  if (a.dev.includes('remote')) hints.remote = '本期连接受保护的远程开发环境时，核对该环境的访问范围。';
+  if (a.runtime.includes('server')) hints.server = '实际使用受保护的服务器时，按目标和动作核对运行权限。';
+  if (a.container === 'yes') hints.container = '本地容器本身无需额外认证，仅在访问受保护的镜像库等资源时核对权限。';
+  if (a.external === 'yes') hints.external = '本期调用受保护的外部服务时，只核对所需环境、资源和操作。';
+  return hints;
+}
+
+// Compare one current operation with one scoped observation. Never echo either input.
+export function assessAccess(answers, operation, observation) {
+  const hints = accessHints(answers);
+  const { capability, needed, protected: restricted, channel, action } = operation;
+  if (typeof capability !== 'string' || !Object.hasOwn(hints, capability) || needed !== true || restricted === false ||
+      (capability === 'intent' && action !== 'read') ||
+      (channel === 'mcp' && !hints.mcp) || (channel === 'codex' && !hints.codex)) {
+    return { status: '不适用' };
+  }
+  const unknown = { status: '待核验' };
+  const keys = ['capability', 'resource', 'purpose', 'role', 'environment', 'channel', 'action', 'scope'];
+  const present = value => typeof value === 'string' && value.trim() !== '' && value.trim() === value;
+  if (restricted !== true || !observation ||
+      !keys.every(key => present(operation[key]) && operation[key] === observation[key]) ||
+      channel !== channel.toLowerCase() || (capability === 'mcp' && channel !== 'mcp') ||
+      !present(observation.basis) || !present(observation.date) ||
+      new Date(observation.date).toJSON()?.slice(0, 10) !== observation.date) return unknown;
+  const outcomes = { verified: '就绪', missing: '待配置', insufficient: '权限不足' };
+  if (typeof observation.result !== 'string' || !Object.hasOwn(outcomes, observation.result)) return unknown;
+  const status = outcomes[observation.result];
+  if (observation.kind === 'simulation') return { ...unknown, simulation: status };
+  return observation.kind === 'real' ? { status } : unknown;
 }

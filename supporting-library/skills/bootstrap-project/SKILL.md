@@ -57,6 +57,26 @@ node supporting-library/skills/bootstrap-project/scripts/draft.mjs draft hosting
 
 仅有显式回答时调用 `generateProject(resolveChoices(answers), revision)`。混合展示预设建议时调用 `generateProject(choices, revision, answers)`，第三参数只传仍适用的实际回答，包含三项基础选择。预设不进入已确认的治理参数。
 
+### 个人项目的身份、凭证与授权
+
+1. 三项基础选择齐备后，结合当前任务查看 `questions` 的 `accessHints` 和草稿的“按需核验”。它们由显式 `answers` 重算，只提示核验条件。建议、未决项和未来计划都不触发认证。仅本地 Git 核对提交归属和文件排除。GitHub 完善治理可先盘点 Rulesets，即使 CI 仍为建议。明确采用 CI 后才核对所需 job，另按已选 Runner 和实际操作核对运行条件。
+2. 依[个人项目规则](../../../standards/execution/secrets-management.md)对照本阶段需要的具体操作，复用匹配的既有授权。只在获准范围内核对实际通道和目标，不索取或传入凭证值，不为起草而配置账号或令牌。将无值结果写入 `### 授权依据` 下的说明或该处相对链接指向的唯一正本。建议与事实分开，模拟与真实分列。
+3. `--resume` 仅替换“工程选择（对话）”至“授权依据”之前的完整生成段。手写记录原样保留。改动后对照新提示和 `cleared`，按规则更新受影响的事实。已保留的旧结论不能直接证明新操作就绪。
+
+如需离线比对，可从 [choices.js](scripts/choices.js) 调用 `assessAccess(answers, operation, observation)`。只传无值信息，使用 `questions` 的 `answers`，不用含建议的 `choices`。以下例子假定已选 GitHub，当前需要通过 CLI 读取受保护的仓库。
+
+```js
+const operation = {
+  capability: 'github', resource: '示例库', purpose: '核对基线', role: '执行者',
+  environment: '演练', channel: 'cli', action: 'read', scope: '仓库只读',
+  needed: true, protected: true,
+};
+const sample = { ...operation, kind: 'simulation', result: 'verified', basis: '模拟回读', date: '2026-12-26' };
+assessAccess({ hosting: 'github' }, operation, sample); // { status: '待核验', simulation: '就绪' }
+```
+
+`capability` 取 `accessHints` 的键，`needed` 表示当期确需操作，`protected` 表示需要认证或授权。用小写通道标识区分 `git`、`cli`、`mcp`、`codex` 等，外部正本只用 `intent` 和 `read`。真实核验从仍有效的独立证据取得对应字段，勿从预期操作复制。日期用 `YYYY-MM-DD`。仅真实证据用 `kind: 'real'`。确认覆盖、缺失、范围不足分别用 `verified`、`missing`、`insufficient`，未知时省略观测。函数只比对传入信息，不验证证据来源或授予权限。
+
 ## 从草稿到确认基线
 
 - **每轮只问最影响下一步的问题。** 先读已有材料，沿草稿中的开放题追问。比如“谁在什么场景遇到什么问题？”回答后把目标写回原段，再问“本期必须交给他什么，哪些明确不做？”用可观察的输入和结果追问“怎样才算完成，由谁接受？”同步补齐项目名、简介、负责人、阶段、已纳入需求及其依据、可用资源和限制。能在授权内查明的事实由执行者核实。
