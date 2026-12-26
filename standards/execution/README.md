@@ -18,6 +18,8 @@
 
 实施时一次处理能单独核对的变更，保护任务外的现有工作。验证、回滚及清理也要核对其实际目标和副作用。已有授权在动作、对象、关键内容和影响仍受覆盖时可以复用。遇到明确的暂停或撤销要求，按其范围停止。
 
+个人项目的资源或访问需求变化时，从[需求接收](../../supporting-library/skills/intake-requirement/SKILL.md)确认变化范围，再由[任务执行者](../../supporting-library/skills/execute-task/SKILL.md)按[身份、凭证与授权规则](secrets-management.md)更新 PROJECT 中或其链接的[一份说明](../../supporting-library/examples/secrets-management/README.md)。任务记录引用该处即可。
+
 委派时说明工作范围、目标版本、可执行的动作、所需产物以及应返回哪个任务或步骤。共享写操作要有明确执行者。接手人先查先前执行者是否已经完成，返回成果后由原任务判断下一步。若采用 GitHub 协作，发布、审查与合并遵循 [GitHub 协作标准](../collaboration/README.md)。
 
 ## 3. 处理写入结果与中断
