@@ -6,6 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { inspectPull } from '../supporting-library/skills/create-or-reuse-pr/scripts/check-pr.mjs'
+import { checkMessage } from '../supporting-library/automation/check-commits.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const retainRef = 'refs/heads/keep'
@@ -757,4 +758,352 @@ test('PR readback accepts the published candidate and reports conflicting target
   const sub = { ...pull, number: 9, head: { ...pull.head, ref: child.branch }, base: { repo, ref: pull.head.ref } }
   assert.deepEqual(inspectPull(child, sub, pull).problems, [])
   assert.ok(inspectPull(child, sub, { ...pull, state: 'closed' }).problems.length)
+})
+
+// File-only remotes and a copy of the PowerShell entry with no adjacent dependencies.
+function modelFixture(t, template = 'examples/git-workspace/git-flow.json') {
+  const repo = fixture(t, 'main')
+  const { root, author, origin, git, env } = repo
+  copyFileSync(new URL('../spe-framework-clone-bare.ps1', import.meta.url), path.join(root, 'entry.ps1'))
+  const policy = JSON.parse(readFileSync(new URL('../supporting-library/' + template, import.meta.url)))
+  policy.origin = pathToFileURL(origin).href
+  git(author, 'remote', 'set-url', 'origin', policy.origin)
+  const taskPath = path.join(root, 'task.json')
+  const policyPath = path.join(root, 'policy.json')
+  const save = task => writeFileSync(taskPath, JSON.stringify(task))
+  function invoke(...args) {
+    writeFileSync(policyPath, JSON.stringify(policy))
+    const run = spawnSync('pwsh', ['-NoProfile', '-NonInteractive', '-File', path.join(root, 'entry.ps1'),
+      '-Policy', policyPath, ...args], { cwd: author, env, encoding: 'utf8', timeout: 30000 })
+    if (run.error) throw run.error
+    assert.notEqual(run.status, null, run.stderr)
+    return run
+  }
+  function open(...args) {
+    const r = invoke(...args)
+    assert.equal(r.status, 0, r.stderr)
+    return JSON.parse(r.stdout)
+  }
+  function reject(pattern, ...args) {
+    const r = invoke(...args)
+    assert.notEqual(r.status, 0, r.stdout)
+    assert.match(r.stderr, pattern)
+  }
+  return { ...repo, policy, save, taskPath, policyPath, open, reject }
+}
+
+test('unmarked dual-line policy keeps existing develop publication and unnumbered tasks', bootstrapOptions, t => {
+  const { open, reject, policy } = modelFixture(t, 'examples/git-workspace/two-branches.json')
+  assert.equal(policy.model, undefined)
+  assert.equal(open('-ShowRoute', '-Branch', 'develop').prTarget, 'main')
+  assert.equal(open('-ShowRoute', '-Branch', 'hotfix/search').baseline, 'main')
+  reject(/model/i, '-ShowRoute', '-Branch', 'hotfix/search', '-Target', 'develop')
+})
+
+test('explicit single line accepts ordinary tasks only and cannot override the primary target', bootstrapOptions, t => {
+  const { policy, open, reject } = modelFixture(t, 'templates/git/branch-policy.json')
+  for (const type of ['feature', 'fix', 'docs', 'chore']) {
+    const route = open('-ShowRoute', '-Branch', type + '/17-test')
+    assert.equal(route.model, 'github-flow')
+    assert.deepEqual(route.targets, ['main'])
+    assert.equal(route.issue, 17)
+  }
+  for (const name of ['release/1.2', 'hotfix/1-test', 'feature/0-test', 'fix/no-issue']) {
+    reject(/branch|route/i, '-ShowRoute', '-Branch', name)
+  }
+  reject(/target/i, '-ShowRoute', '-Branch', 'feature/17-test', '-Target', 'develop')
+  policy.routes[0].prTarget = 'develop'
+  reject(/route/i, '-ShowRoute', '-Branch', 'feature/17-test')
+})
+
+test('Git Flow rejects ambiguous, illegal and silently downgraded policy routes', bootstrapOptions, t => {
+  const { open, reject, policy, root } = modelFixture(t)
+  const regular = ['-Branch', 'feature/17-search']
+  const route = open('-ShowRoute', ...regular)
+  assert.deepEqual([route.baseline, route.target], ['develop', 'develop'])
+  reject(/target/i, ...regular, '-Target', 'main')
+  reject(/target|route/i, '-ShowRoute', '-Branch', 'develop', '-Target', 'main')
+  reject(/target/i, '-ShowRoute', '-Branch', 'release/2.0', '-Target', 'release/2.0')
+  reject(/target|task/i, '-ShowRoute', '-Branch', 'hotfix/7-timeout', '-Target', 'release/2.0')
+  const release = open('-ShowRoute', '-Branch', 'release/2.0', '-Target', 'develop')
+  assert.deepEqual([release.prTarget, release.target, release.baseline], ['main', 'develop', 'develop'])
+  const original = structuredClone(policy)
+  for (const change of [
+    p => { p.model = 'unknown' }, p => { delete p.model }, p => { p.longLived.push('stable') },
+    p => p.routes.push(p.routes[0]), p => { p.routes[1].action = 'existing' },
+    p => { p.routes[0].prTarget = 'main' }, p => { p.routes[1].followUpTargets = ['main'] },
+    p => { p.routes[2].includeAffectedReleases = 'true' }, p => { p.routes[1].source = '.*' },
+  ]) {
+    Object.assign(policy, structuredClone(original))
+    change(policy)
+    reject(/model|route|policy/i, '-ShowRoute', ...regular)
+  }
+  assert.ok(!existsSync(path.join(root, policy.workspace)))
+})
+
+test('independent release uses develop, verifies the published head and supports two actual integrations', bootstrapOptions, t => {
+  const { author, git, policy, save, taskPath, open, reject } = modelFixture(t)
+  git(author, 'switch', '-c', 'develop')
+  const start = commitWork(git, author, 'feat: add reports (#8)')
+  git(author, 'push', 'origin', 'develop')
+  const branch = 'release/2.0'
+  const task = { branch, origin: policy.origin, issue: 42, baselineRef: 'refs/heads/develop',
+    baselineOid: start, baselineEvidence: 'release scope 42' }
+  save(task)
+  const args = ['-Task', taskPath]
+  const rel = open('-Branch', branch, ...args)
+  assert.equal(rel.head, start)
+  const head = commitWork(git, rel.worktree, 'fix: fix report (#42)')
+  const check = ['-PrWorktree', rel.worktree, ...args]
+  reject(/not pushed|changed/i, ...check)
+  git(rel.worktree, 'push', 'origin', branch)
+  const candidate = open(...check)
+  assert.equal(candidate.head, head)
+  save({ ...task, head: start })
+  reject(/head/i, ...check)
+  save({ ...task, head })
+  assert.deepEqual(candidate.targets, ['main', 'develop'])
+  assert.equal(candidate.targetOid, git(author, 'rev-parse', 'main'))
+  reject(/target/i, ...check, '-Target', 'release/other')
+  git(author, 'fetch', 'origin')
+  git(author, 'switch', 'main')
+  git(author, 'merge', '--no-ff', '--no-edit', head)
+  git(author, 'push', 'origin', 'main')
+  git(author, 'switch', 'develop')
+  write(author, 'next.txt', 'next version\n')
+  git(author, 'add', 'next.txt')
+  git(author, 'commit', '-m', 'feat: next version (#43)')
+  git(author, 'push', 'origin', 'develop')
+  git(rel.worktree, 'fetch', 'origin')
+  const next = open(...check, '-Target', 'develop')
+  assert.equal(next.targetOid, git(author, 'rev-parse', 'develop'))
+  assert.equal(next.prTarget, 'main')
+  assert.equal(next.target, 'develop')
+  git(author, 'merge', '--no-ff', '--no-edit', head)
+  git(author, 'push', 'origin', 'develop')
+  for (const ref of ['main', 'develop']) git(author, 'merge-base', '--is-ancestor', head, ref)
+  assert.equal(git(author, 'ls-tree', 'main', 'next.txt'), '')
+  save({ ...task, baselineOid: git(author, 'rev-parse', 'develop') })
+  reject(/ancestor|baseline/i, ...check)
+})
+
+test('hotfix pins a published tag and rechecks live release inventory in a clone and linked tree', bootstrapOptions, t => {
+  const { author, git, invoke, policy, base, save, taskPath, open, reject } = modelFixture(t)
+  git(author, 'tag', '-a', 'v1', '-m', 'published', base)
+  const current = commitWork(git, author, 'feat: next (#9)')
+  git(author, 'branch', 'develop')
+  git(author, 'branch', 'release/2.0')
+  git(author, 'push', 'origin', 'main', 'develop', 'release/2.0', 'refs/tags/v1')
+  const branch = 'hotfix/73-timeout'
+  const release = { branch: 'release/2.0', oid: current, issue: 42, impact: 'affected', evidence: 'affected by timeout' }
+  const task = { branch, origin: policy.origin, issue: 73, baselineRef: 'refs/tags/v1',
+    baselineOid: base, baselineEvidence: 'published v1', releases: [release], inventoryEvidence: 'release survey' }
+  const args = ['-Task', taskPath]
+  save({ ...task, baselineOid: current })
+  reject(/tag/i, '-Branch', branch, ...args)
+  save(task)
+  const fix = open('-Branch', branch, ...args)
+  assert.equal(fix.head, base)
+  assert.equal(fix.fetchedMain, current)
+  const head = commitWork(git, fix.worktree, 'fix: retry (#73)')
+  git(fix.worktree, 'push', 'origin', branch)
+  const select = ['-Target', release.branch, ...args]
+  const linked = open('-PrWorktree', fix.worktree, ...select)
+  assert.deepEqual(linked.targets, ['main', 'develop', release.branch])
+  git(author, 'fetch', 'origin')
+  git(author, 'switch', '-c', branch, '--track', 'origin/' + branch)
+  const clone = open('-PrWorktree', author, ...select)
+  assert.equal(clone.head, head)
+  assert.equal(clone.targetOid, current)
+  assert.equal(clone.policyHash, linked.policyHash)
+  save({ ...task, releases: [{ ...release, impact: 'unaffected' }] })
+  reject(/target/i, '-PrWorktree', author, ...select)
+  save({ ...task, issue: 74 })
+  reject(/identity|issue/i, '-PrWorktree', author, ...select)
+  save(task)
+  // All three lines have changed since v1. Stop with a real conflict at
+  // each target, recover only its file, and keep the published fix intact.
+  for (const target of ['main', 'develop', release.branch]) {
+    git(fix.worktree, 'fetch', 'origin')
+    const step = open('-PrWorktree', fix.worktree, '-Target', target, ...args)
+    assert.equal(step.head, head)
+    assert.equal(step.targetOid, current)
+    git(author, 'switch', target)
+    assert.equal(invoke(author, 'merge', '--no-ff', '--no-edit', head).status, 1)
+    assert.equal(git(author, 'rev-parse', 'MERGE_HEAD'), head)
+    assert.equal(git(author, 'status', '--short'), 'UU work.txt')
+    write(author, 'work.txt', 'next version with retry\n')
+    git(author, 'add', '--', 'work.txt')
+    git(author, 'commit', '-m', 'fix: preserve timeout change (#73)')
+    git(author, 'push', 'origin', target)
+    git(author, 'merge-base', '--is-ancestor', head, target)
+    assert.equal(git(author, 'show', target + ':work.txt'), 'next version with retry')
+  }
+  reject(/inventory/i, '-PrWorktree', fix.worktree, ...select)
+  release.oid = git(author, 'rev-parse', release.branch)
+  save(task)
+  assert.equal(open('-PrWorktree', fix.worktree, ...select).targetOid, release.oid)
+  git(author, 'push', 'origin', 'main:refs/heads/release/3.0')
+  reject(/inventory/i, '-PrWorktree', fix.worktree, ...select)
+})
+
+test('commit grammar separates task type, optional scopes, breaking footers and exact references', () => {
+  for (const m of ['feat(io)!: use UTF-8 (#42)', 'docs: migration\n\nRefs: #42',
+    'chore: remove flag (#42)\n\nBREAKING-CHANGE: flag removed', 'fix: correct value\n\nBREAKING CHANGE: change (#42)']) {
+    assert.deepEqual(checkMessage(m, '#42'), [])
+  }
+  for (const m of ['feat(): missing (#42)', 'feature: old (#42)', 'feat: desc (#420)', 'fix:desc (#42)',
+    'docs: title\nRefs: #42', 'feat: desc (#42)\n\nbreaking change: update', 'feat: desc (#42)\n\nBREAKING CHANGE:']) {
+    assert.ok(checkMessage(m, '#42').length, m)
+  }
+  assert.deepEqual(checkMessage('fix: update\n\nRefs: TASK-12', 'TASK-12'), [])
+})
+
+test('commit CLI pins history, applies the approved boundary and rejects invented exceptions', t => {
+  const f = fixture(t, 'main')
+  const { git, author, base } = f
+  const branch = 'feature/42-search'
+  git(author, 'switch', '-c', branch)
+  const old = commitWork(git, author, 'feature: old (#42)')
+  const task = { branch, issue: 42, head: old, baselineOid: base, commitRule: { mode: 'legacy', decision: 'current PROJECT' } }
+  const run = expected => commitReport(f, task, expected)?.commits
+  run(0)
+  const fix = commitWork(git, author, 'fix(api): encode (#42)')
+  run(2) // stale head
+  task.head = fix
+  run(1)
+  task.commitRule = { mode: 'conventional', decision: 'approved transition', effectiveAfter: old }
+  assert.deepEqual(run(0).map(x => x.rule), ['historical', 'conventional'])
+  task.head = commitWork(git, author, 'test: check encoding\n\nRefs: #42')
+  run(1)
+  task.commitRule.extraTypes = ['test']
+  run(0)
+  task.commitRule.exceptions = [{ oid: fix, kind: 'sync-merge', evidence: 'not a merge' }]
+  run(2)
+  delete task.commitRule.exceptions
+  git(author, 'switch', 'main')
+  write(author, 'other.txt', 'sync\n')
+  git(author, 'commit', '-am', 'docs: unrelated previously accepted guide (#99)')
+  const incoming = git(author, 'rev-parse', 'HEAD')
+  git(author, 'switch', branch)
+  git(author, 'merge', '--no-ff', '--no-edit', 'main')
+  task.head = git(author, 'rev-parse', 'HEAD')
+  run(1)
+  task.commitRule.exceptions = [{ oid: task.head, kind: 'sync-merge', evidence: 'reviewed sync' }]
+  run(1) // foreign task needs its exact import boundary
+  task.commitRule.exceptions[0].incomingOid = incoming
+  run(0)
+  task.head = commitWork(git, author, 'feature: post-transition (#42)')
+  assert.deepEqual(run(1).filter(c => c.errors.length).map(c => c.id), [task.head])
+})
+
+function commitReport({ root, author, env }, task, expected) {
+  const entry = fileURLToPath(new URL('../supporting-library/automation/check-commits.mjs', import.meta.url))
+  write(root, 'task.json', JSON.stringify(task))
+  const r = spawnSync(process.execPath, [entry, author, 'task.json'], { cwd: root, env, encoding: 'utf8', timeout: 10000 })
+  assert.equal(r.status, expected, r.stdout + r.stderr)
+  if (expected !== 2) return JSON.parse(r.stdout)
+}
+
+test('merge format exceptions still check closure on the actual synchronization commit', t => {
+  const f = fixture(t, 'main')
+  const { git, author, base } = f
+  const branch = 'hotfix/42-timeout'
+  git(author, 'switch', '-c', branch)
+  commitWork(git, author, 'fix: timeout (#42)')
+  const task = { branch, issue: 42, baselineOid: base,
+    commitRule: { mode: 'conventional', decision: 'approved', effectiveAfter: base, exceptions: [] } }
+  for (const close of [false, true]) {
+    git(author, 'switch', 'main')
+    write(author, 'other.txt', String(close) + '\n')
+    git(author, 'commit', '-am', 'accepted task: Closes #88')
+    const incomingOid = git(author, 'rev-parse', 'HEAD')
+    git(author, 'switch', branch)
+    git(author, 'merge', '--no-ff', '-m', 'Sync main\n\n' + (close ? 'Closes' : 'Refs') + ' #42', 'main')
+    task.head = git(author, 'rev-parse', 'HEAD')
+    task.commitRule.exceptions.push({ oid: task.head, kind: 'sync-merge', incomingOid, evidence: 'reviewed' })
+    const { commits } = commitReport(f, task, close ? 1 : 0)
+    assert.equal(commits.find(c => c.id === incomingOid).rule, 'imported')
+    assert.deepEqual(commits.at(-1).errors, close ? ['premature issue closure'] : [])
+  }
+})
+
+test('zero stabilization commits on a release do not certify differences against main', t => {
+  const f = fixture(t, 'main')
+  const { git, author, base } = f
+  git(author, 'switch', '-c', 'develop')
+  const head = commitWork(git, author, 'feat: work (#88)')
+  const branch = 'release/2.0'
+  git(author, 'switch', '-c', branch)
+  assert.equal(git(author, 'rev-list', '--count', 'main..HEAD'), '1')
+  const task = { branch, issue: 42, head, baselineRef: 'refs/heads/develop', baselineOid: head, baselineEvidence: 'cut',
+    commitRule: { mode: 'conventional', decision: 'approved', effectiveAfter: base } }
+  const report = commitReport(f, task, 0)
+  assert.deepEqual(report.commits, [])
+  assert.equal(report.formatStatus, 'not-applicable')
+  commitReport(f, { ...task, baselineRef: 'refs/heads/main' }, 2)
+  commitReport(f, { ...task, baselineEvidence: '' }, 2)
+  for (const branch of ['feature/42-empty', 'hotfix/42-empty']) {
+    git(author, 'switch', '-c', branch)
+    commitReport(f, { ...task, branch }, 2)
+  }
+})
+
+test('Model B stabilization pins one release in both workspace layouts and commit checks', bootstrapOptions, t => {
+  const f = modelFixture(t)
+  const { git, author, base, open, reject, policy, save, taskPath } = f
+  git(author, 'branch', 'develop')
+  const release = 'release/2.0', branch = 'fix/43-timeout'
+  git(author, 'switch', '-c', release)
+  const cut = commitWork(git, author, 'chore: stabilize (#42)')
+  git(author, 'push', 'origin', release, 'develop')
+  const task = { model: 'git-flow', origin: policy.origin, branch, issue: 43, scope: 'timeout',
+    baselineRef: 'refs/heads/' + release, baselineOid: cut, baselineEvidence: 'observed release tip',
+    stabilization: { branch: release, issue: 42, scope: 'reports', status: 'active', tip: cut, evidence: 'fix for 42' },
+    commitRule: { mode: 'conventional', decision: 'adopted', effectiveAfter: cut } }
+  const args = ['-Branch', branch, '-Task', taskPath]
+  save(task)
+  const route = open('-ShowRoute', ...args)
+  assert.deepEqual([route.route, route.baseline, route.prTarget, route.targets], ['stabilization', release, release, [release]])
+  assert.equal(open('-ShowRoute', '-Branch', branch).prTarget, 'develop')
+  reject(/target/i, '-ShowRoute', ...args, '-Target', 'develop')
+  reject(/target/i, '-ShowRoute', '-Branch', branch, '-Target', release)
+  for (const edit of [{ status: 'inactive' }, { issue: 43 }, { scope: '' }, { branch: 'main' }, { tip: base }]) {
+    save({ ...task, stabilization: { ...task.stabilization, ...edit } })
+    reject(/stabilization/i, '-ShowRoute', ...args)
+  }
+  save({ ...task, branch: 'feature/43-timeout' })
+  reject(/stabilization/i, '-ShowRoute', '-Branch', 'feature/43-timeout', '-Task', taskPath)
+  save(task)
+  const fix = open(...args)
+  assert.equal(fix.head, cut)
+  assert.equal(fix.fetchedBaseline, cut)
+  task.head = commitWork(git, fix.worktree, 'fix: bound timeout (#43)')
+  git(fix.worktree, 'push', 'origin', branch)
+  git(author, 'fetch', 'origin')
+  git(author, 'switch', '-c', branch, '--track', 'origin/' + branch)
+  save(task)
+  for (const dir of [fix.worktree, author]) {
+    const c = open('-PrWorktree', dir, '-Task', taskPath)
+    assert.equal(c.targetOid, cut)
+    assert.deepEqual(c.stabilization, task.stabilization)
+  }
+  commitReport(f, task, 0)
+  commitReport(f, { ...task, stabilization: { ...task.stabilization, tip: base } }, 2)
+  task.head = commitWork(git, author, 'fix: tighten (#43)\n\nCloses #42')
+  commitReport(f, task, 1)
+  git(author, 'switch', 'main')
+  write(author, 'other.txt', 'unrelated change\n')
+  git(author, 'commit', '-am', 'chore: unrelated (#99)')
+  git(author, 'switch', branch)
+  git(author, 'merge', '--no-ff', '-m', 'Sync main', 'main')
+  task.head = git(author, 'rev-parse', 'HEAD')
+  git(author, 'push', 'origin', branch)
+  commitReport(f, task, 2)
+  reject(/merged history/i, '-PrWorktree', author, '-Task', taskPath)
+  git(author, 'switch', release)
+  commitWork(git, author, 'chore: another release change (#42)')
+  git(author, 'push', 'origin', release)
+  git(author, 'switch', branch)
+  reject(/release tip changed/i, '-PrWorktree', author, '-Task', taskPath)
 })

@@ -1,5 +1,6 @@
 // Offline assessment of a single, pinned PR snapshot. No GitHub client or writes.
 import { readFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
 
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 const text = value => typeof value === 'string' && value.trim().length > 0
@@ -147,7 +148,7 @@ function checkRuns(policy, s, blocked, unknown) {
   }
 }
 
-function assess(p, s) {
+export function assess(p, s) {
   const blocked = [], unknown = []
   if (!validPolicy(p)) unknown.push('策略或预期目标缺失、无效或重复')
   else if (!object(s) || !sameTarget(p.target, s.target)) unknown.push('观察对象与指定仓库、PR、分支或提交不一致')
@@ -177,7 +178,7 @@ function assess(p, s) {
   return { verdict, next, blocked, unknown }
 }
 
-try {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) try {
   const paths = process.argv.slice(2)
   if (paths.length !== 2) throw Error('Usage: node check-pr-readiness.mjs POLICY.json SNAPSHOT.json')
   const [policy, snapshot] = paths.map(file => JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')))

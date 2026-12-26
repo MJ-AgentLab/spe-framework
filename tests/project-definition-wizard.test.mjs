@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { changeChoice, fields, presets, resolveChoices } from '../supporting-library/skills/bootstrap-project/scripts/choices.js';
 import { continuation, generateProject } from '../supporting-library/skills/bootstrap-project/scripts/project.js';
+import { runRulesets } from '../supporting-library/skills/bootstrap-project/scripts/rulesets.mjs';
 
 const revision = '0123456789012345678901234567890123456789';
 
@@ -356,4 +357,790 @@ test('handoff compares actual host, client observation, execution root and confi
   writeFileSync(project, baseline + '范围已变');
   run(target, check, matching, /版本不匹配/);
   assert.equal(readFileSync(project, 'utf8'), baseline + '范围已变');
+});
+
+const rulesCli = path.join(scripts, 'rulesets.mjs');
+const bytes = data => Buffer.from(JSON.stringify(data));
+const fingerprint = buffer => createHash('sha256').update(buffer).digest('hex');
+const oid4 = n => n.toString(16).padStart(40, '0');
+
+test('the published PROJECT and observation example exercise the current CLI', t => {
+  const dir = fixture(t);
+  const guide = readFileSync(path.join(root, 'supporting-library/examples/git-workspace/rulesets.md'), 'utf8');
+  const [md, observation] = [...guide.matchAll(/^```(?:markdown|json)\r?\n([\s\S]*?)^```/gm)].map(m => m[1]);
+  const project = path.join(dir, 'PROJECT.md'), policy = path.join(dir, 'policy.json'), before = path.join(dir, 'before.json');
+  writeFileSync(project, md);
+  writeFileSync(before, observation);
+  const inputs = [project, fingerprint(md)];
+  writeFileSync(policy, run(dir, rulesCli, ['policy', ...inputs]));
+  const plan = JSON.parse(run(dir, rulesCli, ['plan', ...inputs, policy, before]));
+  assert.equal(plan.rows[0].changeHash, fingerprint(bytes(plan.rows[0].change)));
+  for (const extra of ['\n' + md, '\n**治理参数**　`{}`']) {
+    writeFileSync(project, md + extra);
+    run(dir, rulesCli, ['policy', project, fingerprint(md + extra)], /唯一/);
+  }
+});
+
+test('models remain a difference, never a fourth axis or an implicit upgrade', t => {
+  const result = ask(...githubFull);
+  assert.equal(result.fields.find(f => f.id === 'model').status, '建议（待确认）');
+  assert.ok(!result.fields.some(f => ['workflow', 'branches'].includes(f.id)));
+  const proposed = preview(...githubFull);
+  assert.match(proposed, /默认配套 GitHub Rulesets/);
+  assert.doesNotMatch(proposed.match(/\*\*治理参数\*\*.+/)[0], /"model"|"ci"|"pullRequests"/);
+  const local = preview('hosting=local', 'workspace=clone', 'governance=full', 'model=git-flow');
+  assert.match(local, /Git Flow 采用 main、develop.*hotfix/);
+  assert.doesNotMatch(local, /Rulesets|Pull Request|必需检查/);
+  assert.match(local, /Workflow.*本地任务编号/);
+  const file = path.join(fixture(t), 'PROJECT.md');
+  const old = preview(...githubFull, 'branches=stable', 'workflow=tracked', 'taskBranches=direct', 'dev=remote')
+    .replace('〈待补项目名称〉', '保留业务题');
+  writeFileSync(file, old);
+  assert.match(old, /主线＋长期维护分支/);
+  assert.match(old, /原 Workflow 记录方式.*任务跟踪项/);
+  assert.doesNotMatch(old, /Git Flow 采用|默认配套/);
+  assert.equal(preview('--resume', file), old);
+  const args = ['--resume', file, 'model=git-flow'];
+  const switched = ask(...args);
+  assert.ok(switched.cleared.includes('branches') && switched.cleared.includes('taskBranches'));
+  assert.deepEqual(switched.answers.dev, ['remote']);
+  assert.equal(switched.answers.workflow, 'tracked');
+  assert.match(preview(...args), /保留业务题[\s\S]*Git Flow 采用/);
+  const single = preview(...args, 'model=github-flow', 'pullRequests=no', 'ci=no');
+  assert.match(single, /GitHub Flow 采用 main 单主线/);
+  assert.doesNotMatch(single, /hotfix|长期维护分支|合并责任/);
+  assert.equal(readFileSync(file, 'utf8'), old);
+  run(root, draft, ['draft', ...githubFull, 'model=git-flow', 'taskBranches=direct'], /可选值/);
+});
+
+function governanceFixture(model = 'git-flow', { pr = true, ci = true, required = pr && ci } = {}) {
+  const dual = model === 'git-flow';
+  const options = { hosting: 'github', governance: 'full', model, issues: 'yes',
+    pullRequests: pr ? 'yes' : 'no', ci: ci ? 'yes' : 'no' };
+  if (pr) options.mergeMethod = 'merge';
+  if (pr && ci) options.requiredChecks = required ? 'yes' : 'no';
+  const repository = 'github.com/example/ledger';
+  const policy = { repository, workspace: 'ledger', targets: {} };
+  const before = { repository, observation: 'survey-1', defaultBranch: 'main', mergeMethods: ['merge'],
+    entitlement: 'supported', read: 'complete', write: 'allowed', operation: 'settled',
+    accessEvidence: 'role and plan', inventoryEvidence: 'all pages', inventory: [], refs: {}, targets: {}, releases: {} };
+  const targets = dual ? ['main', 'develop', 'release/2'] : ['main'];
+  for (const [i, name] of targets.entries()) {
+    const check = { context: 'test-' + name, integration_id: 123 + i, event: 'pull_request', workflow: 'build@1' };
+    const spec = { checks: required ? [check] : [] };
+    if (!required) spec.reason = 'local review and tests';
+    if (pr) spec.approvals = 1;
+    policy.targets[name] = spec;
+    const tip = before.refs[name] = oid4(10 + i);
+    if (name.startsWith('release/')) before.releases[name] = { tip, status: 'applicable', evidence: 'active release' };
+    const row = before.targets[name] = { tip, evidence: 'rules by target', classic: null,
+      classicEvidence: 'independently confirmed none', effective: [] };
+    if (required) {
+      row.candidate = { pr: 21 + i, base: tip, head: oid4(50), oid: oid4(50) };
+      row.runs = [{ ...check, ...row.candidate, target: name, run: 'run-' + i, conclusion: 'success' }];
+    }
+  }
+  const md = () => Buffer.from('# Ledger\n**治理参数**　`' + JSON.stringify(options) +
+    '`\n**仓库策略**　`' + JSON.stringify(policy) + '`\n');
+  const branch = bytes(runRulesets('policy', md(), fingerprint(md())));
+  const execute = (mode = 'plan', after, auth) => runRulesets(mode, md(), fingerprint(md()), branch, before, after, auth);
+  return { options, policy, before, md, branch, execute };
+}
+
+function activated(before, rows) {
+  const after = structuredClone(before);
+  after.observation = 'survey-2';
+  for (const { target, change } of rows) {
+    if (!change) continue;
+    const source = before.repository.slice('github.com/'.length);
+    const id = 100 + after.inventory.length;
+    after.inventory.push({ ...structuredClone(change), id, source, source_type: 'Repository' });
+    after.targets[target].effective.push(...change.rules.map(rule => ({ ...structuredClone(rule),
+      ruleset_id: id, ruleset_source: source, ruleset_source_type: 'Repository' })));
+  }
+  return after;
+}
+
+test('confirmed PROJECT generates the matching adopted policy and offline REST payload via CLI', t => {
+  const dir = fixture(t);
+  function save(name, data) {
+    const file = path.join(dir, name);
+    writeFileSync(file, data);
+    return file;
+  }
+  for (const model of ['github-flow', 'git-flow']) {
+    const { policy, before, branch, options } = governanceFixture(model);
+    const args = [...githubFull, 'model=' + model, 'issues=yes', 'pullRequests=yes', 'ci=yes',
+      'requiredChecks=yes', 'mergeMethod=merge'];
+    const raw = preview(...args);
+    const line = raw.split('\n').find(line => line.startsWith('**治理参数**'));
+    assert.deepEqual(JSON.parse(line.split('`')[1]), options);
+    const file = save('PROJECT.md', raw);
+    run(dir, rulesCli, ['policy', file, fingerprint(raw)], /草稿/);
+    const accepted = '# Ledger\n' + line + '\n**仓库策略**　`' + JSON.stringify(policy) + '`\n';
+    const input = [save('PROJECT.md', accepted), fingerprint(accepted)];
+    const output = run(dir, rulesCli, ['policy', ...input]);
+    assert.deepEqual(JSON.parse(output), JSON.parse(branch));
+    const files = [...input, save('branch.json', output), save('before.json', bytes(before))];
+    const plan = JSON.parse(run(dir, rulesCli, ['plan', ...files]));
+    assert.equal(plan.status, 'needs-authorization');
+    assert.deepEqual(plan.rows.map(row => row.target), Object.keys(policy.targets));
+    const fresh = save('fresh.json', bytes({ ...before, observation: 'survey-2' }));
+    for (const row of plan.rows) {
+      const auth = save('auth.json', bytes({ target: row.target, action: 'create', binding: plan.binding, changeHash: row.changeHash,
+        authority: 'owner', recovery: 'saved baseline', evidence: 'approved exact delta' }));
+      const body = JSON.parse(run(dir, rulesCli, ['prepare', ...files, fresh, auth]));
+      assert.deepEqual(body.conditions.ref_name.include, ['refs/heads/' + row.target]);
+      assert.equal(body.enforcement, 'active');
+      assert.deepEqual(body.bypass_actors, []);
+      const check = policy.targets[row.target].checks[0];
+      assert.deepEqual(body.rules.at(-1).parameters.required_status_checks,
+        [{ context: check.context, integration_id: check.integration_id }]);
+    }
+    const after = save('after.json', bytes(activated(before, plan.rows)));
+    assert.equal(JSON.parse(run(dir, rulesCli, ['verify', ...files, after])).status, 'matched-readback');
+    assert.equal(readFileSync(file, 'utf8'), accepted);
+    run(dir, rulesCli, ['policy', file, 'b'.repeat(64)], /摘要/);
+  }
+});
+
+test('local, basic and unupgraded policies do not enter platform setup', () => {
+  for (const settings of [{ hosting: 'local' }, { governance: 'basic' }, { model: 'existing' }]) {
+    const f = governanceFixture();
+    Object.assign(f.options, settings);
+    assert.equal(f.execute().status, 'not-applicable');
+    assert.throws(() => f.execute('prepare', {}, {}));
+  }
+  for (const [pr, ci] of [[false, true], [true, false], [false, false], [true, true]]) {
+    const f = governanceFixture('github-flow', { pr, ci, required: false });
+    const rules = f.execute().rows[0].change.rules.map(r => r.type);
+    assert.deepEqual(rules, ['deletion', 'non_fast_forward', ...(pr ? ['pull_request'] : [])]);
+    delete f.policy.targets.main.reason;
+    assert.throws(() => f.execute());
+  }
+});
+
+test('ruleset generation fails closed on identity, applicability, release and check discrepancies', () => {
+  for (const mutate of [
+    f => { f.before.repository += '2' }, f => { f.before.entitlement = 'unsupported' },
+    f => { f.before.mergeMethods = ['squash'] },
+    f => { f.before.operation = 'unknown' }, f => { f.before.read = 'incomplete' },
+    f => { f.before.write = 'denied' }, f => { f.options.model = 'pending' },
+    f => { f.options.model = 'github-flow' }, f => { f.options.ci = 'no' },
+    f => { f.options.requiredChecks = 'pending' }, f => { f.options.pullRequests = 'no' },
+    f => { delete f.before.targets.main.classic }, f => { f.before.refs.develop = oid4(92) },
+    f => { f.before.refs['release/3'] = oid4(60) }, f => { f.before.releases['release/2'].status = 'inactive' },
+    f => { delete f.policy.targets['release/2'] }, f => { f.policy.targets.main.checks = [] },
+    f => { f.before.targets.develop.runs = [] }, f => { f.before.targets.main.runs.push(f.before.targets.main.runs[0]) },
+    f => { f.before.targets.develop.runs[0].run = f.before.targets.main.runs[0].run },
+    f => { f.before.targets.develop.candidate.oid = oid4(60) },
+  ]) {
+    const f = governanceFixture();
+    mutate(f);
+    assert.throws(() => f.execute(), String(mutate));
+  }
+  for (const [key, bad] of Object.entries({ target: 'main', conclusion: 'skipped', event: 'push', oid: oid4(92),
+    workflow: 'wrong', integration_id: 123, context: 'wrong', run: '', base: oid4(90), head: oid4(3), pr: 77 })) {
+    const f = governanceFixture();
+    f.before.targets.develop.runs[0][key] = bad;
+    assert.throws(() => f.execute(), key);
+  }
+  const f = governanceFixture();
+  const row = f.before.targets.main;
+  f.policy.targets.main.checks.push({ ...f.policy.targets.main.checks[0], context: 'lint' });
+  row.runs.push({ ...row.runs[0], context: 'lint' });
+  assert.equal(f.execute().rows[0].change.rules.at(-1).parameters.required_status_checks.length, 2);
+});
+
+test('preparation binds one approved change to the same project, policy and a fresh observation', () => {
+  const { execute, before } = governanceFixture();
+  const plan = execute();
+  const auth = { action: 'create', authority: 'owner', evidence: 'exact diff', recovery: 'original',
+    target: 'main', binding: plan.binding, changeHash: plan.rows[0].changeHash };
+  const fresh = structuredClone(before);
+  fresh.observation = 'survey-2';
+  const prepare = (a, b = fresh) => execute('prepare', b, a);
+  assert.deepEqual(prepare(auth), plan.rows[0].change);
+  assert.throws(() => prepare(auth, before));
+  for (const key of Object.keys(auth)) assert.throws(() => prepare({ ...auth, [key]: undefined }));
+  for (const key of Object.keys(auth.binding)) {
+    assert.throws(() => prepare({ ...auth, binding: { ...plan.binding, [key]: 'wrong' } }));
+  }
+  assert.throws(() => prepare({ ...auth, target: 'release/unknown' }));
+  assert.throws(() => prepare({ ...auth, target: 'develop' }));
+  fresh.targets.main.runs[0].run = 'rerun';
+  assert.throws(() => prepare(auth));
+  const after = activated(before, plan.rows);
+  after.write = 'denied';
+  assert.equal(execute('verify', after).status, 'matched-readback');
+  Object.assign(before, after);
+  assert.equal(execute().status, 'reuse');
+  assert.throws(() => prepare(auth, { ...after, observation: 'third' }));
+});
+
+test('effective rules must agree with inventory, original protections and approved checks', () => {
+  const f = governanceFixture();
+  const after = activated(f.before, f.execute().rows);
+  const reordered = structuredClone(after);
+  reordered.inventory[0].rules.reverse();
+  reordered.inventory[0].rules[0].parameters.do_not_enforce_on_create = false;
+  reordered.targets.main.effective.at(-1).parameters.do_not_enforce_on_create = false;
+  assert.equal(f.execute('verify', reordered).status, 'matched-readback');
+  reordered.inventory[0].rules[0].parameters.do_not_enforce_on_create = true;
+  reordered.targets.main.effective.at(-1).parameters.do_not_enforce_on_create = true;
+  assert.throws(() => f.execute('verify', reordered));
+  for (const mutate of [
+    a => { a.inventory[0].enforcement = 'evaluate' }, a => { a.targets.main.effective = [] },
+    a => { a.inventory[0].conditions.ref_name.include = ['refs/heads/other'] },
+    a => { a.inventory[0].bypass_actors.push({ actor_type: 'Integration' }) },
+    a => { a.targets.main.effective[0].ruleset_source = 'other/repo' },
+    a => { a.targets.main.effective.at(-1).parameters.required_status_checks[0].integration_id++ },
+    a => { a.inventory[0].rules.at(-1).parameters.strict_required_status_checks_policy = false },
+    a => { a.targets.main.runs[0].conclusion = 'failure' }, a => { a.inventory = [] },
+  ]) {
+    const bad = structuredClone(after);
+    mutate(bad);
+    assert.throws(() => f.execute('verify', bad), String(mutate));
+  }
+  Object.assign(f.before, activated(f.before, f.execute().rows.slice(0, 1)));
+  assert.equal(f.execute().rows[0].change, null);
+  const next = activated(f.before, f.execute().rows);
+  next.observation = 'survey-3';
+  assert.equal(f.execute('verify', next).status, 'matched-readback');
+  next.inventory[0].name = 'silently changed';
+  assert.throws(() => f.execute('verify', next), /原规则/);
+});
+
+test('matching classic protection is reused and divergent merge rules require review', () => {
+  const f = governanceFixture('github-flow');
+  const row = f.before.targets.main;
+  const classic = row.classic = { enforce_admins: { enabled: true }, allow_force_pushes: { enabled: false },
+    allow_deletions: { enabled: false }, required_conversation_resolution: { enabled: true },
+    required_pull_request_reviews: { required_approving_review_count: 2 },
+    required_status_checks: { strict: true, contexts: ['test-main'], checks: [{ context: 'test-main', app_id: 123 }] } };
+  assert.equal(f.execute().status, 'reuse');
+  classic.allow_deletions.enabled = true;
+  assert.deepEqual(f.execute().rows[0].change.rules, [{ type: 'deletion' }]);
+  classic.required_linear_history = { enabled: true };
+  assert.throws(() => f.execute(), /兼容性/);
+  classic.required_linear_history.enabled = false;
+  classic.required_status_checks.checks[0].app_id = 999;
+  assert.throws(() => f.execute(), /来源/);
+});
+
+test('only uncovered checks are added, with no change to the project merge options', () => {
+  const f = governanceFixture('github-flow');
+  f.before.mergeMethods = ['merge', 'squash'];
+  const initial = f.execute();
+  assert.deepEqual(initial.rows[0].change.rules.find(r => r.type === 'pull_request').parameters.allowed_merge_methods,
+    f.before.mergeMethods);
+  const seen = activated(f.before, initial.rows);
+  seen.inventory[0].name = 'Existing controls';
+  Object.assign(f.before, seen);
+  const checks = f.policy.targets.main.checks;
+  const runs = f.before.targets.main.runs;
+  checks.push({ ...checks[0], context: 'lint' });
+  runs.push({ ...runs[0], context: 'lint' });
+  const rules = f.execute().rows[0].change.rules;
+  assert.equal(rules.length, 1);
+  assert.deepEqual(rules[0].parameters.required_status_checks, [{ context: 'lint', integration_id: 123 }]);
+});
+
+function approvalFor(plan, target = 'main') {
+  return { action: 'create', authority: 'owner', evidence: 'approved', recovery: 'snapshot', target,
+    binding: plan.binding, changeHash: plan.rows.find(row => row.target === target).changeHash };
+}
+
+function prReadback(approvals) {
+  const f = governanceFixture('github-flow');
+  f.policy.targets.main.approvals = approvals;
+  f.before.mergeMethods = ['merge', 'rebase', 'squash'];
+  // Keep the trusted check in its own pre-existing ruleset.
+  const initial = f.execute().rows;
+  initial[0].change.name = 'Existing checks';
+  initial[0].change.rules = initial[0].change.rules.filter(rule => rule.type === 'required_status_checks');
+  Object.assign(f.before, activated(f.before, initial), { observation: 'before' });
+  const plan = f.execute();
+  function readback(extra) {
+    const after = activated(f.before, plan.rows);
+    for (const rules of [after.inventory[1].rules, after.targets.main.effective]) {
+      Object.assign(rules.find(r => r.type === 'pull_request').parameters, extra);
+    }
+    return after;
+  }
+  return { ...f, plan, readback };
+}
+
+test('PR readback accepts only inert additions with independent strict checks', () => {
+  const { before, plan, execute, readback } = prReadback(0);
+  const change = plan.rows[0].change;
+  assert.deepEqual(change.rules.map(r => r.type), ['deletion', 'non_fast_forward', 'pull_request']);
+  const params = change.rules.at(-1).parameters;
+  assert.deepEqual(params.allowed_merge_methods, ['merge', 'rebase', 'squash']);
+  assert.equal(params.required_approving_review_count, 0);
+  const defaults = {
+    required_reviewers: [],
+    dismissal_restriction: { enabled: false, allowed_actors: [] },
+    require_extra_approval_for_unattributed_changes: true,
+  };
+  for (const key of Object.keys(defaults)) assert.equal(Object.hasOwn(params, key), false);
+  const auth = approvalFor(plan), fresh = { ...before, observation: 'independent' };
+  assert.deepEqual(execute('prepare', fresh, auth), change);
+  assert.throws(() => execute('prepare', fresh, { ...auth, changeHash: 'drift' }));
+  for (const extra of [defaults, ...Object.entries(defaults).map(([k, v]) => ({ [k]: v })),
+    { require_extra_approval_for_unattributed_changes: false }]) {
+    const after = readback(extra);
+    const saved = structuredClone(after);
+    const report = execute('verify', after);
+    assert.equal(report.status, 'matched-readback');
+    assert.deepEqual(report.binding, plan.binding);
+    assert.deepEqual(after, saved);
+    assert.deepEqual(after.inventory[0], before.inventory[0]);
+  }
+  const changed = readback(defaults);
+  changed.inventory[0].name = 'changed';
+  assert.throws(() => execute('verify', changed), /原规则/);
+});
+
+test('PR readback rejects active, incomplete, mistyped or unrequested parameter drift', () => {
+  const { execute, readback } = prReadback(0);
+  const extra = { require_extra_approval_for_unattributed_changes: true };
+  for (const restriction of [
+    { enabled: true, allowed_actors: [] }, { enabled: false, allowed_actors: [{ actor_id: 1 }] },
+    { enabled: false }, { allowed_actors: [] }, { enabled: 0, allowed_actors: [] },
+    { enabled: false, allowed_actors: {} }, { enabled: false, allowed_actors: [], unknown: false }, null,
+  ]) assert.throws(() => execute('verify', readback({ dismissal_restriction: restriction })));
+  for (const drift of [
+    { required_reviewers: [{}] }, { required_reviewers: null }, { unknown: false },
+    { require_extra_approval_for_unattributed_changes: 'true' },
+    { require_extra_approval_for_unattributed_changes: 0 },
+    { required_approving_review_count: '0' }, { required_approving_review_count: 1 },
+    { require_code_owner_review: true }, { allowed_merge_methods: ['merge'] },
+  ]) assert.throws(() => execute('verify', readback({ ...extra, ...drift })));
+  const missing = readback(extra);
+  for (const rules of [missing.inventory[1].rules, missing.targets.main.effective]) {
+    delete rules.find(r => r.type === 'pull_request').parameters.required_approving_review_count;
+  }
+  assert.throws(() => execute('verify', missing));
+  const one = prReadback(1);
+  assert.throws(() => one.execute('verify', one.readback(extra)), /计划外/);
+  assert.equal(one.execute('verify', one.readback({ require_extra_approval_for_unattributed_changes: false })).status,
+    'matched-readback');
+});
+
+test('cross-readback run identity survives a rerun but not reassignment to another target', () => {
+  const { before, execute } = governanceFixture();
+  const after = activated(before, execute().rows);
+  const main = after.targets.main.runs[0], dev = after.targets.develop.runs[0];
+  main.run = 'new-independent-run';
+  assert.equal(execute('verify', after).status, 'matched-readback');
+  main.run = dev.run;
+  dev.run = before.targets.main.runs[0].run;
+  assert.throws(() => execute('verify', after));
+});
+
+test('cross-readback merge identities preserve ordered parents for each exact OID', () => {
+  const f = governanceFixture();
+  function setMerge(row, id) {
+    const c = row.candidate;
+    c.oid = row.runs[0].oid = oid4(id);
+    c.parents = [c.base, c.head];
+  }
+  const { main, develop } = f.before.targets;
+  assert.equal(main.candidate.head, develop.candidate.head);
+  setMerge(main, 77);
+  setMerge(develop, 78);
+  const plan = f.execute();
+  const fresh = { ...structuredClone(f.before), observation: 'independent' };
+  const auth = approvalFor(plan);
+  assert.equal(f.execute('prepare', fresh, auth).name, 'Protect main');
+  const after = activated(f.before, plan.rows);
+  assert.equal(f.execute('verify', after).status, 'matched-readback');
+  setMerge(fresh.targets.develop, 77);
+  assert.throws(() => f.execute('prepare', fresh, auth), /父项冲突/);
+  setMerge(after.targets.develop, 77);
+  assert.throws(() => f.execute('verify', after));
+  setMerge(develop, 77);
+  assert.throws(() => f.execute(), /父项冲突/);
+  assert.throws(() => f.execute('prepare', fresh, auth), /父项冲突/);
+  assert.throws(() => f.execute('verify', after), /父项冲突/);
+});
+
+const governanceLine = md => md.split('\n').find(line => line.startsWith('**治理参数**'));
+const parametersOf = md => JSON.parse(governanceLine(md).split('`')[1]);
+
+test('legacy undecided choices cannot become an existing-policy exemption', t => {
+  const file = path.join(fixture(t), 'PROJECT.md');
+  for (const [branches, model, status] of [['pending', null, 'pending'], ['ai', null, 'ai'],
+    ['stable', 'pending', 'pending'], ['main', 'ai', 'ai'], ['stable', null, 'existing'], ['main', null, 'existing']]) {
+    const input = { hosting: 'github', governance: 'full', workspace: 'bare', branches };
+    if (model) input.model = model;
+    const args = Object.entries(input).map(([k, v]) => k + '=' + v);
+    const cli = preview(...args);
+    writeFileSync(file, cli);
+    assert.equal(preview('--resume', file), cli);
+    const shared = resolveChoices(input);
+    for (const md of [cli, generateProject(shared, head), generateProject(shared, head, input)]) {
+      assert.equal(parametersOf(md).model, status);
+      const record = Buffer.from(governanceLine(md));
+      const plan = () => runRulesets('plan', record, fingerprint(record));
+      if (status === 'existing') assert.equal(plan().reason, 'existing');
+      else {
+        assert.doesNotMatch(md, /旧项目先核对原保护|沿用原策略及解释/);
+        assert.throws(plan, /模型未确认/);
+      }
+    }
+  }
+});
+
+test('only active PROJECT body lines can establish governance or authorize preparation', () => {
+  const { md, branch, before } = governanceFixture();
+  const fresh = { ...before, observation: 'second' };
+  const valid = md().toString();
+  for (const [open, close] of [['```markdown', '```'], ['  ~~~~txt', '  ~~~~'], ['<!--', '-->'],
+    ['````md\n```', '````'], ['<!--\n```', '-->'], ['<pre>', '</pre>']]) {
+    const example = open + '\n' + valid + '\n' + close + '\n';
+    const isolated = Buffer.from(example);
+    assert.throws(() => runRulesets('plan', isolated, fingerprint(isolated), branch, before));
+    const body = Buffer.from(valid + '\n' + example);
+    const plan = runRulesets('plan', body, fingerprint(body), branch, before);
+    const auth = approvalFor(plan);
+    assert.equal(runRulesets('prepare', body, fingerprint(body), branch, before, fresh, auth).name, 'Protect main');
+    for (const data of [example, governanceLine(valid) + '\n' + example, valid + '\n' + valid, valid + '\n' + open]) {
+      const input = Buffer.from(data);
+      const run = mode => runRulesets(mode, input, fingerprint(input), branch, before, fresh, auth);
+      assert.throws(() => run('plan'));
+      assert.throws(() => run('prepare'));
+    }
+  }
+});
+
+test('PROJECT list fences isolate examples without hiding a real governance decision', () => {
+  const { md, branch, before, execute } = governanceFixture('github-flow');
+  const plan = execute(), fresh = { ...before, observation: 'new' }, after = activated(before, plan.rows);
+  const github = md().toString().trim().split('\n').slice(1);
+  const local = '**治理参数**　`{"hosting":"local","governance":"full","model":"git-flow"}`';
+  function check(lines, expected) {
+    const input = Buffer.from(['# Ledger', '', ...lines, ''].join('\n'));
+    const hash = fingerprint(input);
+    const auth = approvalFor(plan);
+    auth.binding = { ...auth.binding, projectHash: hash };
+    const run = mode => runRulesets(mode, input, hash, branch, before, mode === 'verify' ? after : fresh, auth);
+    if (expected === 'github') {
+      assert.deepEqual(run('policy'), JSON.parse(branch));
+      assert.equal(run('plan').status, 'needs-authorization');
+      assert.equal(run('prepare').name, 'Protect main');
+      assert.equal(run('verify').status, 'matched-readback');
+      return;
+    }
+    if (expected === 'local') {
+      const skip = { status: 'not-applicable', reason: 'local' };
+      assert.deepEqual(runRulesets('plan', input, hash), skip);
+      assert.deepEqual(run('plan'), skip);
+    } else assert.throws(() => run('plan'), expected);
+    for (const mode of ['policy', 'prepare', 'verify']) assert.throws(() => run(mode), /PROJECT|不适用/);
+  }
+  check(github, 'github');
+  for (const [prefix, next, mark] of [['- ', '- ', '```'], ['+ ', '* ', '~~~'],
+    ['1. ', '2. ', '````'], ['9) ', '10) ', '~~~']]) {
+    const indent = ' '.repeat(prefix.length), pad = ' '.repeat(next.length);
+    const sample = [prefix + mark + 'markdown', ...github.map(line => indent + line), indent + mark];
+    const shell = [next + '```sh', pad + 'echo sample', pad + '```'];
+    check([...sample, '', ...shell], /唯一的 PROJECT 字段/);
+    check([...sample, '', local, '', ...shell], 'local');
+    check([...sample, ...shell, '', local], 'local');
+    check([...sample, ...shell, '', ...github], 'github');
+  }
+  check(['- Example', '  ```md', ...github.map(line => '  ' + line), '     ```', '', local], 'local');
+  check(['- Example', '  ```md', local, '  ```', ...github], /围栏/);
+  check(['- - ```md', ...github, '    ```', local], /围栏/);
+  check(['- ```md', local, '  ```', ...github], /围栏/);
+});
+
+test('rule filters validate every include and exclude regardless of the first match', () => {
+  const f = governanceFixture('github-flow');
+  Object.assign(f.before, activated(f.before, f.execute().rows));
+  const filter = f.before.inventory[0].conditions.ref_name;
+  filter.include.push('refs/heads/another');
+  assert.equal(f.execute().status, 'reuse');
+  filter.include.reverse();
+  assert.equal(f.execute().status, 'reuse');
+  for (const [include, exclude] of [
+    [['refs/heads/main', 'refs/heads/patch/**'], []],
+    [['refs/heads/patch/**', 'refs/heads/main'], []],
+    [['refs/heads/main'], ['refs/heads/main', 'refs/heads/patch/**']],
+    [['refs/heads/unrelated'], ['refs/heads/patch/**']],
+  ]) {
+    Object.assign(filter, { include, exclude });
+    assert.throws(() => f.execute(), /复杂匹配/);
+  }
+});
+
+function layeredPolicy() {
+  const f = governanceFixture('github-flow');
+  const row = f.before.targets.main;
+  f.before.mergeMethods.push('squash');
+  const checks = f.policy.targets.main.checks;
+  checks.push({ ...checks[0], context: 'lint' });
+  row.runs.push({ ...row.runs[0], context: 'lint' });
+  const existing = activated(f.before, f.execute().rows);
+  existing.inventory[0].name = 'existing project policy';
+  Object.assign(f.before, existing);
+  return f;
+}
+
+test('equivalent check and method sets compare across inventory, effective rules and both reads', () => {
+  const f = layeredPolicy();
+  const effective = f.before.targets.main.effective;
+  effective[3].parameters.required_status_checks.reverse();
+  effective[2].parameters.allowed_merge_methods.reverse();
+  assert.equal(f.execute().status, 'reuse');
+  const after = structuredClone(f.before);
+  after.observation = 'new';
+  after.inventory[0].rules[3].parameters.required_status_checks.reverse();
+  after.inventory[0].rules[2].parameters.allowed_merge_methods.reverse();
+  after.mergeMethods.reverse();
+  after.targets.main.effective.reverse();
+  assert.equal(f.execute('verify', after).status, 'matched-readback');
+  for (const mutate of [
+    rules => rules[3].parameters.required_status_checks.pop(),
+    rules => { rules[3].parameters.required_status_checks[1].integration_id++ },
+    rules => rules[2].parameters.allowed_merge_methods.pop(),
+    rules => { rules[3].parameters.strict_required_status_checks_policy = false },
+  ]) {
+    const bad = structuredClone(after);
+    mutate(bad.inventory[0].rules);
+    assert.throws(() => f.execute('verify', bad));
+  }
+});
+
+test('equivalent fresh sets preserve a bound change while real drift and duplicate entries block', () => {
+  const f = layeredPolicy();
+  const rules = f.before.inventory[0].rules;
+  const active = f.before.targets.main.effective;
+  rules.shift();
+  active.shift();
+  const plan = f.execute(), auth = approvalFor(plan);
+  const fresh = structuredClone(f.before);
+  fresh.observation = 'new';
+  fresh.inventory[0].rules[2].parameters.required_status_checks.reverse();
+  fresh.targets.main.effective[1].parameters.allowed_merge_methods.reverse();
+  fresh.mergeMethods.reverse();
+  fresh.targets.main.runs.reverse();
+  assert.deepEqual(f.execute('prepare', fresh, auth), plan.rows[0].change);
+  for (const rows of [fresh.inventory[0].rules, fresh.targets.main.effective]) {
+    rows[1].parameters.required_approving_review_count++;
+  }
+  assert.throws(() => f.execute('prepare', fresh, auth));
+  for (const [index, key] of [[1, 'allowed_merge_methods'], [2, 'required_status_checks']]) {
+    for (const rows of [rules, active]) rows[index].parameters[key].push(rows[index].parameters[key][0]);
+    assert.throws(() => f.execute());
+    for (const rows of [rules, active]) rows[index].parameters[key].pop();
+  }
+});
+
+test('shared explicit governance matches the dialogue and excludes suggested defaults', () => {
+  const { options, policy, branch, before } = governanceFixture('github-flow');
+  const input = { workspace: 'bare', ...options };
+  const shared = resolveChoices(input);
+  const cli = preview(...Object.entries(input).map(([k, v]) => k + '=' + v));
+  const section = md => md.slice(md.indexOf('**默认协作**'), md.indexOf('## 渐进补充'));
+  for (const md of [generateProject(shared, head), generateProject(shared, head, input), cli]) {
+    assert.equal(section(md), section(cli));
+    const body = Buffer.from(governanceLine(md) + '\n**仓库策略**　`' + JSON.stringify(policy) + '`');
+    assert.equal(runRulesets('plan', body, fingerprint(body), branch, before).status, 'needs-authorization');
+  }
+  const axes = { hosting: 'github', workspace: 'bare', governance: 'full' };
+  const suggestions = resolveChoices({ ...presets[2].choices, ...axes });
+  const suggested = generateProject(suggestions, head, axes);
+  assert.deepEqual(parametersOf(suggested), parametersOf(preview(...githubFull)));
+  assert.match(suggested, /分支模型.*建议（待确认）/);
+  assert.match(suggested, /CI 自动检查.*建议（待确认）/);
+});
+
+function firstReleaseFixture() {
+  const f = governanceFixture();
+  const target = 'release/2';
+  const { before, policy } = f;
+  const identity = { target, tip: before.refs[target], issue: 71, scope: 'reports' };
+  const check = policy.targets[target].checks[0];
+  check.revision = identity.tip;
+  const first = f.execute();
+  Object.assign(before, activated(before, first.rows.slice(0, 2)), { observation: 'before' });
+  policy.firstRelease = { ...identity, decision: 'new release, protect before first PR' };
+  Object.assign(before.releases[target], { issue: 71, scope: 'reports' });
+  before.firstRelease = { ...identity, historyEvidence: 'new branch audit',
+    workflows: [{ ...check, target, base: identity.tip, evidence: 'pull_request filter includes this branch' }] };
+  for (const [name, row] of Object.entries(before.targets)) {
+    delete row.candidate;
+    delete row.runs;
+    row.noPull = { target: name, tip: row.tip, pulls: [], searchEvidence: 'complete PR search' };
+  }
+  return { ...f, target };
+}
+
+test('Model B first release protection is pending until a checked inbound PR exists', () => {
+  const { execute, before, target } = firstReleaseFixture();
+  const plan = execute();
+  assert.equal(plan.status, 'needs-authorization');
+  assert.deepEqual(plan.rows.map(r => r.change?.name), [undefined, undefined, 'Protect release/2']);
+  const fresh = { ...before, observation: 'fresh' };
+  const auth = approvalFor(plan, target);
+  const request = execute('prepare', fresh, auth);
+  assert.deepEqual(request.rules.at(-1).parameters, { strict_required_status_checks_policy: true,
+    required_status_checks: [{ context: 'test-release/2', integration_id: 125 }] });
+  const after = activated(before, plan.rows);
+  assert.equal(execute('verify', after).status, 'protected-pending-ci');
+  Object.assign(before, after);
+  assert.equal(execute().status, 'protected-pending-ci');
+  assert.throws(() => execute('prepare', { ...before, observation: 'again' }, auth));
+});
+
+// The platform observations here are simulated. Do not invent candidates for idle branches.
+function observedFirstPr(f, protectedSnapshot) {
+  const { target, branch, policy } = f;
+  const after = structuredClone(protectedSnapshot);
+  after.observation = 'first pull';
+  const row = after.targets[target], base = row.tip, head = oid4(50), oid = oid4(51);
+  delete row.noPull;
+  row.candidate = { pr: 23, base, head, oid, parents: [base, head] };
+  const check = policy.targets[target].checks[0];
+  row.runs = [{ ...check, target, pr: 23, base, head, oid, run: 'first-run', conclusion: 'success' }];
+  const origin = JSON.parse(branch).origin, policyHash = fingerprint(branch);
+  const stabilization = { branch: target, issue: 71, scope: 'reports', tip: base, status: 'active', evidence: 'release 71' };
+  const task = { origin, issue: 42, scope: 'timeout', branch: 'fix/42-timeout', head, model: 'git-flow',
+    baselineRef: 'refs/heads/' + target, baselineOid: base, baselineEvidence: 'tip', stabilization };
+  const candidate = { ...task, route: 'stabilization', action: 'task', policyHash, prTarget: target,
+    baseline: target, target, targets: [target], targetOid: base };
+  const repository = policy.repository, repo = { html_url: 'https://' + repository };
+  const gate = { repository, target, version: '1', evidence: 'active', protection: 'active', route: 'direct',
+    minApprovals: 1, requireResolvedThreads: true, checks: [{ name: check.context, source: 'app:125' }] };
+  const record = { repository, policyHash, branch: task.branch, issue: 42, issueTitle: 'fix: timeout', issueState: 'open',
+    head, baselineOid: base, scope: task.scope, stabilization: { ...stabilization, fixIssue: 42, fixScope: task.scope },
+    targets: { [target]: { gate, tip: base } }, refs: { ['refs/heads/' + target]: base, ['refs/heads/' + task.branch]: head },
+    searchEvidence: 'complete', pulls: [{ number: 23, state: 'open', merged_at: null, issue: 42, scope: task.scope,
+      title: 'fix: timeout (#42)', link: 'reference', body: 'Refs #42', closingIssues: [],
+      head: { ref: task.branch, sha: head, repo }, base: { ref: target, sha: base, repo } }] };
+  row.inbound = { task, candidate, record };
+  after.refs[task.branch] = head;
+  return after;
+}
+
+test('Model B first release never substitutes absent, failed or drifting evidence for a run', () => {
+  const f = firstReleaseFixture(), { before, execute, target } = f;
+  const plan = execute(), auth = approvalFor(plan, target);
+  for (const edit of [
+    a => { delete a.firstRelease; }, a => { a.firstRelease.issue++; },
+    a => { a.firstRelease.workflows[0].revision = oid4(98); },
+    a => { a.firstRelease.workflows[0].target = 'main'; }, a => { a.firstRelease.workflows[0].event = 'push'; },
+    a => { a.firstRelease.workflows[0].integration_id++; }, a => { a.firstRelease.workflows[0].evidence = ''; },
+    a => { a.releases[target].status = 'excluded'; }, a => { a.refs[target] = oid4(98); },
+    a => { a.targets[target].noPull.pulls.push(23); }, a => { a.targets[target].runs = []; },
+    a => { a.targets[target].candidate = null; }, a => { a.targets.main.noPull.searchEvidence = ''; },
+    a => { a.targets.main.effective = []; }, a => { a.targets.main.classic = undefined; },
+    a => { a.inventory.shift(); a.targets.main.effective = []; },
+  ]) {
+    const bad = structuredClone(before);
+    bad.observation = 'read again';
+    edit(bad);
+    assert.throws(() => runRulesets('plan', f.md(), fingerprint(f.md()), f.branch, bad), String(edit));
+    assert.throws(() => execute('prepare', bad, auth));
+  }
+  const protectedSnapshot = activated(before, plan.rows);
+  const after = observedFirstPr(f, protectedSnapshot);
+  assert.throws(() => execute('verify', after)); // configure, read back, then establish the first PR independently
+  const drift = structuredClone(protectedSnapshot);
+  drift.inventory[0].name = 'changed';
+  assert.throws(() => execute('verify', drift));
+  Object.assign(before, protectedSnapshot);
+  assert.throws(() => execute('verify', after), /漂移/);
+  before.refs = structuredClone(after.refs); // fresh, complete survey after publishing the fix
+  assert.equal(execute().status, 'protected-pending-ci');
+  const report = execute('verify', after);
+  assert.equal(report.status, 'release-ci-verified');
+  assert.deepEqual(report.protectionOnly, ['main', 'develop']);
+  assert.deepEqual(report.candidate, after.targets[target].candidate);
+  for (const edit of [
+    row => { delete row.inbound; }, row => { row.inbound.record.pulls[0].number++; },
+    row => { row.inbound.record.pulls[0].parentNumber = row.candidate.pr; },
+    row => { row.inbound.record.pulls[0].merge_commit_sha = oid4(99); },
+    row => { row.inbound.record.pulls[0].head.repo.html_url += '-fork'; },
+    row => { row.inbound.record.refs['refs/heads/main'] = oid4(99); },
+    row => { row.inbound.record.pulls.push({ ...row.inbound.record.pulls[0], number: 24,
+      issue: 77, head: { ...row.inbound.record.pulls[0].head, ref: 'fix/77-second' } }); },
+    row => { row.inbound.task.stabilization.issue++; }, row => { row.inbound.record.pulls[0].base.ref = 'develop'; },
+    row => { row.runs = []; }, row => { row.runs[0].target = 'main'; }, row => { row.runs[0].event = 'push'; },
+    row => { row.runs[0].integration_id++; }, row => { row.runs[0].revision = oid4(99); },
+    row => { row.runs[0].conclusion = 'failure'; }, row => { row.runs[0].pr++; },
+    row => { row.candidate.parents.reverse(); }, row => { row.runs[0].head = oid4(99); },
+  ]) {
+    const bad = structuredClone(after);
+    edit(bad.targets[target]);
+    assert.throws(() => execute('verify', bad), String(edit));
+  }
+  Object.assign(before, after);
+  assert.throws(() => execute('verify', protectedSnapshot));
+  const strict = governanceFixture('github-flow');
+  strict.before.targets.main.noPull = { target: 'main', tip: strict.before.refs.main, pulls: [], searchEvidence: 'none' };
+  assert.throws(() => strict.execute());
+});
+
+test('Model B inbound gate respects the effective approval floor and conversation rule', () => {
+  for (const [adopted, effective] of [[1, 1], [0, 0], [1, 2]]) {
+    const f = firstReleaseFixture(), { before, execute, target } = f;
+    f.policy.targets[target].approvals = adopted;
+    const protectedSnapshot = activated(before, execute().rows);
+    const rules = protectedSnapshot.inventory.at(-1).rules;
+    for (const list of [rules, protectedSnapshot.targets[target].effective]) {
+      list.find(r => r.type === 'pull_request').parameters.required_approving_review_count = effective;
+    }
+    Object.assign(before, protectedSnapshot);
+    const after = observedFirstPr(f, before);
+    before.refs = structuredClone(after.refs);
+    const gate = after.targets[target].inbound.record.targets[target].gate;
+    gate.minApprovals = effective;
+    assert.equal(execute('verify', after).status, 'release-ci-verified');
+    if (effective) {
+      gate.minApprovals--;
+      assert.throws(() => execute('verify', after));
+      gate.minApprovals++;
+    }
+    gate.requireResolvedThreads = false;
+    assert.throws(() => execute('verify', after));
+  }
+});
+
+test('Model B first PR checks the published source, idle claims and actual tested commit', () => {
+  const f = firstReleaseFixture(), { before, execute, target } = f;
+  Object.assign(before, activated(before, execute().rows));
+  const after = observedFirstPr(f, before), row = after.targets[target];
+  const pulls = row.inbound.record.pulls, pr = pulls[0];
+  delete after.refs[pr.head.ref];
+  assert.throws(() => execute('verify', after), /入站 PR/);
+  before.refs[pr.head.ref] = after.refs[pr.head.ref] = pr.head.sha;
+  pr.merge_commit_sha = row.candidate.oid;
+  assert.equal(execute('verify', after).status, 'release-ci-verified');
+  row.runs[0].oid = row.candidate.oid = pr.head.sha;
+  delete row.candidate.parents;
+  assert.equal(execute('verify', after).status, 'release-ci-verified');
+  const other = structuredClone(pr);
+  Object.assign(other, { number: 28, issue: 76, title: 'fix: other (#76)', scope: 'other' });
+  other.head.ref = 'fix/76-other';
+  other.base.ref = 'main';
+  other.base.sha = before.refs.main;
+  pulls.push(other);
+  const url = other.base.repo.html_url;
+  for (const address of [url, url.toUpperCase(), url + '/', url.replace('github.com', 'github.com:443'),
+    url.toUpperCase().replace('GITHUB.COM', 'GITHUB.COM:443') + '/', undefined, '', 'invalid', 'https://github.com/']) {
+    other.base.repo.html_url = address;
+    assert.throws(() => execute('verify', after), /无入站 PR/, String(address));
+  }
+  other.base.repo.html_url = url + '-other';
+  assert.equal(execute('verify', after).status, 'release-ci-verified');
+  other.base.repo.html_url = url;
+  other.base.ref = 'unrelated';
+  assert.equal(execute('verify', after).status, 'release-ci-verified');
+  Object.assign(other, { state: 'closed', disposition: 'withdrawn' });
+  other.base.ref = 'main';
+  assert.equal(execute('verify', after).status, 'release-ci-verified');
 });

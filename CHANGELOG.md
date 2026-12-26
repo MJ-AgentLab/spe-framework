@@ -6,6 +6,9 @@
 
 ## 未发布
 
+- [项目初始化](supporting-library/skills/bootstrap-project/SKILL.md)沿用三个基础问题，在差异中确认单主线 GitHub Flow 或双主线 Git Flow。Workflow 默认执行，旧维护分支、草稿与未升级策略保持原意。显式模型补充[有序回灌和提交检查](supporting-library/examples/git-workspace/README.md)。SPE 自身仍按现行单主线、merge commit 及提交规则交付。
+- GitHub 完善治理默认配套 [Rulesets](supporting-library/examples/git-workspace/rulesets.md)。可离线生成项目分支策略和逐目标保护差异，授权配置与真实生效验证另行执行。
+
 - [启动项目](supporting-library/skills/bootstrap-project/SKILL.md#准备工作空间)时核对实际写入位置和目标仓库，固定引用 SPE，项目文件只留在目标项目。仅本地 Git 也可在普通仓库采用完善治理。
 
 - [对话启动指南](supporting-library/skills/bootstrap-project/SKILL.md)默认采用 AI-native，从业务目标接续，依次确认仓库托管、工作区布局与工程治理。三项可按任意顺序回答。切换时保留业务回答和适用的显式选择，沿用同一份 PROJECT.md。在[工作空间就绪后](EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap)核实人工关联、执行根和正本版本，再交给目标项目。[Dot 项目初始化与交接指南](supporting-library/examples/dot-project-bootstrap/README.md)说明如何复用已有草稿、关联项目并核对接手会话。

@@ -7,6 +7,8 @@ description: 采用 GitHub 的项目起草 Issue 或 PR、审查变更或判断�
 
 直接读取本文件和项目采用的[GitHub 协作标准](../../../standards/collaboration/README.md)。先从委托确定仓库、Issue 或 PR 编号、目标分支和允许的动作。只做本地准备时用现有材料起草，将平台状态列为待核实。
 
+逐目标核对[规则集与生效保护](../../examples/git-workspace/rulesets.md)。比对实际适用的旧规则、例外、检查名与可信应用，缺证时保持阻塞。回灌另查[任务整体完成条件](../create-or-reuse-pr/SKILL.md#显式模型)。单 PR 通过不代表所有目标完成。
+
 ## 从任务到 PR
 
 1. 查找已有任务，按 [Issue 模板](../../templates/github/ISSUE_TEMPLATE/task.md) 记录原意、交付边界和成功条件。需要独立 INTENT 时引用其生效版本。决定用 GitHub 原生模板的项目可把它复制为 `.github/ISSUE_TEMPLATE/task.md`，并把 [PR 模板](../../templates/github/PULL_REQUEST_TEMPLATE.md) 复制为 `.github/PULL_REQUEST_TEMPLATE.md`；已有模板时先比较再裁剪。

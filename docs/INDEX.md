@@ -9,6 +9,7 @@
 | 用对话启动项目 | [新项目启动](../EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap) · [对话启动指南](../supporting-library/skills/bootstrap-project/SKILL.md) | [Dot 项目初始化与交接指南](../supporting-library/examples/dot-project-bootstrap/README.md) · [选择与起草](../supporting-library/skills/bootstrap-project/scripts/draft.mjs) · [核实关联并交接](../supporting-library/skills/bootstrap-project/SKILL.md#核实关联并交接) |
 | 定义项目，维护文档及入口 | [文档管理标准](../standards/documentation/README.md) · [文档维护 Skill](../supporting-library/skills/maintain-docs/SKILL.md) | [PROJECT 模板](../supporting-library/templates/PROJECT.md) · [本地引用检查器](../supporting-library/automation/check-docs.mjs) |
 | 命名与验收 HTML 学习制品 | [Site 命名规范（可选）](../standards/documentation/site-naming.md) | [认识地图图例（本地 HTML 示例）](../supporting-library/examples/site-naming/map-legend.html) |
+| 确认分支模型与目标保护 | [模型与逐目标回读](../supporting-library/examples/git-workspace/README.md) · [Rulesets 配置及验证](../supporting-library/examples/git-workspace/rulesets.md) | [分支策略与规则生成器](../supporting-library/skills/bootstrap-project/scripts/rulesets.mjs) · [双主线 Git Flow](../supporting-library/examples/git-workspace/git-flow.json) |
 | 从任务工作树提出 PR | [项目分支策略](../standards/version-control/workspace-policy.md) | [单主线模板](../supporting-library/templates/git/branch-policy.json) · [双长期分支示例](../supporting-library/examples/git-workspace/two-branches.json) · [创建或复用 PR](../supporting-library/skills/create-or-reuse-pr/SKILL.md) |
 | 接收需求，判断开工条件 | [需求管理标准](../standards/requirements/README.md) · [需求接收 Skill](../supporting-library/skills/intake-requirement/SKILL.md) | [INTENT 模板](../supporting-library/templates/INTENT.md) · [Intake 提纲](../supporting-library/templates/INTAKE.md) |
 | 核对 Git 基线、推进分支及收尾 | [Git 工程标准](../standards/version-control/README.md) · [工作区 Skill](../supporting-library/skills/manage-git-workspace/SKILL.md) | [工作区检查器](../supporting-library/automation/inspect-git.mjs) |
@@ -19,6 +20,7 @@
 
 ## 维护本仓库
 
+- 查阅 RGC 的[需求与成功条件](repository-governance-comparison/INTENT.md)、[分支模型与提交规范设计](repository-governance-comparison/DESIGN.md)和[实施与验收计划](repository-governance-comparison/PLAN.md)。进度见[主任务 #28](https://github.com/MJ-AgentLab/spe-framework/issues/28)，当前执行依据见[项目协作约定](PROJECT.md#6-本项目的协作约定)。
 - 选择工程操作入口或判断证据能支持哪些结论时，查阅 EEV [入口选择与验收报告](execution-entry-verification/REPORT.md)。范围与进度见[需求与成功条件](execution-entry-verification/INTENT.md)、[实施与验收计划](execution-entry-verification/PLAN.md)及[主任务 #26](https://github.com/MJ-AgentLab/spe-framework/issues/26)。
 
 - 查阅[首发前决策记录](prelaunch-decisions.md)，了解早期取舍的理由、证据及现行规则。

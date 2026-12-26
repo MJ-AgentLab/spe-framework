@@ -9,6 +9,8 @@ description: 确认 Git 仓库和任务基线，在指定工作树准备分支�
 
 采用[分支策略与裸工作区](../../../standards/version-control/workspace-policy.md)时，从实际返回的 worktree 继续；开发后把该路径交给[创建或复用 PR](../create-or-reuse-pr/SKILL.md)，重新读取候选。
 
+使用[显式模型](../../examples/git-workspace/README.md)时先对照已确认的 PROJECT 和策略版本，逐目标固定基线与实际来源。发布从 develop 分出独立 release，热修从准确的发布提交开始。回灌及恢复位置核实前保留所需来源。本地或未启用 PR 的项目按实际集成方式留证。
+
 ## 确认工作位置与起点
 
 将 `$workRoot` 设为具名工作树的绝对根路径，`$baseRef` 设为项目选定的完整引用（如 `refs/heads/main`）或完整提交 ID。先确认目录和 Git 识别的根一致。可从框架根调用[只读工作区检查器](../../automation/inspect-git.mjs)。当任务已给定预期基线时，加上独立取得的完整 ID 作为最后一个参数。

@@ -13,6 +13,8 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 ## 2. 当前建设范围与需求
 
+本阶段纳入[仓库治理模型与规范完善（RGC）](repository-governance-comparison/INTENT.md)。阶段一建立[总体方案](repository-governance-comparison/DESIGN.md)和[实施与验收计划](repository-governance-comparison/PLAN.md)，后续为采用项目完善分支模型与提交约定。SPE 继续采用单主线和 merge commit，现行规则见第 6 节。进度见[主任务 #28](https://github.com/MJ-AgentLab/spe-framework/issues/28)。
+
 本阶段纳入[工程执行入口验证（EEV）](execution-entry-verification/INTENT.md)于 2026-12-24 确认的范围。通过同一个具名项目，分别验证五类工程对象的操作入口与项目初始化、会话交接流程。见[实施与验收计划](execution-entry-verification/PLAN.md)和[主任务 #26](https://github.com/MJ-AgentLab/spe-framework/issues/26)。
 
 本阶段纳入[项目初始化优化及试用修订](project-bootstrap/INTENT.md)，[对话启动指南](../supporting-library/skills/bootstrap-project/SKILL.md)从项目定义延伸到工作空间关联与目标项目接续。替代链路的实际验收和旧向导退役条件见[实施计划](project-bootstrap/PLAN.md)。
