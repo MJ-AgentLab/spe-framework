@@ -2,7 +2,7 @@
 
 执行中 · [项目定义](../PROJECT.md) · [需求原意与接受基线](INTENT.md) · [总控方案](DESIGN.md) · [主任务 #30](https://github.com/MJ-AgentLab/spe-framework/issues/30)
 
-2026-12-26 阶段一从 `9c75b9fc1e4543771a7e19d30dc9eab18b3771de` 开始。本地 main、origin/main 和远端 main 一致，开工时仅有干净的 main 工作树。已查全部 14 个 Issue 和 15 个 PR，未发现承接同一范围的任务。阶段一只冻结范围、接口与验证方法。产品实施待后续授权。
+2026-12-26 阶段一从 `9c75b9fc1e4543771a7e19d30dc9eab18b3771de` 开始。本地 main、origin/main 和远端 main 一致，开工时仅有干净的 main 工作树。已查全部 14 个 Issue 和 15 个 PR，未发现承接同一范围的任务。阶段一冻结范围、接口与验证方法。[冻结记录](https://github.com/MJ-AgentLab/spe-framework/issues/30#issuecomment-8095231192)对应提交 `45360bf46bf203a3a530fce9d8b075575f4b33b3`。阶段二、三分别获准并行实施和本地集成回归，独立审验与正式交付另行确认。
 
 ## 1. 工程对象与任务路由
 

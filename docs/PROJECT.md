@@ -13,7 +13,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 ## 2. 当前建设范围与需求
 
-本阶段纳入[个人项目身份、凭证与授权治理（SMG）](secrets-management-governance/INTENT.md)的个人模式 V2。先确定初始化适配、演进提醒和项目说明的范围与接口，后续按[总控方案](secrets-management-governance/DESIGN.md)及[实施与验收计划](secrets-management-governance/PLAN.md)验证。进度与交付决定见[主任务 #30](https://github.com/MJ-AgentLab/spe-framework/issues/30)。
+本阶段纳入[个人项目身份、凭证与授权治理（SMG）](secrets-management-governance/INTENT.md)的个人模式 V2。按[个人项目规则](../standards/execution/secrets-management.md)提供初始化适配、演进提醒和无值项目说明，依据[总控方案](secrets-management-governance/DESIGN.md)及[实施与验收计划](secrets-management-governance/PLAN.md)验证。进度与交付决定见[主任务 #30](https://github.com/MJ-AgentLab/spe-framework/issues/30)。
 
 本阶段纳入[仓库治理模型与规范完善（RGC）](repository-governance-comparison/INTENT.md)。阶段一建立[总体方案](repository-governance-comparison/DESIGN.md)和[实施与验收计划](repository-governance-comparison/PLAN.md)，后续为采用项目完善分支模型与提交约定。SPE 继续采用单主线和 merge commit，现行规则见第 6 节。进度见[主任务 #28](https://github.com/MJ-AgentLab/spe-framework/issues/28)。
 
@@ -63,7 +63,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 **合并条件。** 主 PR 需要核心成果、候选版本的必需检查、独立试用证据及 Owner 对具名成果和范围的接受。Codex 负责把证据和决定关联到准确提交。若候选变化影响已接受结果，复验并请 Owner 接受受影响部分。由 Owner 或获准的 Codex 以 merge commit 合并。子 PR 通过与主 PR 等价的检查后，可由已获任务分支授权的 Codex 合并，并将命令、结果和余项带回主 PR。草稿、冲突、必需检查失败会阻止合并，关键证据未知时先补证。收尾时回读目标分支与 Issue，按[Git 清理规则](../standards/version-control/README.md#4-清理与恢复)核对保留位置和清理授权。
 
-**检查和验收记录。** [SPE checks](../.github/workflows/checks.yml)运行 Markdown 本地引用检查和文档、Git 工作流、PR 就绪判断、项目初始化回归，PR 事件另运行[命名检查](#命名约定)。每个 Issue 的主 PR 数量、独立试用和 Owner 对准确候选的接受及合并授权由审查和任务记录核对。收尾时在主 PR 提供最终决定、合并结果及 Issue 去向的入口。
+**检查和验收记录。** [SPE checks](../.github/workflows/checks.yml)运行 Markdown 本地引用检查和文档、Git 工作流、PR 就绪判断、项目初始化及个人项目授权治理回归，PR 事件另运行[命名检查](#命名约定)。每个 Issue 的主 PR 数量、独立试用和 Owner 对准确候选的接受及合并授权由审查和任务记录核对。收尾时在主 PR 提供最终决定、合并结果及 Issue 去向的入口。
 
 **平台配置。** [仓库规则集](../.github/rulesets/main.json)定义 `main` 通过 PR 更新，只允许 merge commit，要求解决讨论、同步目标分支，并通过 GitHub Actions（App ID `15368`）的 `SPE checks`。规则集禁止删除和强推，平台必需批准数设为 0。Owner 对成品的接受另记于任务或 PR。2026-12-01 回读时，`main` 无生效规则集或经典分支保护，仓库允许 merge commit、squash 和 rebase。规则集待获授权者启用并回读。
 

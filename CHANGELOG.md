@@ -6,6 +6,8 @@
 
 ## 未发布
 
+- 个人项目初始化会按已确认的选项提示[需要核对的身份与权限](standards/execution/secrets-management.md)。后续接入或停用服务时，从 PROJECT 找到原说明，只更新受影响的记录。见[数据库演进和本地 Git 保护示例](supporting-library/examples/secrets-management/README.md)。
+
 - [项目初始化](supporting-library/skills/bootstrap-project/SKILL.md)沿用三个基础问题，在差异中确认单主线 GitHub Flow 或双主线 Git Flow。Workflow 默认执行，旧维护分支、草稿与未升级策略保持原意。显式模型补充[有序回灌和提交检查](supporting-library/examples/git-workspace/README.md)。SPE 自身仍按现行单主线、merge commit 及提交规则交付。
 - GitHub 完善治理默认配套 [Rulesets](supporting-library/examples/git-workspace/rulesets.md)。可离线生成项目分支策略和逐目标保护差异，授权配置与真实生效验证另行执行。
 
