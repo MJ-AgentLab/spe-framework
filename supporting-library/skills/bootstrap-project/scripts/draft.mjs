@@ -2,14 +2,18 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  describeChoices, exclusiveChoices, fields, isApplicable, legacyFields, optionsFor, presets, resolveChoices, selectedModel,
+  accessHints, describeChoices, exclusiveChoices, fields, isApplicable, legacyFields, optionsFor, presets, resolveChoices, selectedModel,
 } from './choices.js';
 import { generateProject, roles } from './project.js';
 
 function revision() {
   const cwd = fileURLToPath(new URL('../../../../', import.meta.url));
   const git = (...args) => execFileSync('git', ['--no-optional-locks', ...args], {
-    cwd, encoding: 'utf8', stdio: 'pipe', env: { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_NO_REPLACE_OBJECTS: '1' },
+    cwd, encoding: 'utf8', stdio: 'pipe',
+    env: {
+      PATH: process.env.PATH, GIT_NO_LAZY_FETCH: '1', GIT_NO_REPLACE_OBJECTS: '1',
+      GIT_ALLOW_PROTOCOL: '', GIT_TERMINAL_PROMPT: '0',
+    },
   });
   const [root, commit] = git('rev-parse', '--show-toplevel', 'HEAD').trimEnd().split(/\r?\n/);
   if (realpathSync.native(root) !== realpathSync.native(cwd) || !/^[0-9a-f]{40}$/.test(commit)) {
@@ -76,16 +80,16 @@ function select(edits) {
     const axis = axes.find(item => item.id === id);
     const field = axis ?? [...fields, ...legacyFields].find(item => item.id === id);
     if (!axis && (missing() || !field || !isApplicable(field, choices))) {
-      throw Error('请先确认托管、布局与治理，再核对未知或不适用的字段 ' + id);
+      throw Error('请先确认托管、布局与治理，再核对未知或不适用的字段');
     }
     if (id === 'branches' && ['github-flow', 'git-flow'].includes(answers.model)) {
       throw Error('请先核对已选模型与旧分支约定的差异');
     }
     const options = axis ? axis.options : optionsFor(field, { ...choices, model: answers.model });
     const deferred = axis && ['pending', 'ai'].includes(answer);
-    if (!deferred && values.some(value => !options.some(([key]) => key === value))) throw Error('请核对当前可选值 ' + edit);
+    if (!deferred && values.some(value => !options.some(([key]) => key === value))) throw Error('请核对当前可选值 ' + id);
     if (values.length > 1 && (!field.multiple || values.some(value => exclusiveChoices.includes(value))
-      || new Set(values).size !== values.length)) throw Error('不可组合 ' + edit);
+      || new Set(values).size !== values.length)) throw Error('不可组合 ' + id);
     answers[id] = field.multiple ? values : answer;
     cleared.delete(id);
     // A reopened decision still invalidates children, but cannot select a new preset.
@@ -177,6 +181,7 @@ try {
   const state = select([...(prior?.args ?? []), ...edits]);
   if (mode === 'questions') {
     const { choices, ...result } = state;
+    if (choices) result.accessHints = accessHints(state.answers);
     console.log(JSON.stringify(result, null, 2));
   } else {
     const markdown = render(state, commit);

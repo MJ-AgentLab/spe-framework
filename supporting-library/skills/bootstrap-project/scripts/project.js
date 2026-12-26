@@ -1,5 +1,5 @@
 
-import { describeChoices, platformVerification, selectedModel } from './choices.js';
+import { accessHints, describeChoices, platformVerification, resolveChoices, selectedModel } from './choices.js';
 
 export const continuation = [
   '请根据这份 PROJECT.md 接续项目定义。先简要复述已选工程配置与关键未决事项。',
@@ -11,9 +11,9 @@ export const continuation = [
 export const roles = '默认采用 AI-native 协作。人负责决策、授权和最终接受，AI 负责规划与实施，由未参与实施的 AI 上下文独立验证。可用其他 Agent 或人工完成具体步骤。工具和分工不授予操作权限。';
 
 // Only explicit answers can become an adoption policy. Presets are suggestions.
-function governanceLines(answers) {
-  const { hosting, governance, pullRequests, issues } = answers;
-  const model = selectedModel(answers);
+function governanceLines(answers, active) {
+  const { hosting, governance, pullRequests, issues } = active;
+  const model = selectedModel(answers) === undefined ? undefined : active.model;
   const lines = ['**默认协作**　' + roles, '',
     '**Workflow**　默认执行实施、审查、独立验证、接受和交接。' +
       (issues === 'yes' ? '从 Issue 接续。' : hosting === 'local' || issues === 'no' ? '保留本地任务编号与记录。' : '任务载体待确认。') +
@@ -36,9 +36,21 @@ function governanceLines(answers) {
     lines.push('基础配置不默认启用 Rulesets，保留既有保护。');
   }
   const keys = ['hosting', 'governance', 'model', 'issues', 'pullRequests', 'ci', 'requiredChecks', 'mergeMethod'];
-  const confirmed = Object.fromEntries(keys.map(key => [key, key === 'model' ? model : answers[key]]));
+  const confirmed = Object.fromEntries(keys.filter(key => key === 'model' || Object.hasOwn(answers, key))
+    .map(key => [key, key === 'model' ? model : active[key]]));
   lines.push('', '**治理参数**　`' + JSON.stringify(confirmed) + '`', '');
   return lines;
+}
+
+function accessLines(answers) {
+  const hints = Object.values(accessHints(answers));
+  return [
+    '**个人项目 · 按需核验**', '',
+    '- 本地 Git 提交前核对 name/email 的归属及文件排除。提交身份无需额外认证。',
+    ...hints.map(hint => '- ' + hint),
+    '',
+    ...(hints.length ? ['仅在本期实际需要时核验。优先复用匹配的已有授权，缺失或权限不足时暂停相关动作，不自动扩权。', ''] : []),
+  ];
 }
 
 export function generateProject(choices, revision, answers = choices) {
@@ -48,10 +60,15 @@ export function generateProject(choices, revision, answers = choices) {
   const evidence = /^[0-9a-f]{40}$/.test(revision)
     ? '[SPE 提交 ' + revision + '](https://github.com/MJ-AgentLab/spe-framework/tree/' + revision + ')'
     : 'SPE 版本待载入';
-  const verification = platformVerification(choices);
-  const platformStatus = choices.hosting === 'local'
-    ? ['GitHub 协作及托管 Runner 在当前方案中不适用。', '']
-    : verification ? ['**待平台核实**　' + verification, ''] : [];
+  const active = resolveChoices(answers);
+  const verification = platformVerification(active);
+  const preview = platformVerification(choices);
+  const platformStatus = [];
+  if (active.hosting === 'local') platformStatus.push('GitHub 协作及托管 Runner 在当前方案中不适用。', '');
+  if (verification) platformStatus.push('**待平台核实**　' + verification, '');
+  if (preview && preview !== verification) {
+    platformStatus.push('**建议（待确认）**　若采用此建议，下列事项待平台核实。' + preview, '');
+  }
   return [
     '# 〈待补项目名称〉 · 项目定义',
     '',
@@ -83,7 +100,8 @@ export function generateProject(choices, revision, answers = choices) {
     '- **交付成果与成功条件**　待补写。交给谁？在什么场景观察到什么才算完成？谁作出接受决定？',
     '- **影响启动的未决事项**　待补写。记录事项、受影响的工作、核实责任与最迟环节，以及恢复条件。',
     '',
-    ...governanceLines(answers),
+    ...governanceLines(answers, active),
+    ...accessLines(answers),
     '## 渐进补充（P）',
     '',
     ...linesFor('P'),
@@ -96,6 +114,12 @@ export function generateProject(choices, revision, answers = choices) {
     '### 授权依据',
     '',
     '状态为待核对。已有责任分工为计划。执行需授权的操作前，记录授权方、对象、环境、范围与依据。',
+    '',
+    '**身份、凭证与授权（个人项目）**　仅在此记录或用相对链接指向唯一说明。核实无额外依赖时写“无需额外凭证”。',
+    '',
+    '按资源安全别名记录用途、层级、主体及负责角色、执行通道、保管方式或来源引用、环境与动作、必要授权范围、状态、依据与日期、缺口及下一步。只写无值信息。建议另列，登录不证明操作权限。',
+    '',
+    '状态选就绪、待核验、待配置、权限不足或不适用。缺证记待核验，模拟与真实结果分列。选项变更后复核受影响记录，停用项改为不适用。',
     '',
     '### 已验证事实',
     '',

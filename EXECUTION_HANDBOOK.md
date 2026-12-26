@@ -30,6 +30,8 @@
 
 在三项选择后的适用差异中确认 GitHub Flow、Git Flow 或沿用旧策略。Workflow 默认执行，不另提问。仅本地或关闭 PR 时具名记录实际集成、审查、验收和恢复方式。
 
+个人项目在 2.01 按[身份、凭证与授权规则](standards/execution/secrets-management.md)核对已确认且本期要用的能力。在 PROJECT 的“授权依据”中保留一份无值说明或指向它的相对链接。本地 Git 只需核实提交归属和文件排除，外部服务按各自的访问需求单独判断。
+
 已有远端且选择 PR 的项目可在 2.02 选用[工作区与分支策略](standards/version-control/workspace-policy.md)。先选定任务来源、基线与 PR 目标，按采用版本取得独立脚本和项目策略，再从登记的工作树[创建或复用 PR](supporting-library/skills/create-or-reuse-pr/SKILL.md)。
 
 GitHub 托管且选择完善治理时，2.01 核对项目权限、套餐和实际 CI，2.02 按[逐目标配置与回读](supporting-library/examples/git-workspace/rulesets.md)落实默认 Rulesets。已有保护满足时复用。生成预期、批准差异、写入和实效复验分别留证。缺少必要权限、检查入口或实际生效证据时，初始化未完成。基础治理不默认配置，原有保护继续保留。
@@ -53,6 +55,8 @@ GitHub 托管且选择完善治理时，2.01 核对项目权限、套餐和实�
 任务流程按风险和复杂度裁剪。简单且明确的单任务可以直接在任务跟踪项中保存原意和计划。复杂需求的记录位置及适用文档见[文档管理标准](standards/documentation/README.md#1-选定正本)。
 
 接到请求时，先用[需求管理标准](standards/requirements/README.md)判断本次是保存原意、补足事实或决定，还是交给任务实施。需要操作步骤时按 [Intake Skill](supporting-library/skills/intake-requirement/SKILL.md)执行，可将 [Intake 提纲](supporting-library/templates/INTAKE.md)填入已有任务。
+
+个人项目新增、变更或停用受保护资源时，在 Intake 标出变化，执行前复核相关授权并更新原说明。见[新增和停用报表库查询](supporting-library/examples/secrets-management/README.md)。
 
 任务采用 Git 时，从 [Git 工作区 Skill](supporting-library/skills/manage-git-workspace/SKILL.md)选择与本次授权相符的分支、提交、同步或清理步骤。把实际分支、提交及保留位置记回任务。
 
