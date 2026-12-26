@@ -68,7 +68,8 @@ test('V03 · Intake 与执行入口指向同一规则，区分本次需求、建
     assert.ok(entry.includes('](../../../standards/execution/secrets-management.md)'));
   }
   assert.match(intake, /已确认.*适用.*本次操作.*未确认建议.*不预配/);
-  assert.match(execute, /PROJECT.*唯一说明.*环境.*目标动作.*通道.*复用.*停用.*不适用.*保留无关项/);
+  assert.match(execute, /PROJECT.*唯一说明.*环境.*目标动作.*通道.*复用/);
+  assert.match(execute, /。停用时解除对应凭证要求并标为不适用，保留无关项。/);
   assert.match(example, /未确认建议.*通知 API.*不配置/);
   assert.match(example, /模拟核验.*待配置.*权限不足.*实际访问仍待核验/);
   assert.match(example, /测试环境.*不覆盖生产环境.*写入操作.*通道/);
