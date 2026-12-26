@@ -20,6 +20,8 @@
 
 ## 维护本仓库
 
+- SMG 个人模式 V2 的[需求与成功条件](secrets-management-governance/INTENT.md)、[总控方案](secrets-management-governance/DESIGN.md)和[实施分工与验收矩阵](secrets-management-governance/PLAN.md)用于[主任务 #30](https://github.com/MJ-AgentLab/spe-framework/issues/30)。
+
 - 查阅 RGC 的[需求与成功条件](repository-governance-comparison/INTENT.md)、[分支模型与提交规范设计](repository-governance-comparison/DESIGN.md)和[实施与验收计划](repository-governance-comparison/PLAN.md)。进度见[主任务 #28](https://github.com/MJ-AgentLab/spe-framework/issues/28)，当前执行依据见[项目协作约定](PROJECT.md#6-本项目的协作约定)。
 - 选择工程操作入口或判断证据能支持哪些结论时，查阅 EEV [入口选择与验收报告](execution-entry-verification/REPORT.md)。范围与进度见[需求与成功条件](execution-entry-verification/INTENT.md)、[实施与验收计划](execution-entry-verification/PLAN.md)及[主任务 #26](https://github.com/MJ-AgentLab/spe-framework/issues/26)。
 
