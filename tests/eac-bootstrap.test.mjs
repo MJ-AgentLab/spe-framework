@@ -119,6 +119,82 @@ test('AC01 · 实际入口区分 Local 建议和确认，无额外访问提示�
   assert.deepEqual(readdirSync(cwd), [])
 })
 
+test('EAP AC01–02 · 个人和团队按已选布局预览 Local，保留归属且不增问、不落盘', t => {
+  for (const workspace of ['bare', 'clone']) {
+    const bare = workspace === 'bare'
+    const expected = bare ? '<project-container>/_engineering-assets/' : '<repo-parent>/<project>-assets/'
+    for (const owner of ['个人', '团队']) {
+      const { cwd, file, ask, draft } = fixture(t)
+      // Q5 的归属由对话写入业务段，不能从托管、治理或工具推断。
+      const project = '合成项目，归属为' + owner + '。'
+      const original = draft('hosting=local', 'workspace=' + workspace, 'governance=basic')
+        .replace('待补写。项目叫什么，做什么，谁负责项目级决定？', project)
+      writeFileSync(file, original, { flag: 'wx' })
+      const args = ['--resume', file, 'assetStorage=local']
+      const state = ask(...args)
+      assert.deepEqual(state.questions, [])
+      assert.deepEqual(state.answers, { hosting: 'local', workspace, governance: 'basic', assetStorage: 'local' })
+      assert.deepEqual(state.placement, { ...suggested, confirmed: true })
+      const md = draft(...args)
+      const asset = section(md)
+      assert.deepEqual(placement(md), state.placement)
+      assert.ok(md.includes(project))
+      assert.match(asset, bare ? /裸仓库.*关联工作树.*默认推荐.*与裸仓库和各工作树同级/ : /普通单工作树.*默认推荐.*仓库同级/)
+      assert.ok(asset.includes(expected))
+      assert.doesNotMatch(asset, bare ? /<project>-assets/ : /_engineering-assets/)
+      assert.match(asset, /实际根待核实.*仅预览/)
+      assert.match(asset, /父目录.*删除或替换.*根.*权限未知时暂停新写/)
+      assert.match(asset, /初始化不建目录/)
+      assert.doesNotMatch(md, /\b[A-Za-z]:[\\/]|\\\\|\/(?:home|Users|tmp)\//)
+      assert.ok(!md.includes(cwd))
+      assert.equal(read(file), original)
+      assert.deepEqual(readdirSync(cwd), ['PROJECT.md'])
+    }
+  }
+})
+
+test('EAP AC03 · 已有别名优先复用，保留替代选择，未知布局不套用预设或推断路径', t => {
+  const { cwd, ask, draft, run } = fixture(t)
+  const input = [...local, 'assetStorage=local', 'rootAlias=EXISTING-A']
+  const planned = draft(...input)
+  assert.deepEqual(placement(planned), { ...suggested, confirmed: true, rootAlias: 'EXISTING-A' })
+  assert.match(section(planned), /优先复用.*合格.*项目专属.*默认推荐.*另选.*批准/)
+  assert.match(section(planned), /旧引用沿原根和原路径读取/)
+  for (const workspace of ['pending', 'ai']) {
+    const args = [...input, 'workspace=' + workspace]
+    const state = ask(...args)
+    assert.deepEqual(state.questions.map(q => q.id), ['workspace'])
+    assert.equal(state.placement, undefined)
+    run(['draft', ...args], /尚未回答.*布局/)
+  }
+  const preset = resolveChoices({ workspace: 'bare' })
+  for (const answers of [{}, { workspace: 'pending' }, { workspace: 'ai' }, { workspace: 'other' }]) {
+    const preview = generateProject(preset, head, answers)
+    assert.deepEqual(placement(preview), suggested)
+    assert.match(section(preview), /待核实工作区布局。/)
+    assert.match(section(preview), /仅预览/)
+    assert.doesNotMatch(section(preview), /_engineering-assets|<project>-assets|默认推荐|已选择/)
+  }
+  assert.deepEqual(readdirSync(cwd), [])
+})
+
+test('EAP AC03–04 · 手填、接入和首次封存均区分位置选择、根与父目录权限', () => {
+  const standard = read(path.join(spe, 'standards/documentation/engineering-assets.md'))
+  const guide = read(path.join(spe, 'supporting-library/skills/bootstrap-project/SKILL.md'))
+  const template = read(path.join(spe, 'supporting-library/templates/PROJECT.md'))
+  for (const text of [standard, guide, template]) {
+    assert.ok(text.includes('<project-container>/_engineering-assets/'))
+    assert.ok(text.includes('<repo-parent>/<project>-assets/'))
+    assert.match(text, /优先复用.*合格.*项目专属/)
+    assert.match(text, /父目录.*删除或替换.*根/)
+    assert.match(text, /权限.*未知.*暂停.*写/)
+  }
+  assert.match(standard, /删除或替换.*先建议.*安全.*替代/)
+  assert.match(standard, /平台允许.*负责人明确接受.*范围.*限制.*残余风险/)
+  assert.match(standard, /不自动修改权限/)
+  assert.match(standard, /binding\.approved.*true/)
+})
+
 test('AC01 · Remote 不启用登记或 CI，只有明确的服务器登记才产生引用', t => {
   const { cwd, ask, draft } = fixture(t)
   for (const args of [[], ['remoteRegistry=no'], ['remoteRegistry=yes'], ['remoteRegistry=yes', 'remoteTypes=database'],
@@ -134,6 +210,7 @@ test('AC01 · Remote 不启用登记或 CI，只有明确的服务器登记才�
     const server = state.answers.remoteTypes?.includes('server') ?? false
     assert.deepEqual(placement(md), state.placement)
     assert.match(asset, /已选择 Remote/)
+    assert.doesNotMatch(asset, /_engineering-assets|<project>-assets|父目录/)
     assert.match(asset, /待配置.*局域网 Linux Runner.*指定资产服务器.*已有登记/)
     assert.match(asset, /个人项目.*\[SMG 授权依据\]\(#授权依据\).*团队.*项目授权/)
     assert.match(asset, /已登记不代表已授权或可用.*独立本地根模拟/)

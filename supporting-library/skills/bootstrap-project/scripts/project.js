@@ -75,9 +75,16 @@ function assetLines(active) {
         '已登记不代表已授权或可用。框架仅用第二个独立本地根模拟，实际传交由项目自行配置。', '',
     );
   } else {
-    const suggestion = active.workspace === 'bare' ? '可选项目级 `_engineering-assets`。' :
-      active.workspace === 'clone' ? '可选仓库同级 `<project>-assets`。' : '待核实工作区布局。';
-    lines.push('优先复用项目专属的树外根。' + suggestion + '无需额外远程凭据。', '');
+    const suggestion = active.workspace === 'bare'
+      ? '若核实为裸仓库与关联工作树，默认推荐项目级 `<project-container>/_engineering-assets/`，与裸仓库和各工作树同级。'
+      : active.workspace === 'clone'
+        ? '若核实为普通单工作树，默认推荐仓库同级 `<repo-parent>/<project>-assets/`。'
+        : '待核实工作区布局。';
+    lines.push(
+      '优先复用已有合格的项目专属树外根，不迁移旧批次。' + suggestion + '也可另选经批准的合格专属根。无需额外远程凭据。',
+      '实际根待核实。布局或项目根未核实、路径冲突时仅预览，不从当前目录推断位置。实际路径留在本机受控配置。',
+      '首次封存前核实根的读写权限和父目录是否允许未授权者删除或替换根。有风险先建议安全的替代位置，权限未知时暂停新写。', '',
+    );
   }
   lines.push(
     '**配置来源引用**　待补。由项目负责人确认批准根别名、权限、容量预算和余量，未确认前不写入。位置选择本身不授权。',

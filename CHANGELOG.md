@@ -6,6 +6,8 @@
 
 ## 未发布
 
+- [Local EAC 默认路径](plans/EAP-local-eac-placement/INTENT.md)优先复用合格的项目专属根。新项目选择 Local 后，裸仓关联工作树默认推荐容器下的 `_engineering-assets`，普通单工作树推荐仓库同级的 `<project>-assets`。初始化仅给出建议，首次封存前需分别核实根的权限和父目录删除、替换根的风险。
+
 - [SPE 自用能力对齐](plans/SAD-spe-self-adoption/INTENT.md)明确个人单主线的工作委托和首次公开推送边界。个人预设可建议由 Codex 在明确委托后合并，通用配置保留原有分工，已有项目按确认的生效版本接续。
   本仓库新增[工程宪法](docs/CONSTITUTION.md)、[无值授权依据](docs/AUTHORIZATION.md)和[本地工程资产指引](docs/ENGINEERING_ASSETS.md)。持续集成加入治理与合成资产回归。
 

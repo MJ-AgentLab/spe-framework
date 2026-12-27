@@ -4,7 +4,7 @@
 |---|---|
 | 项目 | Software Project Engineering Framework（SPE Framework），面向工程师与 Coding Agent 的软件工程框架。 |
 | 目标 | 让采用项目能够定义范围、建立工程基线，并完成一次可复验的实际任务交付。 |
-| 阶段 | v0.2 候选已在公开仓库 `MJ-AgentLab/spe-framework` 首发。当前通过 [SAD](../plans/SAD-spe-self-adoption/INTENT.md)验证本仓库接入。见[变更记录](../CHANGELOG.md)。 |
+| 阶段 | v0.2 候选已在公开仓库 `MJ-AgentLab/spe-framework` 首发。当前通过 [EAP](../plans/EAP-local-eac-placement/INTENT.md)优化本地工程资产的位置建议。见[变更记录](../CHANGELOG.md)。 |
 | 责任人 | Owner 担任本项目唯一的人类维护者，作出项目决定及最终接受。Codex 承担技术实施和验证。见[维护约定](../AGENTS.md)。 |
 
 ## 1. 项目定位与范围
@@ -15,11 +15,13 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 ## 2. 当前建设范围与需求
 
-本阶段纳入 [SPE 自用能力对齐（SAD）](../plans/SAD-spe-self-adoption/INTENT.md) V0.4。按[总体方案](../plans/SAD-spe-self-adoption/DESIGN.md)和[实施计划](../plans/SAD-spe-self-adoption/PLAN.md)验证仓库自身接入及受影响的对外行为。进度见[主任务 #40](https://github.com/MJ-AgentLab/spe-framework/issues/40)。本次治理变更沿用第 6 节的现行约定。
+本阶段纳入 [Local EAC 默认路径优化（EAP）](../plans/EAP-local-eac-placement/INTENT.md) V0.1。按[方案](../plans/EAP-local-eac-placement/DESIGN.md)和[计划](../plans/EAP-local-eac-placement/PLAN.md)验证两种布局的初始化建议、首次封存准备及存量兼容性。进度见[主任务 #42](https://github.com/MJ-AgentLab/spe-framework/issues/42)。
 
 ### 历次纳入的需求
 
 下列记录保留各期采用范围和当时的阶段说明。实际交付与接受范围以各自的任务及 PR 记录为准。
+
+[SPE 自用能力对齐（SAD）](../plans/SAD-spe-self-adoption/INTENT.md) V0.4 按[总体方案](../plans/SAD-spe-self-adoption/DESIGN.md)和[实施计划](../plans/SAD-spe-self-adoption/PLAN.md)验证仓库自身接入及受影响的对外行为。[主任务 #40](https://github.com/MJ-AgentLab/spe-framework/issues/40)已关闭，后续新工作按[治理切换记录](https://github.com/MJ-AgentLab/spe-framework/issues/40#issuecomment-8127207053)接续。
 
 本阶段纳入[工程资产中心（EAC）](../plans/EAC-engineering-asset-center/INTENT.md) V0.3。按[总体方案](../plans/EAC-engineering-asset-center/DESIGN.md)与[实施计划](../plans/EAC-engineering-asset-center/PLAN.md)核验正式证据、按需备份及两种存储位置的一致性。进度和接受决定见[主任务 #38](https://github.com/MJ-AgentLab/spe-framework/issues/38)。
 

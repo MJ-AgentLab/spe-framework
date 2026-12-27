@@ -44,12 +44,16 @@ git --no-optional-locks status --porcelain=v1 --ignored --untracked-files=all
 
 个人与团队项目默认提供[工程资产中心](../../../standards/documentation/engineering-assets.md)。在“资源与环境”单独确认存储位置。未答时建议 Local，`questions` 返回的 `placement.confirmed` 为 `false`。明确使用 `assetStorage=local` 或 `assetStorage=remote` 后，只确认位置选择。若已有批准根别名，可在选择后加 `rootAlias=ASSETS-A`。切换模式重新核对别名，不能由 CI、Runner 或资源登记推断位置。
 
+Local 优先复用已有合格的项目专属树外根。没有可复用的根时，`draft` 按 Q3 提示默认推荐位置，不增加必答项。核实为裸仓库与关联工作树时，建议在项目容器内使用 `<project-container>/_engineering-assets/`，与裸仓库和各工作树同级。核实为普通单工作树时，建议使用仓库同级的 `<repo-parent>/<project>-assets/`。推荐处不合格或项目另有指定时，可另选经批准的专属根，核定条件相同。
+
+布局选择不能证明实际路径。接入目标时对照交接记录和 Git 工作树登记核实项目根，不从当前目录猜测容器。布局或项目根待核、路径冲突时记录缺口，仅预览。初始化不选磁盘、不创建根、不修改权限。
+
 ```sh
 node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions hosting=github workspace=bare governance=full assetStorage=local rootAlias=ASSETS-A
 node supporting-library/skills/bootstrap-project/scripts/draft.mjs draft hosting=github workspace=bare governance=full assetStorage=remote remoteRegistry=yes remoteTypes=server
 ```
 
-在目标 PROJECT 保留一处位置参数与配置来源引用。旧稿按原文补缺，已有手写配置沿用[维护步骤](../maintain-docs/SKILL.md#工程资产中心)。Remote 缺登记或授权时标待配置，复用下表及原授权依据。未确认根、预算与权限前不写入。无材料不创建空目录或作业。
+在目标 PROJECT 保留一处位置参数、无值配置来源引用、责任人及状态。实际路径与访问配置留在本机受控位置。旧稿按原文补缺，已有手写配置沿用[维护步骤](../maintain-docs/SKILL.md#工程资产中心)。Remote 缺登记或授权时标待配置，复用下表及原授权依据。未确认根、预算与权限前不写入。无材料不创建空目录或作业。
 
 ### 远程资源登记
 
@@ -193,6 +197,7 @@ if ($LASTEXITCODE -ne 0) { throw '停止写入，核对目标' }
 ```
 
 4. **按任务启用。** 简单任务在原任务记录中处理，复杂工作按需在 `plans/<Work-ID>-<slug>/` 创建或引用工作材料。沿[执行入口](../execute-task/SKILL.md)按[本地资产规则](../../../standards/documentation/local-assets.md)定位配置和脚本，首次需要保存产物时核对项目批准的树外位置。无材料不建空目录。
+   首次有获准材料要封存到 Local 时，按[核定步骤](../../../standards/documentation/engineering-assets.md#首次封存前核定-local-根)确认绑定、边界、磁盘和预算。分别核对根的读写权限和父目录是否允许未授权者删除或替换根。有风险先建议安全的替代位置，权限或容量未知时暂停新写。仅在平台允许且负责人明确接受具体风险时记录个案例外及限制，不沿用旧例外。
 5. **从目标入口复验。** 在已核实的执行树运行下例，`$expectedRoot` 仍指目标执行根。按实际入口调整文件名，追加未被链接的独立入口。失败时按报告定位并修复，复跑同一组输入。
 
 ```powershell
