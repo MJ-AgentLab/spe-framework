@@ -7,6 +7,7 @@
 ## 未发布
 
 - [SPE 自用能力对齐](plans/SAD-spe-self-adoption/INTENT.md)明确个人单主线的工作委托和首次公开推送边界。个人预设可建议由 Codex 在明确委托后合并，通用配置保留原有分工，已有项目按确认的生效版本接续。
+  本仓库新增[工程宪法](docs/CONSTITUTION.md)、[无值授权依据](docs/AUTHORIZATION.md)和[本地工程资产指引](docs/ENGINEERING_ASSETS.md)。持续集成加入治理与合成资产回归。
 
 - [工程资产中心](standards/documentation/engineering-assets.md)接入初始化和续写。Local 与模拟 Remote 共用相对路径。支持正式证据封存、读回、查找和按需恢复点登记，写入前核算峰值空间，滚动保留只预览。旧批次按原引用查找。
 

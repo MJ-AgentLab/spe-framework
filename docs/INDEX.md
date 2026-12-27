@@ -24,7 +24,10 @@
 
 ## 维护本仓库
 
+- 从[工程宪法](CONSTITUTION.md)查看长期原则，从[项目定义](PROJECT.md)核对本期范围。执行前查[无值授权依据](AUTHORIZATION.md)，查找回执和恢复点时按[本地工程资产](ENGINEERING_ASSETS.md)操作。
+
 - SPE 自用能力对齐（SAD）的[需求](../plans/SAD-spe-self-adoption/INTENT.md)、[方案](../plans/SAD-spe-self-adoption/DESIGN.md)和[计划](../plans/SAD-spe-self-adoption/PLAN.md)对应[主任务 #40](https://github.com/MJ-AgentLab/spe-framework/issues/40)。
+  相关入口包括[对外差异回归矩阵](../plans/SAD-spe-self-adoption/AC09.md)、[治理回归](../tests/sad-governance.test.mjs)和[资产回归](../tests/sad-assets.test.mjs)。
 
 - 工程资产中心（EAC）的[需求](../plans/EAC-engineering-asset-center/INTENT.md)、[方案](../plans/EAC-engineering-asset-center/DESIGN.md)和[计划](../plans/EAC-engineering-asset-center/PLAN.md)对应[主任务 #38](https://github.com/MJ-AgentLab/spe-framework/issues/38)。
 

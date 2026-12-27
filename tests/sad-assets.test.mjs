@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { relativeAssetPath } from '../supporting-library/automation/eac-paths.mjs'
-import { archive, previewRetention, readAsset } from '../supporting-library/automation/eac.mjs'
+import { archive, preflight, previewRetention, readAsset } from '../supporting-library/automation/eac.mjs'
 
 const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
 const hash = file => createHash('sha256').update(readFileSync(file)).digest('hex')
@@ -40,6 +40,24 @@ test('AC05 · 无值登记分列执行通道，检查与部署的权限逐项对
     assert.deepEqual(blocks, expected)
     assert.deepEqual(declared.sort(), blocks.at(-1).split('\n').slice(1).map(line => line.trim()).sort())
     assert.ok(flow.includes('persist-credentials: false'))
+  }
+})
+
+test('AC06 · 仅按项目设计试算配额与磁盘预留，位置选择不构成真实写入授权', () => {
+  const project = read('docs/PROJECT.md').split('### 工程资产中心（EAC）')[1].split(/^##+ /m)[0]
+  const selection = JSON.parse(project.match(/位置选择 `(\{"assetStorage":.*?\})`/)[1])
+  assert.deepEqual(selection, { assetStorage: 'local', rootAlias: 'SPE-LOCAL', confirmed: true })
+  const bytes = [...project.matchAll(/（([\d,]+) 字节）/g)].map(m => Number(m[1].replaceAll(',', '')))
+  const [quota, reserve] = bytes
+  assert.equal(quota, 64 * 1024 ** 2)
+  assert.equal(reserve, 10 * 1024 ** 3)
+  const input = { available: reserve + quota, reserve, quotaRemaining: quota,
+    materials: quota - 3072, manifest: 1024, staging: 1024, verification: 1024 }
+  assert.equal(preflight(input).status, 'sufficient')
+  for (const delta of [{ available: reserve + quota - 1 }, { quotaRemaining: quota - 1 }]) {
+    const result = preflight({ ...input, ...delta })
+    assert.equal(result.status, 'insufficient')
+    assert.equal(result.gap, 1)
   }
 })
 

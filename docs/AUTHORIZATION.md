@@ -15,7 +15,7 @@
 | GitHub 保护（仓库） | 获准的管理员 / Owner | 仓库管理通道及平台角色 | 读取规则和有效保护。仅具名调整目标规则时才需管理写权限 | 待核验 | 立项记录有管理能力。变更前重核当前权限、差异及单独授权，完成后回读实际生效范围。 |
 | Actions 检查（job） | `verify` / 维护者 | GitHub 托管的 Windows Runner，[检查工作流](../.github/workflows/checks.yml) 的 `GITHUB_TOKEN` | PR 与 main 推送触发 `SPE checks`，仅 `contents: read` | 待核验 | 基线检查通过。每个 job 独立签发，按候选提交复核新运行、来源与结果。 |
 | Pages 发布（job） | `publish` / 维护者 | GitHub 托管的 Ubuntu Runner，[站点工作流](../.github/workflows/pages.yml) 的 `GITHUB_TOKEN` 与 OIDC | main 推送时仅向 `github-pages` 发布[迁移提示](../site/migration/index.html)，需 `contents: read`、`pages: write`、`id-token: write` | 待核验 | 基线已有发布记录。授权限该部署 job，每次核对环境、提交和部署结果。 |
-| Local EAC（项目） | 归档与复核人员 / Owner | [本地资产绑定](ENGINEERING_ASSETS.md)及文件系统访问控制 | 仅按获准批次封存和复读，保留只预览 | 待配置 | 已选择 Local。首次使用前按项目定义核准根、访问范围和预算，按回执复读。 |
+| Local EAC（项目） | 归档与复核人员 / Owner | [本地资产绑定](ENGINEERING_ASSETS.md)及文件系统访问控制 | 仅按获准批次封存和复读，保留只预览 | 待配置 | [位置与预算设计](PROJECT.md#工程资产中心eac)已核准。首次写入前另核根、访问范围、操作与材料授权，按回执复读。 |
 
 ## 复核、撤回与轮换
 

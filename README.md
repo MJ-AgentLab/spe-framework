@@ -14,7 +14,7 @@ Software Project Engineering Framework（SPE）为工程师和 Coding Agent 提�
 | 为项目准备并行工作树和 PR | 选用[工作区策略](standards/version-control/workspace-policy.md)，再从实际工作树[创建或复用 PR](supporting-library/skills/create-or-reuse-pr/SKILL.md)。 |
 | 给现有项目接入一项工程实践 | 从[已有项目接入](EXECUTION_HANDBOOK.md#2-已有项目接入existing-project-adoption)找出现有做法和缺口，选一项实际任务试用。 |
 | 从需求走到可验收的成果 | 按[任务交付](EXECUTION_HANDBOOK.md#3-任务交付task-delivery)核实原意、实施边界和成功条件。完整的规则、Skill 与模板见[资产索引](docs/INDEX.md)。 |
-| 维护 SPE 仓库本身 | 按[维护约定](AGENTS.md)推进任务。采用裸仓库布局时，使用[工作区入口](docs/PROJECT.md#工作区入口)准备维护目录。变更摘要见[版本记录](CHANGELOG.md)。 |
+| 维护 SPE 仓库本身 | 先读[工程宪法](docs/CONSTITUTION.md)和[项目定义](docs/PROJECT.md)，按[维护约定](AGENTS.md)推进任务。采用裸仓库布局时，使用[工作区入口](docs/PROJECT.md#工作区入口)准备维护目录。变更摘要见[版本记录](CHANGELOG.md)。 |
 
 ## 用对话开始
 
@@ -45,7 +45,9 @@ node supporting-library/automation/check-docs.mjs . @docs
 ```
 
 ```powershell
-node --test tests/check-docs.test.mjs tests/git-workflow.test.mjs tests/pr-readiness.test.mjs tests/project-definition-wizard.test.mjs tests/smg-bootstrap.test.mjs tests/smg-lifecycle.test.mjs tests/dmg-bootstrap.test.mjs tests/dmg-doc-lifecycle.test.mjs tests/dmg-local-assets.test.mjs tests/eac-bootstrap.test.mjs tests/eac-paths.test.mjs tests/eac-lifecycle.test.mjs tests/eac-retention.test.mjs tests/eac-integration.test.mjs
+node --test tests/check-docs.test.mjs tests/git-workflow.test.mjs tests/pr-readiness.test.mjs tests/project-definition-wizard.test.mjs tests/smg-bootstrap.test.mjs tests/smg-lifecycle.test.mjs tests/dmg-bootstrap.test.mjs tests/dmg-doc-lifecycle.test.mjs tests/dmg-local-assets.test.mjs tests/eac-bootstrap.test.mjs tests/eac-paths.test.mjs tests/eac-lifecycle.test.mjs tests/eac-retention.test.mjs tests/eac-integration.test.mjs tests/sad-governance.test.mjs tests/sad-assets.test.mjs
 ```
 
 文档检查会报告找不到的本地目标和锚点，外部 URL 会被跳过。Git 用例在隔离仓库内运行。[项目启动回归](tests/project-definition-wizard.test.mjs)核对共享生成函数与原有预设，用临时目录和合成的客户端读数检查交接。PR 用例使用固定输入检验合并条件与命名检查。线上 PR 工作流用事件中的标题和来源分支检查命名，实际 Issue、提交、独立试用和 Owner 决定在审查与任务记录中核对。[工作流](.github/workflows/checks.yml) · [PR 判定样例](supporting-library/examples/github-review/README.md)
+
+维护者可单独运行[治理回归](tests/sad-governance.test.mjs)和[资产回归](tests/sad-assets.test.mjs)，核对仓库规则、无值登记及合成恢复。实际主线保护和正式归档回执按[项目定义](docs/PROJECT.md)另行核实。

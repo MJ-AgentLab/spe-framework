@@ -6,7 +6,7 @@
 
 1. 位置选择 `confirmed` 只确认 Local。未核准根时仅用[路径工具](../supporting-library/automation/eac-paths.mjs)的 `relativeAssetPath(identity)` 预览。仅在有材料且获准后按需准备独立根。历史归档、旧验证目录和旧批次沿原根、原路径读回，不迁移。
 2. 从实际工作树执行 `git rev-parse --show-toplevel --absolute-git-dir --path-format=absolute --git-common-dir HEAD` 和 `git worktree list --porcelain`。核对受控配置中的 `project`、`assetStorage`、`rootAlias`、`commonDir`、`root` 及全部待回收区 `pendingRemoval`。根须为项目专属本地目录，与各工作树、Git 管理区和回收区互不包含。拒绝链接、联接点、网络盘及路径冲突。
-3. 按字节核算 `binding.space`。用 `preflight` 试算可用上限 `available` 扣除预留 `reserve` 后的余额，设有配额时再取余额与 `quotaRemaining` 的较小值。峰值包括新增材料、清单、暂存 `staging` 和核验副本 `verification`。`archive` 还会按实测可用量收紧上限。预算未批、容量未知或不足时停止新写，保留来源和旧点，不预支回收空间。
+3. 按[项目预算](PROJECT.md#工程资产中心eac)和根内实际占用计算剩余配额 `quotaRemaining`，最低为零。将磁盘保留量填入 `binding.space.reserve`。用 `preflight` 在可用上限 `available` 扣除预留后，与剩余配额取较小值。峰值包括新增材料、清单、暂存 `staging` 和核验副本 `verification`。`archive` 还会按实测可用量收紧上限。容量未知或不足时停止新写，保留来源和旧点，不预支回收空间。
 
 ## 封存和复读
 

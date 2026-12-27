@@ -103,6 +103,26 @@ test('AC03 · 立项委托按操作区分，技术通过不补足缺失的授权
   assert.match(git, /私有仓库.*明确覆盖推送的工作授权/)
 })
 
+test('AC04、08 · 从共享入口定位正本，两组自用回归同时进入本地与工作流命令', () => {
+  for (const source of ['README.md', 'AGENTS.md', 'docs/INDEX.md']) {
+    const prefix = source === 'docs/INDEX.md' ? '' : 'docs/'
+    for (const target of ['CONSTITUTION.md', 'PROJECT.md']) {
+      assert.ok(read(source).includes('](' + prefix + target + ')'), source + ' → ' + target)
+    }
+  }
+  for (const source of ['docs/INDEX.md', 'docs/PROJECT.md']) {
+    for (const target of ['AUTHORIZATION.md', 'ENGINEERING_ASSETS.md']) {
+      assert.ok(read(source).includes('](' + target + ')'), source + ' → ' + target)
+    }
+  }
+  for (const source of ['README.md', '.github/workflows/checks.yml']) {
+    const tests = read(source).match(/node --test (tests\/[^\r\n]+)/)[1].trim().split(/\s+/)
+    for (const target of ['tests/sad-governance.test.mjs', 'tests/sad-assets.test.mjs']) {
+      assert.equal(tests.filter(file => file === target).length, 1, source + ' → ' + target)
+    }
+  }
+})
+
 test('AC03、04 · 从维护入口区分长期规范、本期选择、工作计划及切换前的审批', () => {
   const entry = read('AGENTS.md')
   for (const file of ['docs/CONSTITUTION.md', 'docs/PROJECT.md', 'plans/SAD-spe-self-adoption/PLAN.md']) {
