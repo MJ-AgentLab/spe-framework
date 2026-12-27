@@ -31,7 +31,7 @@ export const presets = [
       issues: 'yes', pullRequests: 'yes', ci: 'yes', requiredChecks: 'yes', mergeMethod: 'merge',
       intent: 'docs', plan: 'docs', spec: 'tests', codex: 'yes',
       agentTools: ['agents', 'skills'], pushRole: 'checkedAgent', prRole: 'checkedAgent',
-      reviewRole: 'human', mergeRole: 'human', dev: ['local'], runtime: ['local'],
+      reviewRole: 'human', mergeRole: 'checkedAgent', dev: ['local'], runtime: ['local'],
       container: 'no', runner: 'hosted', external: 'pending' },
   },
 ];

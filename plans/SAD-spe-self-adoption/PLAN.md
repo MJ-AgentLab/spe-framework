@@ -19,7 +19,7 @@ SAD V0.4 · 执行中 · [任务 #40](https://github.com/MJ-AgentLab/spe-framewo
 
 | 工作树 | 独占写入范围 |
 |---|---|
-| 主任务 | 本工作目录、docs/PROJECT.md、docs/INDEX.md、README.md、CHANGELOG.md、EXECUTION_HANDBOOK.md、.github 下的共享入口及通用模板和初始化入口。统一处理跨线修改。 |
+| 主任务 | 本工作目录、docs/PROJECT.md、docs/INDEX.md、README.md、CHANGELOG.md、EXECUTION_HANDBOOK.md、.github 下的共享入口、通用模板、bootstrap-project 初始化入口及 tests/project-definition-wizard.test.mjs。统一处理跨线修改。 |
 | `chore/40-governance-docs` | AGENTS.md、docs/CONSTITUTION.md、.agents/skills 下三个仓库 Skill、standards/collaboration/README.md、standards/version-control 下两份规范及 tests/sad-governance.test.mjs。按差异取用。 |
 | `chore/40-identities-assets` | docs/AUTHORIZATION.md、docs/ENGINEERING_ASSETS.md 和 tests/sad-assets.test.mjs 按需新增。登记只保留一份，项目定义引用。实际材料保存在核准的树外位置。 |
 

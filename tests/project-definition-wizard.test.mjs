@@ -30,6 +30,27 @@ test('the three starting points produce usable and distinct drafts', () => {
   assert.match(generateProject(agent, revision), /裸仓库＋关联工作树/);
 });
 
+test('the personal preset proposes delegated merging without granting it or changing shared defaults', () => {
+  const personal = resolveChoices(presets.find(p => p.id === 'agent').choices);
+  assert.equal(personal.mergeRole, 'checkedAgent');
+  assert.equal(personal.reviewRole, 'human');
+  const md = generateProject(personal, revision);
+  assert.match(md, /个人单主线.*明确委托.*独立审查.*独立验收/);
+  assert.match(md, /首次公开推送.*去标识.*准确候选/);
+  assert.equal(parametersOf(md).mergeRole, undefined);
+  const shared = [...githubFull, 'codex=yes', 'model=github-flow', 'pullRequests=yes', 'ci=yes', 'requiredChecks=yes'];
+  const state = ask(...shared);
+  assert.equal(state.answers.mergeRole, undefined);
+  assert.equal(state.fields.find(f => f.id === 'mergeRole').selected, 'human');
+  assert.doesNotMatch(preview(...shared), /个人单主线/);
+  const delegated = [...shared, 'mergeRole=checkedAgent'];
+  assert.match(preview(...delegated), /个人单主线.*团队.*更强保护/);
+  for (const edit of ['model=git-flow', 'model=existing', 'model=pending', 'mergeRole=human',
+    'ci=no', 'requiredChecks=no', 'pullRequests=no', 'codex=no']) {
+    assert.doesNotMatch(preview(...delegated, edit), /个人单主线/, edit);
+  }
+});
+
 test('changing the parent choices clears dependent rules, roles and story locations', () => {
   let choices = resolveChoices(presets[2].choices);
   choices = choose(choices, 'intent', 'issue');

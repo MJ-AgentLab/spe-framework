@@ -21,6 +21,10 @@ function governanceLines(answers, active) {
         hosting === 'local' || pullRequests === 'no' ? '按本地审查、集成和结果回读留证。' : '平台协作待确认。'), ''];
   if (model === 'github-flow') {
     lines.push('GitHub Flow 采用 main 单主线，常规任务往返 main，紧急修复用 fix。');
+    if (active.mergeRole === 'checkedAgent' && active.requiredChecks === 'yes') {
+      lines.push('个人单主线建议在普通低风险工作立项时明确委托合并和关单。实际执行须核准范围、有效保护、同版必需检查、独立审查、独立验收及讨论解决情况。团队和已有更强保护沿用原策略。',
+        '首次公开推送须先独立审查去标识结果，再单独确认准确候选和公开范围。私有仓库按明确委托执行。以上选择不授予操作权限。');
+    }
   } else if (model === 'git-flow') {
     lines.push('Git Flow 采用 main、develop。常规任务往返 develop。独立 release 从 develop 切出，hotfix 从准确发布基线开始。两者先进入 main 再回灌 develop，热修还须同步受影响的活动 release。');
   } else {
