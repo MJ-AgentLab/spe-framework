@@ -156,6 +156,42 @@ test('AC03 · 无绑定、确认或审批，跨项目，缺失排除区，混合
   assert.equal((await archive({ ...local, rootAlias, binding: { ...binding, rootAlias } })).status, 'confirmed')
 })
 
+test('EAP AC03–04 · 未核定的根不写入，获批替代根可复用且不迁移旧批次', async t => {
+  const { local, home, root, other } = fixture(t)
+  const old = await archive(local)
+  assert.equal(old.status, 'confirmed')
+  const candidate = path.join(home, 'candidate')
+  mkdirSync(candidate)
+  const next = { ...local, rootAlias: 'NEW-A', identity: { ...identity, runId: 'run-02' } }
+  const binding = { ...local.binding, rootAlias: next.rootAlias, root: candidate }
+  stopped(await archive({ ...next, binding, worktree: undefined }), 'pending-configuration', 'binding')
+  // 合成核定记录由项目侧提供。EAC 只接收批准结果，不读取主机权限。
+  const reviews = [
+    { rootWritable: true, parentCanDelete: true, parentCanReplace: false },
+    { rootWritable: true, parentCanDelete: false, parentCanReplace: true },
+    { rootWritable: true, parentCanDelete: undefined, parentCanReplace: false },
+    { rootWritable: true, parentCanDelete: false, parentCanReplace: undefined },
+    { rootWritable: undefined, parentCanDelete: false, parentCanReplace: false },
+  ]
+  const cleared = review => review.rootWritable === true && review.parentCanDelete === false && review.parentCanReplace === false
+  for (const review of reviews) {
+    stopped(await archive({ ...next, binding: { ...binding, approved: cleared(review) } }), 'pending-configuration', 'binding')
+    assert.deepEqual(readdirSync(candidate), [])
+  }
+  const alternative = path.join(home, 'approved', 'archive')
+  mkdirSync(alternative, { recursive: true })
+  const approved = cleared({ rootWritable: true, parentCanDelete: false, parentCanReplace: false })
+  const request = { ...next, binding: { ...binding, root: alternative, approved } }
+  const saved = await archive(request)
+  assert.equal(saved.receipt.rootAlias, next.rootAlias)
+  assert.equal((await archive(request)).reused, true)
+  assert.deepEqual(readdirSync(candidate), [])
+  assert.equal(existsSync(path.join(alternative, old.receipt.relativePath)), false)
+  assert.equal(existsSync(path.join(root, saved.receipt.relativePath)), false)
+  const checked = await readAsset({ ...local, worktree: other, expectedSha256: old.receipt.sha256 })
+  assert.deepEqual(checked.receipt, old.receipt)
+})
+
 test('AC03 · 工作树、关联树、Git 区、待回收区及其祖先，路径联接和网络路径都拒绝', async t => {
   const { local, home, other, pending, root, git } = fixture(t)
   const gitDir = git(other, 'rev-parse', '--absolute-git-dir')
