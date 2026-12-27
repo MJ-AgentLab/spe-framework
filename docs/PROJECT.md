@@ -13,6 +13,8 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 ## 2. 当前建设范围与需求
 
+本阶段纳入 [SPE 自用能力对齐（SAD）](../plans/SAD-spe-self-adoption/INTENT.md) V0.4。按[总体方案](../plans/SAD-spe-self-adoption/DESIGN.md)和[实施计划](../plans/SAD-spe-self-adoption/PLAN.md)验证仓库自身接入及受影响的对外行为。进度见[主任务 #40](https://github.com/MJ-AgentLab/spe-framework/issues/40)。本次治理变更沿用第 6 节的现行约定。
+
 本阶段纳入[工程资产中心（EAC）](../plans/EAC-engineering-asset-center/INTENT.md) V0.3。按[总体方案](../plans/EAC-engineering-asset-center/DESIGN.md)与[实施计划](../plans/EAC-engineering-asset-center/PLAN.md)核验正式证据、按需备份及两种存储位置的一致性。进度和接受决定见[主任务 #38](https://github.com/MJ-AgentLab/spe-framework/issues/38)。
 
 本阶段纳入[文档与本地工程资产治理（DMG）](../plans/DMG-document-asset-governance/INTENT.md) V0.2。个人和团队项目共用[目标侧初始化步骤](../supporting-library/skills/bootstrap-project/SKILL.md#在目标项目接入文档和本地工程资产)。按[总体方案](../plans/DMG-document-asset-governance/DESIGN.md)和[实施计划](../plans/DMG-document-asset-governance/PLAN.md)核验正本维护、工程资产归属及证据保全。进度与各阶段决定见[主任务 #34](https://github.com/MJ-AgentLab/spe-framework/issues/34)。

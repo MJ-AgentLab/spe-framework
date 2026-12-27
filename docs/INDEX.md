@@ -24,6 +24,8 @@
 
 ## 维护本仓库
 
+- SPE 自用能力对齐（SAD）的[需求](../plans/SAD-spe-self-adoption/INTENT.md)、[方案](../plans/SAD-spe-self-adoption/DESIGN.md)和[计划](../plans/SAD-spe-self-adoption/PLAN.md)对应[主任务 #40](https://github.com/MJ-AgentLab/spe-framework/issues/40)。
+
 - 工程资产中心（EAC）的[需求](../plans/EAC-engineering-asset-center/INTENT.md)、[方案](../plans/EAC-engineering-asset-center/DESIGN.md)和[计划](../plans/EAC-engineering-asset-center/PLAN.md)对应[主任务 #38](https://github.com/MJ-AgentLab/spe-framework/issues/38)。
 
 - 文档与本地工程资产治理（DMG）的[需求](../plans/DMG-document-asset-governance/INTENT.md)、[方案](../plans/DMG-document-asset-governance/DESIGN.md)和[计划](../plans/DMG-document-asset-governance/PLAN.md)对应[主任务 #34](https://github.com/MJ-AgentLab/spe-framework/issues/34)。本地回归覆盖[目标接续](../tests/dmg-bootstrap.test.mjs)、[文档生命周期](../tests/dmg-doc-lifecycle.test.mjs)及[本地工程资产](../tests/dmg-local-assets.test.mjs)。
