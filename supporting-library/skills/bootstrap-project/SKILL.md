@@ -1,6 +1,6 @@
 ---
 name: bootstrap-project
-description: 用对话起草或接续同一份 PROJECT.md，确认工程选择和项目边界，核实工作空间、人工关联及正本后交给目标项目。
+description: 用对话起草或接续同一份 PROJECT.md，确认工程选择和项目边界，核实工作空间、人工关联及正本后，在目标项目接入文档和本地工程资产规则。
 ---
 
 # 用对话启动项目
@@ -48,7 +48,7 @@ git --no-optional-locks status --porcelain=v1 --ignored --untracked-files=all
 
 选定类型后，按 [PROJECT 登记表](../../templates/PROJECT.md#远程资源登记)由工程师逐项填写。只提示参数名称，敏感项仅写无值引用，凭据说明指向已有 SMG 授权依据或无值说明。登记不触发授权核验，不查找、读取或复用实际连接配置，不生成或执行连接及配置命令，不测试资源。用户自行配置并判断可用性。
 
-切回不采用或待决定会清除类型选择。已有手写登记时保留原文，按[文档维护指引](../maintain-docs/SKILL.md#远程资源登记)人工核对变更，不用新草稿覆盖。
+切回不采用或待决定会清除类型选择。已有手写登记表或 PROJECT 已链接专用正本时，直接沿原文按[文档维护指引](../maintain-docs/SKILL.md#远程资源登记)人工核对变更。不要用 `--resume` 重算登记，预览可能重复生成章节。保留唯一登记、原 SMG 引用和无关正文。
 
 ### 调用与接续
 
@@ -152,7 +152,37 @@ if ($LASTEXITCODE -ne 0) { throw '停止写入，核对目标' }
 
    比对工作树、仓库、分支、提交、正本绝对路径和字节摘要。同名同内容或同提交异分支均不能替代。脚本无法读取客户端、证明输入来源或确认授权，适用远端另核。无 Node 时逐项人工实核。任何一项证据缺失都不能通过。后续只在已核实的执行树工作，例如用 `git -C "$expectedRoot" status` 查看状态。
 
-3. **接续而不重建。** 全部匹配才记录 `association-verified` 及证据，交给目标负责人进入 `instantiate`。目标端先读原委托、同一 PROJECT、交接和固定版本的[手册 2.01 与 2.02](../../../EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap)，从首个未完成动作续做。现场变化重新核验。目标工作留在目标项目。链接正本到项目入口，记录采用范围、裁剪理由、实际位置、权限与实测结果。只启用已选能力，分别验证适用的工具、远端、PR、CI、检查来源及规则生效情况。
+3. **接续而不重建。** 全部匹配才记录 `association-verified` 及证据，交给目标负责人进入 `instantiate`。目标端先读原委托、同一 PROJECT、交接和固定版本的[手册 2.01 与 2.02](../../../EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap)，从首个未完成动作续做。现场变化重新核验。按[目标侧接入步骤](#在目标项目接入文档和本地工程资产)落实默认规则，记录采用范围、裁剪理由、实际位置、权限与实测结果。只启用已选能力，分别验证适用的工具、远端、PR、CI、检查来源及规则生效情况。
    GitHub 完善治理在目标项目内执行[规则盘点、差异审查、授权配置与复验](../../examples/git-workspace/rulesets.md)。其他组合按适用性保留原控制。缺少必要权限、套餐、运行或生效证据时记录首个缺口，初始化未完成。
 4. 交接核实且目标正本与历史可取回后，仅清理本次自建且获准清理的临时副本，复查临时位置和框架前后差异。失败或结果未知时保留恢复依据并暂停重复操作。
 5. 用[最小任务](../../../EXECUTION_HANDBOOK.md#3-任务交付task-delivery)检验链路。由未参与实施者从目标入口复核，接受方确认准确成果和限制。若选用 PR 与 CI 阻断，核实真实失败能阻止通过及修复后结果，另按授权合并。本地方案保存等效失败、修复、独审和接受证据。
+
+### 在目标项目接入文档和本地工程资产
+
+核实关联后，由目标项目的执行者在 `instantiate` 执行以下步骤。个人和团队、仅本地 Git 和 GitHub 托管、GitHub Flow 和 Git Flow 均默认接入，无需另选。起草命令只预览。按原委托逐项核对目标路径和写入权限，若仅获准读取，只交回现状、缺口和拟改位置。
+
+1. **定位固定版本。** 从交接取得 SPE 仓库身份、完整提交和获准的检出根 `$speRoot`，按本页开头的检查核实来源。在项目认可的本地交接记录中保留根目录的定位方式，私有路径不进共享文件。从该根逐项打开下例中的规则、Skill、检查器和模板。缺失、版本不符或不可读时记录缺口，暂停依赖步骤，不改用浮动分支或其他候选。
+2. **找正本再补缺。** 从目标 README、AGENTS 和现有索引核实实际路径及手写限制。保留已确认的 PROJECT，已有正本沿原路径引用。新项目推荐 `docs/PROJECT.md`。没有长期治理正本时，在获准位置按同版模板起草一份 `CONSTITUTION.md`，优先与 PROJECT 并列，写明长期原则、决策和修订责任、适用规范入口。按[文档管理标准](../../../standards/documentation/README.md)记录接受范围和版本，未接受的草案标明状态。版本目标和工程选择留在 PROJECT。不复制 FRAMEWORK，不按九个责任域批量建文件。
+3. **补齐导航。** 在执行根从 README.md 链接两份正本，在 AGENTS.md 接入下例中的任务入口，入口文件缺失时按授权创建。按实际路径和完整提交替换示例，有等效入口就复用。重复接续逐项对照，只补缺项，不整段追加或覆盖。发现正本冲突先保留现场，暂停相关改动。已有[远程资源登记](#远程资源登记)时沿原表或原指针人工回读，核对别名、SMG 引用和授权状态未被改动。
+
+```markdown
+先读[长期原则](docs/CONSTITUTION.md)和[本期项目定义](docs/PROJECT.md)。
+从本地交接记录定位 SPE 检出根，核对仓库及提交 `〈SPE 完整提交〉`。下列路径相对该根。
+文档按 `standards/documentation/README.md` 维护。按需选用 `supporting-library/templates/` 下的
+`CONSTITUTION.md`、`PROJECT.md`、`INTENT.md`、`DESIGN.md`、`PLAN.md`。
+配置、脚本、证据和运行产物按 `standards/documentation/local-assets.md` 归属。
+收到需求读 `supporting-library/skills/intake-requirement/SKILL.md`，实施和恢复读 `supporting-library/skills/execute-task/SKILL.md`。
+文档变化读 `supporting-library/skills/maintain-docs/SKILL.md`，交付核验读 `supporting-library/skills/verify-delivery/SKILL.md`。
+在目标项目根用 Node 运行 SPE 的 `supporting-library/automation/check-docs.mjs`，传入目标根和各入口的相对路径。
+```
+
+4. **按任务启用。** 简单任务在原任务记录中处理，复杂工作按需在 `plans/<Work-ID>-<slug>/` 创建或引用工作材料。沿[执行入口](../execute-task/SKILL.md)按[本地资产规则](../../../standards/documentation/local-assets.md)定位配置和脚本，首次需要保存产物时核对项目批准的树外位置。无材料不建空目录。
+5. **从目标入口复验。** 在已核实的执行树运行下例，`$expectedRoot` 仍指目标执行根。按实际入口调整文件名，追加未被链接的独立入口。失败时按报告定位并修复，复跑同一组输入。
+
+```powershell
+$checker = Join-Path $speRoot 'supporting-library/automation/check-docs.mjs'
+node $checker $expectedRoot README.md AGENTS.md
+if ($LASTEXITCODE -ne 0) { throw '暂停确认，核对目标项目引用' }
+```
+
+记下目标版本、SPE 提交、实际输入、结果及未验项。检查器跳过 HTTP(S)，拒绝根外路径，目录链接只查存在。另从目标 AGENTS 实际打开固定版本的各项材料，核对导航唯一、手写内容和局部限制保留。再次接续时无变化就不写入。引用检查不能判定重复登记或代替独立试用。

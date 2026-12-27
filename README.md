@@ -28,6 +28,8 @@ Software Project Engineering Framework（SPE）为工程师和 Coding Agent 提�
 
 > 请读 `supporting-library/skills/bootstrap-project/SKILL.md`。从业务目标起步，依次确认仓库托管、工作区布局和工程治理。保留已有回答，只问最早的未决项，说明推荐理由。三项齐备后核对适用差异，接续项目归属等问题。把答案写进同一份 PROJECT.md，交我确认版本。按授权准备工作空间，需要我手动关联时提醒我，核实目标后再交接。
 
+核实关联后，在目标项目[接入文档和本地工程资产](supporting-library/skills/bootstrap-project/SKILL.md#在目标项目接入文档和本地工程资产)。从 README 和 AGENTS 找到长期治理原则与本期项目定义，沿用已有正本和手写约定。
+
 ## 在本地验证
 
 在仓库根目录使用 Node.js 22 和 Git，可运行与本仓库工作流对应的检查。请使用 SPE 外的系统临时目录运行合成测试。PowerShell 示例读取 Git 跟踪的全部 Markdown 文件，包括隐藏目录中的仓库模板和 Skill。
@@ -39,7 +41,7 @@ node supporting-library/automation/check-docs.mjs . @docs
 ```
 
 ```powershell
-node --test tests/check-docs.test.mjs tests/git-workflow.test.mjs tests/pr-readiness.test.mjs tests/project-definition-wizard.test.mjs tests/smg-bootstrap.test.mjs tests/smg-lifecycle.test.mjs
+node --test tests/check-docs.test.mjs tests/git-workflow.test.mjs tests/pr-readiness.test.mjs tests/project-definition-wizard.test.mjs tests/smg-bootstrap.test.mjs tests/smg-lifecycle.test.mjs tests/dmg-bootstrap.test.mjs tests/dmg-doc-lifecycle.test.mjs tests/dmg-local-assets.test.mjs
 ```
 
 文档检查会报告找不到的本地目标和锚点，外部 URL 会被跳过。Git 用例在隔离仓库内运行。[项目启动回归](tests/project-definition-wizard.test.mjs)核对共享生成函数与原有预设，用临时目录和合成的客户端读数检查交接。PR 用例使用固定输入检验合并条件与命名检查。线上 PR 工作流用事件中的标题和来源分支检查命名，实际 Issue、提交、独立试用和 Owner 决定在审查与任务记录中核对。[工作流](.github/workflows/checks.yml) · [PR 判定样例](supporting-library/examples/github-review/README.md)
