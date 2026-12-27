@@ -6,6 +6,8 @@
 
 ## 未发布
 
+- [SPE 自用能力对齐](plans/SAD-spe-self-adoption/INTENT.md)明确个人单主线的工作委托和首次公开推送边界。个人预设可建议由 Codex 在明确委托后合并，通用配置保留原有分工，已有项目按确认的生效版本接续。
+
 - [工程资产中心](standards/documentation/engineering-assets.md)接入初始化和续写。Local 与模拟 Remote 共用相对路径。支持正式证据封存、读回、查找和按需恢复点登记，写入前核算峰值空间，滚动保留只预览。旧批次按原引用查找。
 
 - [项目初始化](supporting-library/skills/bootstrap-project/SKILL.md#在目标项目接入文档和本地工程资产)默认接入长期治理与本期项目定义。复杂任务可使用[方案与计划模板](standards/documentation/README.md#工作记录放在哪里)。[本地工程资产规则](standards/documentation/local-assets.md)说明配置、脚本、运行产物的归属和树外证据的保全方式。

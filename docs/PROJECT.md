@@ -4,7 +4,7 @@
 |---|---|
 | 项目 | Software Project Engineering Framework（SPE Framework），面向工程师与 Coding Agent 的软件工程框架。 |
 | 目标 | 让采用项目能够定义范围、建立工程基线，并完成一次可复验的实际任务交付。 |
-| 阶段 | v0.2 候选已在公开仓库 `MJ-AgentLab/spe-framework` 首发。见[变更记录](../CHANGELOG.md)。 |
+| 阶段 | v0.2 候选已在公开仓库 `MJ-AgentLab/spe-framework` 首发。当前通过 [SAD](../plans/SAD-spe-self-adoption/INTENT.md)验证本仓库接入。见[变更记录](../CHANGELOG.md)。 |
 | 责任人 | Owner 担任本项目唯一的人类维护者，作出项目决定及最终接受。Codex 承担技术实施和验证。见[维护约定](../AGENTS.md)。 |
 
 ## 1. 项目定位与范围
@@ -14,6 +14,10 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 ## 2. 当前建设范围与需求
 
 本阶段纳入 [SPE 自用能力对齐（SAD）](../plans/SAD-spe-self-adoption/INTENT.md) V0.4。按[总体方案](../plans/SAD-spe-self-adoption/DESIGN.md)和[实施计划](../plans/SAD-spe-self-adoption/PLAN.md)验证仓库自身接入及受影响的对外行为。进度见[主任务 #40](https://github.com/MJ-AgentLab/spe-framework/issues/40)。本次治理变更沿用第 6 节的现行约定。
+
+### 历次纳入的需求
+
+下列记录保留各期采用范围和当时的阶段说明。实际交付与接受范围以各自的任务及 PR 记录为准。
 
 本阶段纳入[工程资产中心（EAC）](../plans/EAC-engineering-asset-center/INTENT.md) V0.3。按[总体方案](../plans/EAC-engineering-asset-center/DESIGN.md)与[实施计划](../plans/EAC-engineering-asset-center/PLAN.md)核验正式证据、按需备份及两种存储位置的一致性。进度和接受决定见[主任务 #38](https://github.com/MJ-AgentLab/spe-framework/issues/38)。
 
@@ -29,7 +33,9 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 本阶段纳入[项目初始化优化及试用修订](project-bootstrap/INTENT.md)，[对话启动指南](../supporting-library/skills/bootstrap-project/SKILL.md)从项目定义延伸到工作空间关联与目标项目接续。替代链路的实际验收和旧向导退役条件见[实施计划](project-bootstrap/PLAN.md)。
 
-| 领域 | 本阶段交付的结果 |
+### 现有能力
+
+| 领域 | 可复用的结果 |
 |---|---|
 | 工程资产 | [位置选择](../supporting-library/skills/bootstrap-project/SKILL.md#工程资产中心)与[正式资产规范](../standards/documentation/engineering-assets.md)衔接执行批次。用本地合成材料验证两种位置、证据读回与恢复点保留。 |
 | 文档管理 | 从阅读入口找到正本，首次填写和渐进维护 PROJECT，核对相对链接与锚点。[对话入口](../supporting-library/skills/bootstrap-project/SKILL.md)可起草 PROJECT，也可接续[原网页向导](project-definition-wizard/INTENT.md)导出的草稿。交付 HTML 学习制品的项目可选用 [Site 命名规范](../standards/documentation/site-naming.md)。 |
@@ -57,7 +63,8 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 |---|---|---|
 | 首次公开候选 | 从仓库入口找到六项规范，以本仓库自己的文件运行引用检查及回归测试，交付可打开的成品。 | 已公开，`main` 首发提交的 `SPE checks` 已通过。[首发 push CI](https://github.com/MJ-AgentLab/spe-framework/actions/runs/46588231326) |
 | GitHub 协作可用 | 在目标仓库回读真实工作流、必需检查来源、主分支保护和一条经接受的 PR。 | 首发 push 与 PR CI 已核实，前两条主 PR 均经 Owner 接受后合并。验证与最终决定见下方记录。主分支保护待启用。 |
-| v0.2 经项目验证 | 一个具名外部项目完成定义、工程初始化和实际交付，接受方确认具体成果与限制。 | 具名试用项目已完成首个任务并经接受。[框架候选及剩余验证](project-bootstrap/PLAN.md)待独审和 Owner 接受。 |
+| v0.2 经项目验证 | 一个具名外部项目完成定义、工程初始化和实际交付，接受方确认具体成果与限制。 | 具名试用项目已完成首个任务并经接受。[初始化计划](project-bootstrap/PLAN.md)对应的[对话入口](https://github.com/MJ-AgentLab/spe-framework/pull/23)已合入主线。 |
+| 本仓库接入 | [AC01–09](../plans/SAD-spe-self-adoption/PLAN.md#接受矩阵)覆盖实际交付和受影响的对外能力。 | [#40](https://github.com/MJ-AgentLab/spe-framework/issues/40) 跟踪同版审验、有效保护、切换决定和证据位置。 |
 
 首发前的取舍及其依据见[首发前决策记录](prelaunch-decisions.md)。下表记录首发后的实际交付与接受范围。
 
@@ -70,11 +77,17 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 **分支与任务。** `main` 是唯一长期分支。日常改动通过短期任务分支和 PR 进入主线。每个 Issue 同时最多一个指向 `main` 的主 PR。小任务在 Issue 中保存原意和计划，一条提交及简短验证结果即可。复杂需求按[文档管理标准](../standards/documentation/README.md#1-选定正本)连接主题文档和当前任务。仓库流程见 [spe-task-flow](../.agents/skills/spe-task-flow/SKILL.md)。分段交付时各段主 PR 依次完成。需要并行集成时，子 PR 指向主 PR 的工作分支。主 PR 分支用 merge 同步主线，保留历史。部分交付注明剩余事项去向，满足整个 Issue 的关闭条件时才用关闭关联。
 
-**合并条件。** 主 PR 需要核心成果、候选版本的必需检查、独立试用证据及 Owner 对具名成果和范围的接受。Codex 负责把证据和决定关联到准确提交。若候选变化影响已接受结果，复验并请 Owner 接受受影响部分。由 Owner 或获准的 Codex 以 merge commit 合并。子 PR 通过与主 PR 等价的检查后，可由已获任务分支授权的 Codex 合并，并将命令、结果和余项带回主 PR。草稿、冲突、必需检查失败会阻止合并，关键证据未知时先补证。收尾时回读目标分支与 Issue，按[Git 清理规则](../standards/version-control/README.md#4-清理与恢复)核对保留位置和清理授权。
+**生效边界。** #40 和切换前已在途的工作沿用原约定。主 PR 须有 Owner 对具名成果及范围的接受和合并授权。若候选变化影响已接受结果，复验并请 Owner 接受受影响部分。#40 首次公开推送、实际保护写入和治理变更合并分别核准。同版独立审查与独立验收通过、主线保护和规则实际生效后，在 #40 记录生效提交、适用任务及例外。缺少切换记录时继续沿用原约定。
 
-**检查和验收记录。** [SPE checks](../.github/workflows/checks.yml)运行 Markdown 本地引用检查和文档、Git 工作流、PR 就绪判断、项目初始化、个人项目授权治理、文档生命周期和本地工程资产回归，PR 事件另运行[命名检查](#命名约定)。每个 Issue 的主 PR 数量、独立试用和 Owner 对准确候选的接受及合并授权由审查和任务记录核对。收尾时在主 PR 提供最终决定、合并结果及 Issue 去向的入口。
+**切换后的普通工作。** 本仓库采用个人单主线。Owner 在立项时明确目标、对象、环境、交付范围、风险边界和接受条件，一次写明是否委托合并、是否委托关单。普通低风险工作满足约定且委托仍有效时，Codex 可自行执行获准动作，无需再次申请技术合并批准。Owner 保留最终接受责任。未获委托、范围或风险实质变化、保护降级时暂停相关动作。权限变更、不可逆清理、发布另核。首次公开推送始终先完成去标识独审，再由 Owner 单独确认准确候选与公开范围。
+
+**合并条件。** 核对核心成果、实际 base 与 head、有效保护、严格同源必需检查、同版独立审查和独立成品验收、讨论全部解决、无阻断及适用授权。草稿、冲突、检查失败、关键证据缺失或平台要求的确认未完成时不得合并。版本或规则变化时补验受影响部分。按预期 head 以 merge commit 合并。子 PR 通过等价检查后，可由已获任务分支授权的 Codex 合并，将结果和余项带回主 PR。
+
+**检查和验收记录。** [SPE checks](../.github/workflows/checks.yml)运行 Markdown 本地引用检查和文档、Git 工作流、PR 就绪判断、项目初始化、个人项目授权治理、文档生命周期和本地工程资产回归，PR 事件另运行[命名检查](#命名约定)。核对单一主 PR、独立审验、接受依据和授权适用范围。合并后读回结果提交、主线历史及 CI，核实完整覆盖与关单授权后再关闭 Issue。主 PR 留下实际状态和证据入口。按[Git 清理规则](../standards/version-control/README.md#4-清理与恢复)另核保留位置和清理授权。
 
 **平台配置。** [仓库规则集](../.github/rulesets/main.json)定义 `main` 通过 PR 更新，只允许 merge commit，要求解决讨论、同步目标分支，并通过 GitHub Actions（App ID `15368`）的 `SPE checks`。规则集禁止删除和强推，平台必需批准数设为 0。Owner 对成品的接受另记于任务或 PR。2026-12-01 回读时，`main` 无生效规则集或经典分支保护，仓库允许 merge commit、squash 和 rebase。规则集待获授权者启用并回读。
+
+2026-12-27 的 [#40 立项回读](../plans/SAD-spe-self-adoption/DESIGN.md#现状与取舍)仍未发现生效保护。交付时按准确目标重新回读，核实无未授权旁路。平台必需批准数为零不免除独立审验。
 
 本仓库的单主线配置随独立脚本分发。对外提供的通用选项见[分支策略](../standards/version-control/workspace-policy.md)，采用范围和外部试用条件见[实例化需求](workspace-adoption/INTENT.md)。
 

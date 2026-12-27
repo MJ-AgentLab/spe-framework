@@ -51,6 +51,23 @@ test('the personal preset proposes delegated merging without granting it or chan
   }
 });
 
+test('resuming an isolated project preserves explicit human control and hand-written limits', t => {
+  const target = fixture(t);
+  const file = path.join(target, 'PROJECT.md');
+  const args = [...githubFull, 'model=github-flow', 'pullRequests=yes', 'ci=yes',
+    'requiredChecks=yes', 'codex=yes', 'mergeRole=human'];
+  const render = (...edits) => run(target, draft, ['draft', ...edits]);
+  const limits = '仅登记项目选择。本任务未授权推送、合并或关单。';
+  const before = render(...args).replace('〈待补项目名称〉', '离线计数器') + '\n' + limits + '\n';
+  writeFileSync(file, before);
+  assert.equal(render('--resume', file), before);
+  const proposed = render('--resume', file, 'mergeRole=checkedAgent');
+  assert.match(proposed, /个人单主线.*明确委托/);
+  assert.equal(proposed.split('### 授权依据')[1], before.split('### 授权依据')[1]);
+  assert.deepEqual(parametersOf(proposed), parametersOf(before));
+  assert.equal(readFileSync(file, 'utf8'), before);
+});
+
 test('changing the parent choices clears dependent rules, roles and story locations', () => {
   let choices = resolveChoices(presets[2].choices);
   choices = choose(choices, 'intent', 'issue');

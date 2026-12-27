@@ -50,6 +50,8 @@ GitHub 托管且选择完善治理时，2.01 核对项目权限、套餐和实�
 
 不要求已有项目改成与 SPE Framework 相同的目录。规范升级和历史迁移需要单独判断影响，不能从新框架的采用自动推导变更授权。
 
+采用个人单主线时，先核对项目归属、当前责任人、有效保护和在途工作。只有明确升级并记录生效版本后，新任务才采用新的委托方式。在途任务沿用已确认规则，保留历史记录、团队要求与已有更强保护。
+
 ## 3. 任务交付（Task Delivery）
 
 任务流程按风险和复杂度裁剪。简单且明确的单任务可以直接在任务跟踪项中保存原意和计划。复杂需求的记录位置及适用文档见[文档管理标准](standards/documentation/README.md#1-选定正本)。
@@ -57,6 +59,8 @@ GitHub 托管且选择完善治理时，2.01 核对项目权限、套餐和实�
 接到请求时，先用[需求管理标准](standards/requirements/README.md)判断本次是保存原意、补足事实或决定，还是交给任务实施。需要操作步骤时按 [Intake Skill](supporting-library/skills/intake-requirement/SKILL.md)执行，可将 [Intake 提纲](supporting-library/templates/INTAKE.md)填入已有任务。
 
 个人项目新增、变更或停用受保护资源时，在 Intake 标出变化，执行前复核相关授权并更新原说明。见[新增和停用报表库查询](supporting-library/examples/secrets-management/README.md)。
+
+个人单主线项目可在普通低风险工作立项时一次明确委托合并和关单，分别记录范围和停止条件。执行前核实同版独立审查、独立验收、有效保护、必需检查与讨论解决情况。缺委托或范围改变时暂停相关动作。首次公开推送须先完成去标识独审，再由有权人单独确认准确候选及公开范围。私有仓库按明确工作授权执行，平台要求的确认仍须完成。
 
 任务采用 Git 时，从 [Git 工作区 Skill](supporting-library/skills/manage-git-workspace/SKILL.md)选择与本次授权相符的分支、提交、同步或清理步骤。把实际分支、提交及保留位置记回任务。
 
