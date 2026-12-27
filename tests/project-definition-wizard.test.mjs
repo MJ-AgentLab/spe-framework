@@ -60,33 +60,63 @@ test('the personal preset proposes delegated merging without granting it or chan
   }
 });
 
-for (const model of ['git-flow', 'existing', 'pending']) {
-  test('mixed preset and dialogue agree on the merge role for ' + model, () => {
-    const preset = presets.find(p => p.id === 'agent').choices;
-    const input = { hosting: 'github', workspace: 'bare', governance: 'full', model,
-      pullRequests: 'yes', ci: 'yes', requiredChecks: 'yes', codex: 'yes' };
-    const role = fields => fields.find(f => f.id === 'mergeRole');
-    const line = md => md.split('\n').find(row => row.startsWith('- **合并责任**'));
-    for (const mergeRole of [undefined, 'human', 'checkedAgent']) {
-      const answers = mergeRole ? { ...input, mergeRole } : input;
-      const args = Object.entries(answers).map(([k, v]) => k + '=' + v);
-      const choices = resolveChoices({ ...preset, ...answers });
-      const field = role(describeChoices(choices, answers));
-      const cli = ask(...args);
-      assert.equal(field.selected, mergeRole ?? 'human');
-      assert.equal(field.selected, role(cli.fields).selected);
-      assert.equal(field.status, role(cli.fields).status);
-      assert.equal(cli.answers.mergeRole, mergeRole);
-      const shared = generateProject(choices, head, answers);
-      const dialogue = preview(...args);
-      assert.ok(line(shared));
-      assert.equal(line(shared), line(dialogue));
-      assert.deepEqual(parametersOf(shared), parametersOf(dialogue));
-      assert.equal(parametersOf(shared).mergeRole, undefined);
-      assert.doesNotMatch(shared, /个人单主线/);
-    }
-  });
+function compareMergeRole(answers, expected, edits = []) {
+  const args = Object.entries(answers).map(([k, v]) => k + '=' + v).concat(edits);
+  const cli = ask(...args);
+  const actual = edits.length ? cli.answers : answers;
+  const preset = presets.find(p => p.id === (actual.governance === 'basic' ? 'minimal' : 'agent'));
+  const choices = resolveChoices({ ...preset.choices, ...actual });
+  const role = fields => fields.find(f => f.id === 'mergeRole');
+  const field = role(describeChoices(choices, actual));
+  const other = role(cli.fields);
+  assert.equal(cli.answers.mergeRole, actual.mergeRole, args.join(' '));
+  assert.equal(field.selected, expected, args.join(' '));
+  assert.equal(field.selected, other.selected);
+  assert.deepEqual(field.labels, other.labels);
+  assert.equal(field.status, other.status);
+  if (expected === 'pending') assert.equal(field.status, '待决定');
+  if (expected === 'human' && !Object.hasOwn(actual, 'mergeRole')) assert.equal(field.status, '建议（待确认）');
+  const shared = generateProject(choices, head, actual);
+  const dialogue = preview(...args);
+  const line = md => md.split('\n').find(row => row.startsWith('- **合并责任**'));
+  assert.equal(line(shared), '- **合并责任**　' + field.status + '。' + field.labels.join('、'));
+  assert.equal(line(shared), line(dialogue));
+  assert.deepEqual(parametersOf(shared), parametersOf(dialogue));
+  assert.equal(parametersOf(shared).mergeRole, undefined);
+  assert.doesNotMatch(shared, /个人单主线/);
+  return cli;
 }
+
+for (const model of ['git-flow', 'existing', 'pending']) {
+  for (const codex of ['yes', 'no', 'pending', 'ai', undefined]) {
+    test('mixed preset and dialogue agree on the merge role for ' + model + ', Codex ' + (codex ?? 'unset'), () => {
+      const input = { hosting: 'github', workspace: 'bare', governance: 'full', model,
+        pullRequests: 'yes', ci: 'yes', requiredChecks: 'yes' };
+      if (codex) input.codex = codex;
+      compareMergeRole(input, 'human');
+      for (const mergeRole of ['human', 'pending', 'ai']) compareMergeRole({ ...input, mergeRole }, mergeRole);
+      if (codex === 'yes') compareMergeRole({ ...input, mergeRole: 'checkedAgent' }, 'checkedAgent');
+    });
+  }
+}
+
+test('a cleared explicit delegation stays undecided even if Codex is enabled again', () => {
+  const input = { hosting: 'github', workspace: 'clone', governance: 'full', model: 'git-flow',
+    pullRequests: 'yes', codex: 'yes', mergeRole: 'checkedAgent' };
+  for (const codex of ['no', 'pending', 'ai']) {
+    const edits = ['codex=' + codex];
+    const cleared = compareMergeRole(input, 'pending', edits);
+    assert.ok(cleared.cleared.includes('mergeRole'));
+    assert.equal(cleared.answers.mergeRole, 'pending');
+    const restored = compareMergeRole(input, 'pending', [...edits, 'codex=yes']);
+    assert.equal(restored.answers.mergeRole, 'pending');
+  }
+});
+
+test('a basic project with no preset merge responsibility still has a pending field', () => {
+  compareMergeRole({ hosting: 'github', workspace: 'clone', governance: 'basic', model: 'existing',
+    pullRequests: 'yes', codex: 'no' }, 'pending');
+});
 
 test('resuming an isolated project preserves explicit human control and hand-written limits', t => {
   const target = fixture(t);

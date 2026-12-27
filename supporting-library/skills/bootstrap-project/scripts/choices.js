@@ -273,10 +273,13 @@ export function describeChoices(choices, answers = choices) {
     const storage = field.id === 'assetStorage';
     const answered = storage ? placement.confirmed : Object.hasOwn(answers, field.id);
     let value = storage ? placement.assetStorage : choices[field.id];
-    // A mixed preset may carry the personal merge suggestion past a model or CI change.
-    if (field.id === 'mergeRole' && !answered && value === 'checkedAgent' &&
-        (selectedModel(answers) !== 'github-flow' || choices.requiredChecks !== 'yes')) {
-      value = 'human';
+    // A filtered preset and a cleared explicit delegation can both resolve to pending.
+    // Only an unanswered field gets a suggestion. Basic governance has no merge preset.
+    if (field.id === 'mergeRole' && !answered) {
+      const personal = value === 'checkedAgent' && selectedModel(answers) === 'github-flow' &&
+        choices.requiredChecks === 'yes';
+      if (choices.governance === 'basic') value = 'pending';
+      else if (!personal) value = 'human';
     }
     const selected = field.multiple ? value : [value];
     const status = { no: '当前方案不采用', pending: '待决定', ai: '交给 AI 补充' };
