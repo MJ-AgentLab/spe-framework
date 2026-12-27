@@ -6,6 +6,8 @@
 
 ## 未发布
 
+- [项目初始化](supporting-library/skills/bootstrap-project/SKILL.md#在目标项目接入文档和本地工程资产)默认接入长期治理与本期项目定义。复杂任务可使用[方案与计划模板](standards/documentation/README.md#工作记录放在哪里)。[本地工程资产规则](standards/documentation/local-assets.md)说明配置、脚本、运行产物的归属和树外证据的保全方式。
+
 - [初始化](supporting-library/skills/bootstrap-project/SKILL.md#远程资源登记)可按选择生成远程资源登记表，仅提示所需参数名称。新增、变更或停用资源时，按[维护指引](supporting-library/skills/maintain-docs/SKILL.md#远程资源登记)更新唯一正本。已有手写记录时请先查看[草稿接续限制](docs/remote-resource-registry/VERIFICATION.md#手写草稿的接续限制)。
 
 - 个人项目初始化会按已确认的选项提示[需要核对的身份与权限](standards/execution/secrets-management.md)。后续接入或停用服务时，从 PROJECT 找到原说明，只更新受影响的记录。见[数据库演进和本地 Git 保护示例](supporting-library/examples/secrets-management/README.md)。

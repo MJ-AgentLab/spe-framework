@@ -105,7 +105,7 @@ project-artifacts/          # Git 工作树之外，经项目确认
 
 | 载体 | 回答的问题 | 最小规则 |
 |---|---|---|
-| CONSTITUTION（新增） | 长期工程原则、决策职责、适用规范、修订条件 | 默认随个人或团队实例生成一次；低频修订；不重复 PROJECT、领域规则或实际授权 | 
+| CONSTITUTION（新增） | 长期工程原则、决策职责、适用规范、修订条件 | 默认随个人或团队实例生成一次；低频修订；不重复 PROJECT、领域规则或实际授权 |
 | PROJECT | 本阶段为谁做什么，选择、边界、资源、验收条件是什么 | 当前版本/阶段正本，随版本更新；未来版本草案另标状态，不记实时执行流水 |
 | INTENT | 为什么做、原意、范围、成功条件是什么 | 独立需求接受基线；简单任务可在 Issue/等效记录中完成 |
 | DESIGN（新增正式定义） | 总体方案及取舍、机制如何协同、适用范围、风险与验收策略是什么 | Working，采纳的长期结论回写对应 canonical；不负责细化执行排序 |
@@ -182,4 +182,3 @@ project-artifacts/          # Git 工作树之外，经项目确认
 - SPE main 同版 [核心框架九责任域](https://github.com/MJ-AgentLab/spe-framework/blob/a4bea90bbcb3465e5fa02f6d025291a0b4aa41f1/FRAMEWORK.md)、[PROJECT 模板](https://github.com/MJ-AgentLab/spe-framework/blob/a4bea90bbcb3465e5fa02f6d025291a0b4aa41f1/supporting-library/templates/PROJECT.md)、[AGENTS](https://github.com/MJ-AgentLab/spe-framework/blob/a4bea90bbcb3465e5fa02f6d025291a0b4aa41f1/AGENTS.md) 与现有 bootstrap-project、intake-requirement、execute-task、verify-delivery、spe-task-flow Skill。
 - MJ-System #809（本地候选 8cf33d82，A 类最终复验 890 PASS / 2 SKIP，未放行 B/C）：[Issue #809](https://github.com/MJ-AgentLab/mj-system/issues/809)。
 - MJ-System #810（本地候选 b1c2717a，17 项本地工具测试通过，不代表真实历史迁移或正式推广）：[Issue #810](https://github.com/MJ-AgentLab/mj-system/issues/810)。
-

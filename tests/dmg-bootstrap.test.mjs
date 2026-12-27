@@ -110,7 +110,10 @@ for (const separate of [false, true]) {
     assert.ok(paths.includes('supporting-library/automation/check-docs.mjs'))
     const templates = paths.find(source => source.endsWith('/templates/'))
     const files = paths.filter(source => source !== templates)
-    for (const name of ['PROJECT.md', 'INTENT.md']) files.push(templates + name)
+    for (const name of ['CONSTITUTION.md', 'PROJECT.md', 'INTENT.md', 'DESIGN.md', 'PLAN.md']) {
+      assert.ok(installed.includes('`' + name + '`'), name)
+      files.push(templates + name)
+    }
     for (const file of files) assert.ok(git('-C', spe, 'cat-file', 'blob', pinned + ':' + file), file)
     const inputs = [root, 'README.md', 'AGENTS.md']
     const baseline = node(checker, inputs)
