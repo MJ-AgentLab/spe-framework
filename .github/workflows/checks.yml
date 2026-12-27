@@ -32,4 +32,4 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or $docs.Count -eq 0) { throw 'No Markdown inputs available' }
           node supporting-library/automation/check-docs.mjs . @docs
       - name: Run SPE regression tests
-        run: node --test tests/check-docs.test.mjs tests/git-workflow.test.mjs tests/pr-readiness.test.mjs tests/project-definition-wizard.test.mjs tests/smg-bootstrap.test.mjs tests/smg-lifecycle.test.mjs tests/dmg-bootstrap.test.mjs tests/dmg-doc-lifecycle.test.mjs tests/dmg-local-assets.test.mjs
+        run: node --test tests/check-docs.test.mjs tests/git-workflow.test.mjs tests/pr-readiness.test.mjs tests/project-definition-wizard.test.mjs tests/smg-bootstrap.test.mjs tests/smg-lifecycle.test.mjs tests/dmg-bootstrap.test.mjs tests/dmg-doc-lifecycle.test.mjs tests/dmg-local-assets.test.mjs tests/eac-bootstrap.test.mjs tests/eac-paths.test.mjs tests/eac-lifecycle.test.mjs tests/eac-retention.test.mjs tests/eac-integration.test.mjs

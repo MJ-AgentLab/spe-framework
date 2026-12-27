@@ -2,7 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  accessHints, describeChoices, exclusiveChoices, fields, isApplicable, legacyFields, optionsFor, presets, resolveChoices, selectedModel,
+  accessHints, assetPlacement, describeChoices, exclusiveChoices, fields, isApplicable, legacyFields, optionsFor, presets,
+  resolveChoices, selectedModel,
 } from './choices.js';
 import { generateProject, roles } from './project.js';
 
@@ -76,6 +77,12 @@ function select(edits) {
   for (const edit of edits) {
     const [id, answer, ...extra] = edit.split('=');
     if (!answer || extra.length) throw Error('请按 FIELD=VALUE 传入选择');
+    if (id === 'rootAlias') {
+      if (missing() || !answers.assetStorage) throw Error('请先明确选择 assetStorage 再引用批准根别名');
+      answers.rootAlias = assetPlacement({ ...answers, rootAlias: answer }).rootAlias;
+      cleared.delete(id);
+      continue;
+    }
     const values = answer.split(',');
     const axis = axes.find(item => item.id === id);
     const field = axis ?? [...fields, ...legacyFields].find(item => item.id === id);
@@ -90,6 +97,10 @@ function select(edits) {
     if (!deferred && values.some(value => !options.some(([key]) => key === value))) throw Error('请核对当前可选值 ' + id);
     if (values.length > 1 && (!field.multiple || values.some(value => exclusiveChoices.includes(value))
       || new Set(values).size !== values.length)) throw Error('不可组合 ' + id);
+    if (id === 'assetStorage' && answer !== answers.assetStorage && answers.rootAlias) {
+      delete answers.rootAlias;
+      cleared.add('rootAlias');
+    }
     answers[id] = field.multiple ? values : answer;
     cleared.delete(id);
     // A reopened decision still invalidates children, but cannot select a new preset.
@@ -107,7 +118,7 @@ function select(edits) {
   const details = choices ? describeChoices(choices, answers).filter(f => !axes.some(axis => axis.id === f.id)
     && !legacyFields.some(old => old.id === f.id)).map(field => ({
     id: field.id, label: field.label, phase: field.phase, multiple: field.multiple,
-    selected: choices[field.id], labels: field.labels, options: optionsFor(field, { ...choices, model: answers.model }),
+    selected: field.selected, labels: field.labels, options: optionsFor(field, { ...choices, model: answers.model }),
     status: field.status,
   })) : [];
   const nextStep = next ? undefined : '核对适用差异，再从项目归属（Q5）等首个未决事项接续。';
@@ -120,7 +131,7 @@ const end = '### 授权依据';
 function render({ answers, choices, fields: details, questions }, commit) {
   if (!choices) throw Error('尚未回答 ' + questions[0].label);
   const labels = axes.map(axis => axis.options.find(([id]) => id === answers[axis.id])[1]);
-  const args = [...axes, ...legacyFields, ...details].map(f => f.id).filter(id => id in answers)
+  const args = [...axes, ...legacyFields, ...details, { id: 'rootAlias' }].map(f => f.id).filter(id => id in answers)
     .map(id => id + '=' + answers[id]).join(' ');
   const local = answers.hosting === 'local';
   const full = answers.governance === 'full';
@@ -181,7 +192,10 @@ try {
   const state = select([...(prior?.args ?? []), ...edits]);
   if (mode === 'questions') {
     const { choices, ...result } = state;
-    if (choices) result.accessHints = accessHints(state.answers);
+    if (choices) {
+      result.accessHints = accessHints(state.answers);
+      result.placement = assetPlacement(state.answers);
+    }
     console.log(JSON.stringify(result, null, 2));
   } else {
     const markdown = render(state, commit);

@@ -1,0 +1,380 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import {
+  existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync,
+  renameSync, rmSync, statSync, symlinkSync, writeFileSync,
+} from 'node:fs'
+import fs from 'node:fs/promises'
+import { syncBuiltinESMExports } from 'node:module'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { archive, queryAssets, readAsset } from '../supporting-library/automation/eac.mjs'
+
+const tool = fileURLToPath(new URL('../supporting-library/automation/eac.mjs', import.meta.url))
+const group = { kind: 'evidence', environment: 'dev', workId: 'EAC-01' }
+const identity = { ...group, runId: 'run-01' }
+const relativePath = 'evidence/dev/EAC-01/run-01'
+const digest = bytes => createHash('sha256').update(bytes).digest('hex')
+const text = '合成报告\n'
+
+function fixture(t) {
+  const temp = realpathSync.native(tmpdir())
+  const home = mkdtempSync(path.join(temp, 'eac-lifecycle-'))
+  t.after(() => {
+    assert.equal(realpathSync.native(home), home)
+    assert.equal(path.dirname(home), temp)
+    if (process.env.SPE_EAC_KEEP_FIXTURES !== '1') rmSync(home, { recursive: true })
+  })
+  const env = {
+    HOME: home, USERPROFILE: home, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: path.join(home, 'empty'),
+    GIT_AUTHOR_NAME: 'Fixture', GIT_COMMITTER_NAME: 'Fixture', GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
+    GIT_COMMITTER_EMAIL: 'fixture@example.invalid', GIT_ALLOW_PROTOCOL: '', GIT_TERMINAL_PROMPT: '0',
+  }
+  function git(cwd, ...args) {
+    const result = spawnSync('git', args, { cwd, env, encoding: 'utf8', timeout: 15000 })
+    assert.equal(result.status, 0, result.stderr)
+    return result.stdout.trimEnd()
+  }
+  const worktree = path.join(home, 'project')
+  const other = path.join(home, 'second')
+  git(home, 'init', '-q', '--template=', worktree)
+  git(worktree, 'commit', '-qm', 'synthetic', '--allow-empty')
+  git(worktree, 'worktree', 'add', '-q', '-b', 'trial', other)
+  const root = path.join(home, 'assets')
+  const second = path.join(home, 'simulated')
+  const pending = path.join(home, 'pending')
+  for (const dir of [root, second, pending]) mkdirSync(dir)
+  const source = path.join(pending, 'report.txt')
+  writeFileSync(source, text, { flag: 'wx' })
+  const site = { project: 'Fixture', assetStorage: 'local', rootAlias: 'ASSETS-A' }
+  const binding = {
+    ...site, approved: true, root, commonDir: path.join(worktree, '.git'), pendingRemoval: [pending],
+    sources: { report: { approved: true, path: source } },
+    space: { available: 30000, reserve: 1000, staging: 0, verification: 0 },
+  }
+  const local = {
+    ...site, confirmed: true, worktree, binding, identity, version: git(worktree, 'rev-parse', 'HEAD'),
+    owner: 'Tester', sourceRef: 'DMG/EAC-01/dev/run-01/index.json', limitations: ['synthetic'],
+    approvedMaterials: true, materials: [{ name: 'report.txt', text }],
+  }
+  const remoteSite = { assetStorage: 'remote', rootAlias: 'ASSETS-B' }
+  const remote = {
+    ...local, ...remoteSite, materials: [{ name: 'report.txt', source: 'report' }],
+    binding: { ...binding, ...remoteSite, root: second, simulated: true, localRoot: root },
+  }
+  return {
+    local, remote, source, home, other, root, second, pending, git,
+    dir: path.join(root, relativePath), simulated: path.join(second, relativePath),
+  }
+}
+
+function cli(cwd, action, input, exit = 0) {
+  const r = spawnSync(process.execPath, [tool, action], {
+    cwd, input: JSON.stringify(input), encoding: 'utf8', timeout: 30000,
+  })
+  assert.equal(r.status, exit, r.stderr + r.stdout)
+  assert.equal(r.stderr, '')
+  return JSON.parse(r.stdout)
+}
+
+function stopped(result, status, reason) {
+  assert.equal(result.status, status, JSON.stringify(result))
+  if (reason) assert.equal(result.reason, reason)
+  assert.equal(result.receipt, undefined)
+}
+
+test('AC03 · CLI 直接生成，DMG 只留回执，换工作树按身份与摘要核对，组查询从清单派生', t => {
+  const { local, dir, other, home, git, root } = fixture(t)
+  const result = cli(local.worktree, 'archive', local)
+  assert.equal(result.status, 'confirmed')
+  assert.deepEqual(readdirSync(dir).sort(), ['manifest.json', 'report.txt'])
+  const manifest = readFileSync(path.join(dir, 'manifest.json'))
+  assert.equal(result.capacity.manifest, manifest.length)
+  assert.equal(result.capacity.materials, Buffer.byteLength(text))
+  assert.deepEqual(result.manifest.materials, [{ name: 'report.txt', size: Buffer.byteLength(text), sha256: digest(text) }])
+  assert.equal(result.manifest.sourceRef, local.sourceRef)
+  assert.equal(result.manifest.version, local.version)
+  assert.equal(manifest.includes(home), false)
+  assert.deepEqual(result.receipt, {
+    rootAlias: local.rootAlias, relativePath: relativePath + '/manifest.json', sha256: digest(manifest), status: 'confirmed',
+  })
+  const index = path.join(home, local.sourceRef)
+  mkdirSync(path.dirname(index), { recursive: true })
+  writeFileSync(index, JSON.stringify(result.receipt), { flag: 'wx' })
+  const receipt = JSON.parse(readFileSync(index))
+  assert.equal(digest(readFileSync(path.join(root, receipt.relativePath))), receipt.sha256)
+  const lookup = { ...local, worktree: other, expectedSha256: receipt.sha256 }
+  delete lookup.materials
+  delete lookup.binding.space
+  assert.deepEqual(cli(other, 'readAsset', lookup).manifest, result.manifest)
+  const list = cli(other, 'queryAssets', { ...lookup, group })
+  assert.equal(list.status, 'complete')
+  assert.deepEqual(list.entries.map(r => r.id), ['run-01'])
+  assert.deepEqual(list.entries[0].receipt, receipt)
+  for (const tree of [local.worktree, other]) assert.equal(git(tree, 'status', '--porcelain'), '')
+})
+
+test('AC03 · 从获准来源封存，多件逐项复查。重复核验、重名冲突和大小写碰撞均不改首次原件', async t => {
+  const { local, dir, source } = fixture(t)
+  local.materials.push({ name: 'source.txt', source: 'report' })
+  const result = await archive(local)
+  assert.equal(result.status, 'confirmed')
+  const m = path.join(dir, 'manifest.json')
+  const before = statSync(m).mtimeMs
+  assert.equal((await archive(local)).reused, true)
+  stopped(await archive({ ...local, version: 'other' }), 'failed', 'conflict')
+  stopped(await archive({ ...local, materials: [{ name: 'report.txt', text: 'different' }] }), 'failed', 'conflict')
+  stopped(await archive({ ...local, identity: { ...identity, runId: 'RUN-01' } }), 'failed', 'boundary')
+  assert.equal(statSync(m).mtimeMs, before)
+  assert.equal(digest(readFileSync(m)), result.receipt.sha256)
+  assert.equal(readFileSync(path.join(dir, 'source.txt'), 'utf8'), text)
+  assert.equal(readFileSync(source, 'utf8'), text)
+})
+
+test('AC03 · 无绑定、确认或审批，跨项目，缺失排除区，混合身份与非法文件名均无写入', async t => {
+  const { local, root } = fixture(t)
+  const binding = local.binding
+  for (const change of [
+    { binding: undefined, root }, { confirmed: false }, { approvedMaterials: false }, { rootAlias: 'OTHER' },
+    { project: 'OTHER' }, { binding: { ...binding, approved: false } }, { binding: { ...binding, pendingRemoval: null } },
+  ]) stopped(await archive({ ...local, ...change }), 'pending-configuration')
+  for (const rootAlias of ['bad.alias', '_leading', 'x'.repeat(65)]) {
+    stopped(await archive({ ...local, rootAlias, binding: { ...binding, rootAlias } }), 'pending-configuration')
+  }
+  for (const runId of ['../out', 'CON', 'D:/root', 'a\\b', 'foo.']) {
+    stopped(await archive({ ...local, identity: { ...identity, runId } }), 'failed', 'identity')
+  }
+  stopped(await archive({ ...local, identity: { ...identity, assetId: 'other' } }), 'failed', 'identity')
+  for (const name of ['../leak', 'D:leak', 'MANIFEST.JSON', 'con.txt', 'NUL', 'foo.', 'REPORT.txt']) {
+    stopped(await archive({ ...local, materials: [...local.materials, { name, text }] }), 'failed', 'name')
+  }
+  assert.deepEqual(readdirSync(root), [])
+  const rootAlias = 'A_-' + 'x'.repeat(61)
+  assert.equal((await archive({ ...local, rootAlias, binding: { ...binding, rootAlias } })).status, 'confirmed')
+})
+
+test('AC03 · 工作树、关联树、Git 区、待回收区及其祖先，路径联接和网络路径都拒绝', async t => {
+  const { local, home, other, pending, root, git } = fixture(t)
+  const gitDir = git(other, 'rev-parse', '--absolute-git-dir')
+  for (const forbidden of [local.worktree, other, gitDir, local.binding.commonDir, pending, home]) {
+    const binding = { ...local.binding, root: forbidden }
+    stopped(await archive({ ...local, binding }), 'failed', 'boundary')
+    assert.equal(existsSync(path.join(forbidden, 'evidence')), false)
+  }
+  for (const file of ['//example.invalid/share', '\\\\example.invalid\\share', 'relative']) {
+    stopped(await archive({ ...local, binding: { ...local.binding, root: file } }), 'failed', 'local-path')
+  }
+  stopped(await archive({ ...local, binding: { ...local.binding, commonDir: other } }), 'failed', 'repository')
+  symlinkSync(pending, path.join(root, 'evidence'), 'junction')
+  stopped(await archive(local), 'failed', 'boundary')
+  stopped(await queryAssets({ ...local, group }), 'failed', 'boundary')
+  assert.deepEqual(readdirSync(pending), ['report.txt'])
+})
+
+test('AC03 · 缺件、等长篡改、错误大小、硬链接、额外文件和清单越界均不能读回', async t => {
+  const { local, dir, source, home } = fixture(t)
+  const first = await archive(local)
+  assert.equal(first.status, 'confirmed')
+  const original = path.join(dir, 'report.txt')
+  const saved = path.join(home, 'saved.txt')
+  renameSync(original, saved)
+  stopped(await readAsset(local), 'failed', 'missing')
+  writeFileSync(original, Buffer.alloc(Buffer.byteLength(text)))
+  stopped(await readAsset(local), 'failed', 'digest')
+  writeFileSync(original, 'short')
+  stopped(await readAsset(local), 'failed', 'size')
+  renameSync(original, path.join(home, 'corrupt.txt'))
+  linkSync(source, original)
+  stopped(await readAsset(local), 'failed', 'unsafe-path')
+  renameSync(original, path.join(home, 'link.txt'))
+  renameSync(saved, original)
+  const extra = path.join(dir, 'extra')
+  writeFileSync(extra, 'extra')
+  stopped(await readAsset(local), 'failed', 'inventory')
+  renameSync(extra, path.join(home, 'extra'))
+  const m = path.join(dir, 'manifest.json')
+  const tamper = change => writeFileSync(m, JSON.stringify({ ...first.manifest, ...change }))
+  tamper({ project: 'OTHER' })
+  stopped(await readAsset(local), 'failed', 'manifest-context')
+  tamper({ identity: { ...identity, runId: 'run-02' } })
+  stopped(await readAsset(local), 'failed', 'manifest-context')
+  tamper({ materials: [{ ...first.manifest.materials[0], name: '../../report.txt' }] })
+  stopped(await readAsset(local), 'failed', 'name')
+  tamper({ owner: 'OTHER' })
+  stopped(await readAsset({ ...local, expectedSha256: first.receipt.sha256 }), 'failed', 'manifest-digest')
+  assert.equal(readFileSync(original, 'utf8'), text)
+})
+
+test('AC03 · 并发占用不接管，半成品不补写，读回前联接点替换会中止', async t => {
+  const { local, dir, home, pending } = fixture(t)
+  const mkdir = fs.mkdir
+  const race = t.mock.method(fs, 'mkdir', async (file, options) => {
+    if (file === dir) {
+      mkdirSync(dir)
+      writeFileSync(path.join(dir, 'first'), 'first')
+    }
+    return mkdir(file, options)
+  })
+  stopped(await archive(local), 'failed', 'conflict')
+  race.mock.restore()
+  stopped(await archive(local), 'interrupted', 'incomplete')
+  assert.deepEqual(readdirSync(dir), ['first'])
+  renameSync(dir, path.join(home, 'first'))
+  assert.equal((await archive(local)).status, 'confirmed')
+  renameSync(dir, path.join(home, 'original'))
+  symlinkSync(pending, dir, 'junction')
+  stopped(await readAsset(local), 'failed', 'boundary')
+  stopped(await archive(local), 'failed', 'boundary')
+  assert.deepEqual(readdirSync(pending), ['report.txt'])
+})
+
+test('AC04 · 模拟根未配置、重叠、不可用、缺少来源或以正文代替来源时，均无成功回执', async t => {
+  const { remote, root, second, home, source } = fixture(t)
+  const binding = remote.binding
+  for (const changes of [{ simulated: false }, { localRoot: null }, { sources: {} }]) {
+    stopped(await archive({ ...remote, binding: { ...binding, ...changes } }), 'pending-configuration')
+  }
+  stopped(await archive({ ...remote, binding: { ...binding, root } }), 'failed', 'boundary')
+  stopped(await archive({ ...remote, binding: { ...binding, root: path.join(home, 'absent') } }), 'pending-archive')
+  stopped(await archive({ ...remote, materials: [{ name: 'report.txt', text }] }), 'failed', 'material')
+  stopped(cli(remote.worktree, 'readAsset', remote, 1), 'pending-archive', 'absent')
+  assert.deepEqual(readdirSync(second), [])
+  assert.equal(readFileSync(source, 'utf8'), text)
+})
+
+test('AC04 · 独占写入后中断或结果未知，来源、已写部分和旧批次均保留', async t => {
+  const { remote, source, simulated } = fixture(t)
+  const first = await archive(remote)
+  assert.equal(first.status, 'simulated-confirmed')
+  const open = fs.open
+  for (const [code, status] of [['EINTR', 'interrupted'], ['EIO', 'unknown']]) {
+    const next = { ...remote, identity: { ...identity, runId: code } }
+    const fault = t.mock.method(fs, 'open', async (file, ...args) => {
+      if (path.basename(file) === 'manifest.json' && args[0] === 'wx') throw Object.assign(Error(), { code })
+      return open(file, ...args)
+    })
+    stopped(await archive(next), status)
+    fault.mock.restore()
+    const partial = path.join(path.dirname(simulated), code)
+    const original = path.join(partial, 'report.txt')
+    const before = statSync(original).mtimeMs
+    stopped(await archive(next), 'interrupted', 'incomplete')
+    assert.deepEqual(readdirSync(partial), ['report.txt'])
+    assert.equal(statSync(original).mtimeMs, before)
+    assert.equal(readFileSync(original, 'utf8'), text)
+    assert.equal(readFileSync(source, 'utf8'), text)
+    assert.deepEqual((await readAsset(remote)).receipt, first.receipt)
+  }
+  const list = await queryAssets({ ...remote, group })
+  assert.equal(list.status, 'partial')
+  assert.equal(list.entries.filter(entry => entry.receipt).length, 1)
+})
+
+for (const storage of ['local', 'remote']) {
+  for (const code of ['EINTR', 'AbortError', 'EIO']) {
+    test('B2 · ' + storage + ' 清单落盘后目录读取 ' + code + '，换树读回再复用', async t => {
+      const project = fixture(t)
+      const base = project[storage]
+      const { root } = base.binding
+      const expected = storage === 'local' ? 'confirmed' : 'simulated-confirmed'
+      const request = restorePointId => ({
+        ...base, identity: { kind: 'backups', environment: 'dev', assetType: 'database', assetId: 'DB-A', restorePointId },
+        materials: [{ name: 'report.txt', source: 'report' }],
+        backup: { method: 'demo', dependencies: [], recovery: 'passed', proof: 'trial-pass' },
+      })
+      const directory = id => path.join(root, 'backups/dev/database/DB-A', id)
+      const snapshot = id => readdirSync(directory(id)).sort().map(name => {
+        const file = path.join(directory(id), name)
+        return [name, digest(readFileSync(file)), statSync(file).mtimeMs]
+      })
+      const old = ['rp-01', 'rp-02']
+      for (const id of old) assert.equal((await archive(request(id))).status, expected)
+      const before = old.map(snapshot)
+      const input = request('rp-03')
+      const manifest = path.join(directory('rp-03'), 'manifest.json')
+      const readdir = fs.readdir
+      let hits = 0
+      let sha256
+      const fault = t.mock.method(fs, 'readdir', async (file, ...args) => {
+        if (!hits && file === root && existsSync(manifest) && statSync(manifest).size > 0) {
+          hits++
+          sha256 = digest(readFileSync(manifest))
+          const error = Error('synthetic fault at ' + file)
+          if (code === 'AbortError') error.name = code
+          else error.code = code
+          throw error
+        }
+        return readdir(file, ...args)
+      })
+      // 共享解析器使用具名导入。注入和还原都要同步 Node 内置模块导出。
+      syncBuiltinESMExports()
+      let result
+      try {
+        result = await archive(input)
+      } finally {
+        fault.mock.restore()
+        syncBuiltinESMExports()
+      }
+      assert.equal(hits, 1)
+      if (code === 'EIO') stopped(result, 'unknown', 'io')
+      else stopped(result, 'interrupted', 'interrupted')
+      assert.ok(!JSON.stringify(result).includes(path.basename(project.home)))
+      assert.deepEqual(old.map(snapshot), before)
+      assert.equal(readFileSync(project.source, 'utf8'), text)
+      const written = snapshot('rp-03')
+      const checked = await readAsset({ ...input, worktree: project.other, expectedSha256: sha256 })
+      assert.equal(checked.status, expected)
+      assert.equal(checked.receipt.sha256, sha256)
+      const retry = await archive(input)
+      assert.equal(retry.reused, true)
+      assert.deepEqual(retry.receipt, checked.receipt)
+      assert.deepEqual(snapshot('rp-03'), written)
+      assert.deepEqual(old.map(snapshot), before)
+      assert.equal(readFileSync(project.source, 'utf8'), text)
+    })
+  }
+}
+
+test('AC04 · 传交后、独立读回前目标被篡改，首试与重试均不确认', async t => {
+  const { remote, source, simulated } = fixture(t)
+  const open = fs.open
+  let manifestReads = 0
+  t.mock.method(fs, 'open', async (file, ...args) => {
+    if (path.basename(file) === 'manifest.json' && args[0] === 'r' && ++manifestReads === 2) {
+      writeFileSync(path.join(simulated, 'report.txt'), Buffer.alloc(Buffer.byteLength(text)))
+    }
+    return open(file, ...args)
+  })
+  stopped(await archive(remote), 'failed', 'digest')
+  stopped(await archive(remote), 'failed', 'digest')
+  assert.equal(readFileSync(source, 'utf8'), text)
+  assert.equal(manifestReads, 3)
+})
+
+test('AC04 · 模拟传交与 Local 路径和内容一致，只标模拟确认，重复不改，独立 CLI 核验', async t => {
+  const { local, remote, source, simulated, other, dir } = fixture(t)
+  const confirmed = await archive(local)
+  const result = await archive(remote)
+  assert.equal(result.status, 'simulated-confirmed')
+  assert.equal(result.manifest.simulated, true)
+  assert.equal(result.receipt.relativePath, confirmed.receipt.relativePath)
+  assert.notEqual(result.receipt.rootAlias, confirmed.receipt.rootAlias)
+  const material = path.join(simulated, 'report.txt')
+  assert.deepEqual(readFileSync(material), readFileSync(path.join(dir, 'report.txt')))
+  const before = statSync(material).mtimeMs
+  const repeated = await archive(remote)
+  assert.deepEqual(repeated.receipt, result.receipt)
+  assert.equal(repeated.reused, true)
+  assert.equal(statSync(material).mtimeMs, before)
+  assert.equal(readFileSync(source, 'utf8'), text)
+  const read = { ...remote, worktree: other, expectedSha256: result.receipt.sha256 }
+  stopped(cli(other, 'readAsset', { ...read, expectedSha256: '0'.repeat(64) }, 1), 'failed', 'manifest-digest')
+  delete read.binding.sources
+  const verified = cli(other, 'readAsset', read)
+  assert.equal(verified.status, 'simulated-confirmed')
+  assert.deepEqual(verified.receipt, result.receipt)
+  assert.equal(JSON.stringify(verified).includes(source), false)
+})

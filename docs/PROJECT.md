@@ -13,6 +13,8 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 ## 2. 当前建设范围与需求
 
+本阶段纳入[工程资产中心（EAC）](../plans/EAC-engineering-asset-center/INTENT.md) V0.3。按[总体方案](../plans/EAC-engineering-asset-center/DESIGN.md)与[实施计划](../plans/EAC-engineering-asset-center/PLAN.md)核验正式证据、按需备份及两种存储位置的一致性。进度和接受决定见[主任务 #38](https://github.com/MJ-AgentLab/spe-framework/issues/38)。
+
 本阶段纳入[文档与本地工程资产治理（DMG）](../plans/DMG-document-asset-governance/INTENT.md) V0.2。个人和团队项目共用[目标侧初始化步骤](../supporting-library/skills/bootstrap-project/SKILL.md#在目标项目接入文档和本地工程资产)。按[总体方案](../plans/DMG-document-asset-governance/DESIGN.md)和[实施计划](../plans/DMG-document-asset-governance/PLAN.md)核验正本维护、工程资产归属及证据保全。进度与各阶段决定见[主任务 #34](https://github.com/MJ-AgentLab/spe-framework/issues/34)。
 
 本阶段纳入[远程资源登记与配置指引（RRG）](remote-resource-registry/INTENT.md) V0.1。初始化按选择生成 PROJECT 登记表，后续按同一正本维护。实际配置和可用性判断由用户负责。见[验证记录与接续限制](remote-resource-registry/VERIFICATION.md)及[主任务 #33](https://github.com/MJ-AgentLab/spe-framework/issues/33)。
@@ -27,6 +29,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 | 领域 | 本阶段交付的结果 |
 |---|---|
+| 工程资产 | [位置选择](../supporting-library/skills/bootstrap-project/SKILL.md#工程资产中心)与[正式资产规范](../standards/documentation/engineering-assets.md)衔接执行批次。用本地合成材料验证两种位置、证据读回与恢复点保留。 |
 | 文档管理 | 从阅读入口找到正本，首次填写和渐进维护 PROJECT，核对相对链接与锚点。[对话入口](../supporting-library/skills/bootstrap-project/SKILL.md)可起草 PROJECT，也可接续[原网页向导](project-definition-wizard/INTENT.md)导出的草稿。交付 HTML 学习制品的项目可选用 [Site 命名规范](../standards/documentation/site-naming.md)。 |
 | 需求管理 | 保存原意与成功条件，经 Intake 判断可执行范围，关联任务和成果。 |
 | Git 工程管理 | 核对工作区与基线，在普通仓库或关联工作树中实施、同步并安全收尾。 |

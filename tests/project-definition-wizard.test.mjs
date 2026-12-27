@@ -280,13 +280,20 @@ test('explicit Web choices retain the same engineering sections and continuation
   const agent = resolveChoices(presets.find(p => p.id === 'agent').choices);
   cases.push(choose(choose(choose(agent, 'ci', 'no'), 'dev', 'remote'), 'external', 'ai'));
   cases.push(resolveChoices({ ...cases[0], remoteRegistry: 'no' }));
-  cases.push(resolveChoices({ ...cases[0], remoteRegistry: 'yes', remoteTypes: ['server', 'database'] }));
+  const registered = resolveChoices({ ...cases[0], remoteRegistry: 'yes', remoteTypes: ['server', 'database'] });
+  cases.push(registered);
+  cases.push(choose(cases[0], 'assetStorage', 'local'));
+  cases.push(choose(registered, 'assetStorage', 'remote'));
+  cases.push(choose(agent, 'assetStorage', 'remote'));
   for (const expected of cases) {
     const args = ['hosting=' + expected.hosting, expected.codex === 'yes' ? 'governance=full' : 'governance=basic',
       ...Object.entries(expected).filter(([id]) => id !== 'hosting').map(([id, value]) => id + '=' + value)];
-    const { fields: details } = ask(...args);
+    const { fields: details, answers, placement } = ask(...args);
+    assert.equal(answers.assetStorage, expected.assetStorage);
+    assert.deepEqual(placement, { assetStorage: expected.assetStorage ?? 'local', rootAlias: null,
+      confirmed: Object.hasOwn(expected, 'assetStorage') });
     assert.deepEqual({ hosting: expected.hosting, workspace: expected.workspace,
-      ...Object.fromEntries(details.map(f => [f.id, f.selected])) }, expected);
+      ...Object.fromEntries(details.map(f => [f.id, f.selected])) }, { assetStorage: 'local', ...expected });
     assert.ok(details.find(f => f.id === 'dev').multiple);
     const web = generateProject(expected, head);
     assert.ok(preview(...args).endsWith(web.slice(web.indexOf('## 渐进补充（P）'))));

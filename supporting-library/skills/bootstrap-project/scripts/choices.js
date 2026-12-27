@@ -168,6 +168,10 @@ export const fields = [
     pending, ai,
   ], { when: withCi }),
   field('external', 4, '外部服务', 'C', toggle),
+  field('assetStorage', 4, '工程资产中心（EAC）存储位置', 'P', [
+    ['local', 'Local（本地）', '建议复用项目专属的树外根，先确认位置、预算和余量。'],
+    ['remote', 'Remote（远程）', '沿用已有资源登记和授权依据，另核容量。框架只用独立本地根模拟。'],
+  ]),
   field('remoteRegistry', 4, '远程资源登记', 'C', [
     ['no', '不采用', '省略登记章节。'],
     ['yes', '采用', '选择资源类型，在 PROJECT 中按需登记。实际配置由用户自行完成。'],
@@ -198,6 +202,17 @@ export function optionsFor(field, choices) {
 
 export const exclusiveChoices = ['pending', 'ai', 'no'];
 
+// Confirmation covers the location choice only. Neither this nor the alias grants access.
+export function assetPlacement(answers) {
+  const confirmed = answers.confirmed !== false && Object.hasOwn(answers, 'assetStorage') &&
+    ['local', 'remote'].includes(answers.assetStorage);
+  const rootAlias = confirmed && Object.hasOwn(answers, 'rootAlias') ? answers.rootAlias : null;
+  if (rootAlias !== null && (typeof rootAlias !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(rootAlias))) {
+    throw Error('rootAlias 只接受安全别名，限 1–64 位英文字母、数字、下划线或连字符，首位须为字母或数字');
+  }
+  return { assetStorage: confirmed ? answers.assetStorage : 'local', rootAlias, confirmed };
+}
+
 // A reopened model decision takes precedence over any retained historical answer.
 export function selectedModel({ model, branches }) {
   if (model !== undefined) return model;
@@ -211,6 +226,13 @@ export function resolveChoices(previous) {
   previous = { ...previous, model: selectedModel(previous) };
   for (const field of fields) {
     if (!isApplicable(field, choices)) continue;
+    // A legacy Web export can be passed back as explicit answers. Keep suggestions out of it.
+    if (field.id === 'assetStorage') {
+      const placement = assetPlacement(previous);
+      if (placement.confirmed) choices.assetStorage = placement.assetStorage;
+      if (placement.rootAlias) choices.rootAlias = placement.rootAlias;
+      continue;
+    }
     const available = optionsFor(field, choices).map(([value]) => value);
     if (field.multiple) {
       const values = Array.isArray(previous[field.id]) ? previous[field.id].filter((value) => available.includes(value)) : [];
@@ -228,6 +250,11 @@ export function resolveChoices(previous) {
 }
 
 export function changeChoice(choices, field, value) {
+  if (field.id === 'assetStorage' && value !== choices.assetStorage) {
+    const next = { ...choices, assetStorage: value };
+    delete next.rootAlias;
+    return resolveChoices(next);
+  }
   if (!field.multiple) return resolveChoices({ ...choices, [field.id]: value });
   const previous = choices[field.id];
   let selected = [value];
@@ -241,12 +268,17 @@ export function changeChoice(choices, field, value) {
 
 export function describeChoices(choices, answers = choices) {
   const retained = legacyFields.filter(f => Object.hasOwn(choices, f.id));
+  const placement = assetPlacement(answers);
   return [...fields, ...retained].filter((field) => isApplicable(field, choices)).map((field) => {
-    const selected = field.multiple ? choices[field.id] : [choices[field.id]];
+    const storage = field.id === 'assetStorage';
+    const value = storage ? placement.assetStorage : choices[field.id];
+    const answered = storage ? placement.confirmed : Object.hasOwn(answers, field.id);
+    const selected = field.multiple ? value : [value];
     const status = { no: '当前方案不采用', pending: '待决定', ai: '交给 AI 补充' };
     return {
       ...field,
-      status: !Object.hasOwn(answers, field.id) && !['pending', 'ai'].includes(selected[0])
+      selected: value,
+      status: !answered && !['pending', 'ai'].includes(selected[0])
         ? '建议（待确认）' : status[selected[0]] ?? (isApplicable(field, answers) ? '已选择 · 计划' : '父项待确认'),
       labels: optionsFor(field, choices).filter(([id]) => selected.includes(id)).map(([, label]) => label),
     };

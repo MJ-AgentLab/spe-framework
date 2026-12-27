@@ -36,6 +36,17 @@ git --no-optional-locks status --porcelain=v1 --ignored --untracked-files=all
 
 **分支模型与默认流程。** 在适用差异中确认 `model=github-flow`（常规任务往返 main）、`model=git-flow`（常规任务往返 develop，独立 release 和 hotfix 从核实基线开始并有序回灌）或 `model=existing`（沿用既有策略）。没有决定时保留建议或显式传入 `model=pending`。三者均不由托管或工作区推断。Workflow 默认执行实施、审查、独立验证、接受及交接，按已选载体存证。`workflow` 仅接续旧答案，`branches=stable` 始终保留长期维护线含义，明确切换新模型后另查失效项。旧回答 `branches=pending` 或 `branches=ai` 仍待确认。显式 `model` 优先于旧回答，包括重新设为待定。
 
+### 工程资产中心
+
+个人与团队项目默认提供[工程资产中心](../../../standards/documentation/engineering-assets.md)。在“资源与环境”单独确认存储位置。未答时建议 Local，`questions` 返回的 `placement.confirmed` 为 `false`。明确使用 `assetStorage=local` 或 `assetStorage=remote` 后，只确认位置选择。若已有批准根别名，可在选择后加 `rootAlias=ASSETS-A`。切换模式重新核对别名，不能由 CI、Runner 或资源登记推断位置。
+
+```sh
+node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions hosting=github workspace=bare governance=full assetStorage=local rootAlias=ASSETS-A
+node supporting-library/skills/bootstrap-project/scripts/draft.mjs draft hosting=github workspace=bare governance=full assetStorage=remote remoteRegistry=yes remoteTypes=server
+```
+
+在目标 PROJECT 保留一处位置参数与配置来源引用。旧稿按原文补缺，已有手写配置沿用[维护步骤](../maintain-docs/SKILL.md#工程资产中心)。Remote 缺登记或授权时标待配置，复用下表及原授权依据。未确认根、预算与权限前不写入。无材料不创建空目录或作业。
+
 ### 远程资源登记
 
 在“资源与环境”中单独问“是否在 PROJECT 登记远程资源？”开发环境、运行环境和外部服务的选择均不代替回答。个人和团队项目沿用同一流程。
@@ -170,7 +181,8 @@ if ($LASTEXITCODE -ne 0) { throw '停止写入，核对目标' }
 从本地交接记录定位 SPE 检出根，核对仓库及提交 `〈SPE 完整提交〉`。下列路径相对该根。
 文档按 `standards/documentation/README.md` 维护。按需选用 `supporting-library/templates/` 下的
 `CONSTITUTION.md`、`PROJECT.md`、`INTENT.md`、`DESIGN.md`、`PLAN.md`。
-配置、脚本、证据和运行产物按 `standards/documentation/local-assets.md` 归属。
+配置、脚本、执行批次和运行产物按 `standards/documentation/local-assets.md` 归属。
+正式证据和恢复点按 `standards/documentation/engineering-assets.md` 定位，使用 `supporting-library/automation/eac.mjs` 读回。
 收到需求读 `supporting-library/skills/intake-requirement/SKILL.md`，实施和恢复读 `supporting-library/skills/execute-task/SKILL.md`。
 文档变化读 `supporting-library/skills/maintain-docs/SKILL.md`，交付核验读 `supporting-library/skills/verify-delivery/SKILL.md`。
 在目标项目根用 Node 运行 SPE 的 `supporting-library/automation/check-docs.mjs`，传入目标根和各入口的相对路径。
