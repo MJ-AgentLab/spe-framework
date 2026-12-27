@@ -36,6 +36,10 @@ git --no-optional-locks status --porcelain=v1 --ignored --untracked-files=all
 
 **分支模型与默认流程。** 在适用差异中确认 `model=github-flow`（常规任务往返 main）、`model=git-flow`（常规任务往返 develop，独立 release 和 hotfix 从核实基线开始并有序回灌）或 `model=existing`（沿用既有策略）。没有决定时保留建议或显式传入 `model=pending`。三者均不由托管或工作区推断。Workflow 默认执行实施、审查、独立验证、接受及交接，按已选载体存证。`workflow` 仅接续旧答案，`branches=stable` 始终保留长期维护线含义，明确切换新模型后另查失效项。旧回答 `branches=pending` 或 `branches=ai` 仍待确认。显式 `model` 优先于旧回答，包括重新设为待定。
 
+**个人单主线。** 从项目归属和既有策略确认适用性。采用 GitHub Flow、PR 与必需 CI 的个人项目，可建议平台必需批准数为零，仍要求有效保护、解决讨论、同版独立审查与独立验收。选择 Codex 时可建议 `mergeRole=checkedAgent`，保留已明确的人工选择。不要从完善治理、单主线或工具选择推定个人模式。团队、多长期分支和更强保护沿用原策略。
+
+立项时可一次明确委托普通低风险工作在条件满足后合并及关单。分别记录授权范围、接受标准和失效条件，草稿选项不授予权限。首次公开推送先独立审查去标识结果，再由有权人单独确认准确候选和公开范围。私有仓库按明确工作授权执行。涉及保护写入、发布或不可逆处置时另核授权。
+
 ### 工程资产中心
 
 个人与团队项目默认提供[工程资产中心](../../../standards/documentation/engineering-assets.md)。在“资源与环境”单独确认存储位置。未答时建议 Local，`questions` 返回的 `placement.confirmed` 为 `false`。明确使用 `assetStorage=local` 或 `assetStorage=remote` 后，只确认位置选择。若已有批准根别名，可在选择后加 `rootAlias=ASSETS-A`。切换模式重新核对别名，不能由 CI、Runner 或资源登记推断位置。

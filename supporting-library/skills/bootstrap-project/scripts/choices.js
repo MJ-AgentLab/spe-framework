@@ -31,7 +31,7 @@ export const presets = [
       issues: 'yes', pullRequests: 'yes', ci: 'yes', requiredChecks: 'yes', mergeMethod: 'merge',
       intent: 'docs', plan: 'docs', spec: 'tests', codex: 'yes',
       agentTools: ['agents', 'skills'], pushRole: 'checkedAgent', prRole: 'checkedAgent',
-      reviewRole: 'human', mergeRole: 'human', dev: ['local'], runtime: ['local'],
+      reviewRole: 'human', mergeRole: 'checkedAgent', dev: ['local'], runtime: ['local'],
       container: 'no', runner: 'hosted', external: 'pending' },
   },
 ];
@@ -271,8 +271,16 @@ export function describeChoices(choices, answers = choices) {
   const placement = assetPlacement(answers);
   return [...fields, ...retained].filter((field) => isApplicable(field, choices)).map((field) => {
     const storage = field.id === 'assetStorage';
-    const value = storage ? placement.assetStorage : choices[field.id];
     const answered = storage ? placement.confirmed : Object.hasOwn(answers, field.id);
+    let value = storage ? placement.assetStorage : choices[field.id];
+    // A filtered preset and a cleared explicit delegation can both resolve to pending.
+    // Only an unanswered field gets a suggestion. Basic governance has no merge preset.
+    if (field.id === 'mergeRole' && !answered) {
+      const personal = value === 'checkedAgent' && selectedModel(answers) === 'github-flow' &&
+        choices.requiredChecks === 'yes';
+      if (choices.governance === 'basic') value = 'pending';
+      else if (!personal) value = 'human';
+    }
     const selected = field.multiple ? value : [value];
     const status = { no: '当前方案不采用', pending: '待决定', ai: '交给 AI 补充' };
     return {

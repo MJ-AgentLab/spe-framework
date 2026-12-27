@@ -66,7 +66,9 @@ function recommend({ hosting, workspace, governance, branches, taskBranches }) {
   const source = full ? 'agent' : (local ? 'local' : 'minimal');
   const preset = presets.find(p => p.id === source);
   const model = selectedModel({ branches }) ?? (taskBranches === 'direct' ? 'pending' : preset.choices.model);
-  return { ...preset.choices, hosting, workspace, model, mergeMethod: 'merge', codex: 'pending' };
+  // Full governance is also used by teams. Keep its prior suggestion until an explicit choice.
+  return { ...preset.choices, hosting, workspace, model, mergeMethod: 'merge', codex: 'pending',
+    mergeRole: full ? 'human' : preset.choices.mergeRole };
 }
 
 function select(edits) {
