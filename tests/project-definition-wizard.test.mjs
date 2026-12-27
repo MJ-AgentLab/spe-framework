@@ -7,7 +7,7 @@ import { hostname, tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { accessHints, changeChoice, fields, presets, resolveChoices } from '../supporting-library/skills/bootstrap-project/scripts/choices.js';
+import { accessHints, changeChoice, describeChoices, fields, presets, resolveChoices } from '../supporting-library/skills/bootstrap-project/scripts/choices.js';
 import { continuation, generateProject } from '../supporting-library/skills/bootstrap-project/scripts/project.js';
 import { runRulesets } from '../supporting-library/skills/bootstrap-project/scripts/rulesets.mjs';
 
@@ -35,9 +35,18 @@ test('the personal preset proposes delegated merging without granting it or chan
   assert.equal(personal.mergeRole, 'checkedAgent');
   assert.equal(personal.reviewRole, 'human');
   const md = generateProject(personal, revision);
+  assert.match(md, /合并责任.*Codex 经明确委托后执行/);
   assert.match(md, /个人单主线.*明确委托.*独立审查.*独立验收/);
   assert.match(md, /首次公开推送.*去标识.*准确候选/);
   assert.equal(parametersOf(md).mergeRole, undefined);
+  const roleFor = answers => describeChoices(resolveChoices({ ...personal, ...answers }), answers)
+    .find(field => field.id === 'mergeRole')?.selected;
+  assert.equal(roleFor({ model: 'github-flow' }), 'checkedAgent');
+  assert.equal(roleFor({ model: 'github-flow', ci: 'no' }), 'human');
+  assert.equal(roleFor({ model: 'github-flow', requiredChecks: 'no' }), 'human');
+  assert.equal(roleFor({ model: 'github-flow', pullRequests: 'no' }), undefined);
+  assert.equal(roleFor({ model: 'ai' }), 'human');
+  assert.equal(roleFor({}), 'human');
   const shared = [...githubFull, 'codex=yes', 'model=github-flow', 'pullRequests=yes', 'ci=yes', 'requiredChecks=yes'];
   const state = ask(...shared);
   assert.equal(state.answers.mergeRole, undefined);
@@ -50,6 +59,34 @@ test('the personal preset proposes delegated merging without granting it or chan
     assert.doesNotMatch(preview(...delegated, edit), /个人单主线/, edit);
   }
 });
+
+for (const model of ['git-flow', 'existing', 'pending']) {
+  test('mixed preset and dialogue agree on the merge role for ' + model, () => {
+    const preset = presets.find(p => p.id === 'agent').choices;
+    const input = { hosting: 'github', workspace: 'bare', governance: 'full', model,
+      pullRequests: 'yes', ci: 'yes', requiredChecks: 'yes', codex: 'yes' };
+    const role = fields => fields.find(f => f.id === 'mergeRole');
+    const line = md => md.split('\n').find(row => row.startsWith('- **合并责任**'));
+    for (const mergeRole of [undefined, 'human', 'checkedAgent']) {
+      const answers = mergeRole ? { ...input, mergeRole } : input;
+      const args = Object.entries(answers).map(([k, v]) => k + '=' + v);
+      const choices = resolveChoices({ ...preset, ...answers });
+      const field = role(describeChoices(choices, answers));
+      const cli = ask(...args);
+      assert.equal(field.selected, mergeRole ?? 'human');
+      assert.equal(field.selected, role(cli.fields).selected);
+      assert.equal(field.status, role(cli.fields).status);
+      assert.equal(cli.answers.mergeRole, mergeRole);
+      const shared = generateProject(choices, head, answers);
+      const dialogue = preview(...args);
+      assert.ok(line(shared));
+      assert.equal(line(shared), line(dialogue));
+      assert.deepEqual(parametersOf(shared), parametersOf(dialogue));
+      assert.equal(parametersOf(shared).mergeRole, undefined);
+      assert.doesNotMatch(shared, /个人单主线/);
+    }
+  });
+}
 
 test('resuming an isolated project preserves explicit human control and hand-written limits', t => {
   const target = fixture(t);
