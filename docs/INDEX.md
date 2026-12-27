@@ -21,6 +21,8 @@
 
 ## 维护本仓库
 
+- 远程资源登记与配置指引（RRG）的[需求](remote-resource-registry/INTENT.md)、[设计](remote-resource-registry/DESIGN.md)、[实施计划](remote-resource-registry/PLAN.md)和[验证记录与接续限制](remote-resource-registry/VERIFICATION.md)对应[主任务 #33](https://github.com/MJ-AgentLab/spe-framework/issues/33)。
+
 - SMG 个人模式 V2 的[需求与成功条件](secrets-management-governance/INTENT.md)、[总控方案](secrets-management-governance/DESIGN.md)和[实施分工与验收矩阵](secrets-management-governance/PLAN.md)用于[主任务 #30](https://github.com/MJ-AgentLab/spe-framework/issues/30)。
 
 - 查阅 RGC 的[需求与成功条件](repository-governance-comparison/INTENT.md)、[分支模型与提交规范设计](repository-governance-comparison/DESIGN.md)和[实施与验收计划](repository-governance-comparison/PLAN.md)。进度见[主任务 #28](https://github.com/MJ-AgentLab/spe-framework/issues/28)，当前执行依据见[项目协作约定](PROJECT.md#6-本项目的协作约定)。

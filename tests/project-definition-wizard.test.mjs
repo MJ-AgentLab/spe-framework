@@ -7,7 +7,7 @@ import { hostname, tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { changeChoice, fields, presets, resolveChoices } from '../supporting-library/skills/bootstrap-project/scripts/choices.js';
+import { accessHints, changeChoice, fields, presets, resolveChoices } from '../supporting-library/skills/bootstrap-project/scripts/choices.js';
 import { continuation, generateProject } from '../supporting-library/skills/bootstrap-project/scripts/project.js';
 import { runRulesets } from '../supporting-library/skills/bootstrap-project/scripts/rulesets.mjs';
 
@@ -89,6 +89,68 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const scripts = path.join(root, 'supporting-library/skills/bootstrap-project/scripts');
 const draft = path.join(scripts, 'draft.mjs');
 const check = path.join(scripts, 'check-target.mjs');
+
+test('RRG AC01 registration is independent and reopening the decision forgets resource types', () => {
+  const intent = fields.find(f => f.id === 'remoteRegistry');
+  assert.equal(intent.step, 4);
+  assert.deepEqual(intent.options.map(([id]) => id), ['no', 'yes', 'pending']);
+  const old = resolveChoices({ dev: ['remote'], runtime: ['server'], external: 'yes' });
+  assert.equal(old.remoteRegistry, 'pending');
+  assert.equal(old.remoteTypes, undefined);
+  const enabled = choose(old, 'remoteRegistry', 'yes');
+  const server = choose(enabled, 'remoteTypes', 'server');
+  assert.match(generateProject(enabled, revision), /资源类型待决定/);
+  assert.doesNotMatch(generateProject(enabled, revision), /### 远程资源登记|必要参数/);
+  for (const value of ['no', 'pending']) {
+    const changed = choose(server, 'remoteRegistry', value);
+    assert.equal(changed.remoteTypes, undefined);
+    assert.deepEqual(choose(changed, 'remoteRegistry', 'yes'), enabled);
+    const md = generateProject(changed, revision);
+    assert.doesNotMatch(md, /### 远程资源登记|必要参数|SERVER-A|DB-B/);
+    if (value === 'no') assert.doesNotMatch(md, /远程资源登记/);
+    else assert.match(md, /远程资源登记.*待决定是否采用/);
+  }
+  assert.equal(generateProject(server, revision, old), generateProject(old, revision));
+  assert.deepEqual(accessHints(server), accessHints(old));
+});
+
+test('RRG AC02 maintenance prompts cover conflicts and preserve a single source and unrelated text', () => {
+  const guide = readFileSync(path.join(root, 'supporting-library/skills/maintain-docs/SKILL.md'), 'utf8').split('## 远程资源登记')[1];
+  assert.match(guide, /唯一正本.*只留相对链接.*不双写/);
+  assert.match(guide, /重复别名.*确认前不新增、不覆盖/);
+  assert.match(guide, /仅改目标行.*保留其他记录和无关正文/);
+  assert.match(guide, /原行改为“停用”.*保留别名/);
+  assert.match(guide, /不改授权状态/);
+  const server = resolveChoices({ remoteRegistry: 'yes', remoteTypes: ['server'] });
+  const both = choose(server, 'remoteTypes', 'database');
+  const md = generateProject(both, revision);
+  assert.match(md, /新增前.*查重.*勿覆盖/);
+  assert.equal(md.replace(/^\| .*DB-B.*\n/m, ''), generateProject(server, revision));
+  assert.equal(md.replace(/^\| .*SERVER-A.*\n/m, ''), generateProject(choose(both, 'remoteTypes', 'server'), revision));
+  assert.equal(md.replace(/### 远程资源登记[\s\S]*?(?=### 授权依据)/, ''),
+    generateProject(choose(both, 'remoteRegistry', 'no'), revision));
+});
+
+test('RRG AC03 a single conditional table lists only the chosen parameter names and references SMG', () => {
+  const answers = { hosting: 'local', remoteRegistry: 'yes', remoteTypes: ['server', 'database', 'server', 'unknown-example'] };
+  const md = generateProject(resolveChoices(answers), revision, answers);
+  assert.deepEqual(accessHints(answers), {});
+  assert.doesNotMatch(md, /unknown-example/);
+  const template = readFileSync(path.join(root, 'supporting-library/templates/PROJECT.md'), 'utf8');
+  for (const text of [template, md]) {
+    assert.equal(text.split('### 远程资源登记').length, 2);
+    assert.equal(text.split('### 授权依据').length, 2);
+    const section = text.split('### 远程资源登记')[1].split('### 授权依据')[0];
+    assert.ok(section.includes('| 资源别名 | 类型 | 环境 | 用途 | 负责方 | 必要参数清单（仅名称） | 配置正本引用 | 凭据说明引用 | 登记状态 |'));
+    const rows = section.split(/\r?\n/).filter(line => line.startsWith('| 〈如 '));
+    assert.equal(rows.length, 2);
+    assert.match(rows[0], /SERVER-A.*Linux 服务器.*地址或位置引用、端口或服务标识、连接方式说明/);
+    assert.doesNotMatch(rows[0], /数据库名称/);
+    assert.match(rows[1], /DB-B.*数据库.*数据库名称、连接方式说明/);
+    for (const row of rows) assert.ok(row.endsWith('| 待补 | [SMG 授权依据](#授权依据) | 待填写 |'));
+    assert.match(section, /待填写、已登记或停用.*不代表已配置、可连接或已获授权/);
+  }
+});
 
 test('the migration notice keeps the guide, existing drafts and non-Dot routes reachable', () => {
   const guide = 'supporting-library/examples/dot-project-bootstrap/README.md';
@@ -217,6 +279,8 @@ test('explicit Web choices retain the same engineering sections and continuation
   const cases = presets.map(p => resolveChoices(p.choices));
   const agent = resolveChoices(presets.find(p => p.id === 'agent').choices);
   cases.push(choose(choose(choose(agent, 'ci', 'no'), 'dev', 'remote'), 'external', 'ai'));
+  cases.push(resolveChoices({ ...cases[0], remoteRegistry: 'no' }));
+  cases.push(resolveChoices({ ...cases[0], remoteRegistry: 'yes', remoteTypes: ['server', 'database'] }));
   for (const expected of cases) {
     const args = ['hosting=' + expected.hosting, expected.codex === 'yes' ? 'governance=full' : 'governance=basic',
       ...Object.entries(expected).filter(([id]) => id !== 'hosting').map(([id, value]) => id + '=' + value)];

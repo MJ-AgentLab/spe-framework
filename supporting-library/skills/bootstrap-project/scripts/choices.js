@@ -54,6 +54,11 @@ const trackedHosting = { hosting: 'github' };
 const withPr = { hosting: 'github', pullRequests: 'yes' };
 const withCi = { hosting: 'github', ci: 'yes' };
 
+export const remoteResourceTypes = [
+  { id: 'server', label: 'Linux 服务器', example: 'SERVER-A', parameters: '地址或位置引用、端口或服务标识、连接方式说明' },
+  { id: 'database', label: '数据库', example: 'DB-B', parameters: '地址或位置引用、端口或服务标识、数据库名称、连接方式说明' },
+];
+
 function field(id, step, label, phase, options, { multiple = false, when = {} } = {}) {
   return { id, step, label, phase, options, multiple, when };
 }
@@ -163,6 +168,15 @@ export const fields = [
     pending, ai,
   ], { when: withCi }),
   field('external', 4, '外部服务', 'C', toggle),
+  field('remoteRegistry', 4, '远程资源登记', 'C', [
+    ['no', '不采用', '省略登记章节。'],
+    ['yes', '采用', '选择资源类型，在 PROJECT 中按需登记。实际配置由用户自行完成。'],
+    ['pending', '待决定', '仅保留是否登记的未决事项。'],
+  ]),
+  field('remoteTypes', 4, '登记的资源类型', 'C', [
+    ...remoteResourceTypes.map(({ id, label, parameters }) => [id, label, '按需列出参数名称，如' + parameters + '。']),
+    pending,
+  ], { multiple: true, when: { remoteRegistry: 'yes' } }),
 ];
 
 export function isApplicable(field, choices) {

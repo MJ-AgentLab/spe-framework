@@ -6,6 +6,8 @@
 
 ## 未发布
 
+- [初始化](supporting-library/skills/bootstrap-project/SKILL.md#远程资源登记)可按选择生成远程资源登记表，仅提示所需参数名称。新增、变更或停用资源时，按[维护指引](supporting-library/skills/maintain-docs/SKILL.md#远程资源登记)更新唯一正本。已有手写记录时请先查看[草稿接续限制](docs/remote-resource-registry/VERIFICATION.md#手写草稿的接续限制)。
+
 - 个人项目初始化会按已确认的选项提示[需要核对的身份与权限](standards/execution/secrets-management.md)。后续接入或停用服务时，从 PROJECT 找到原说明，只更新受影响的记录。见[数据库演进和本地 Git 保护示例](supporting-library/examples/secrets-management/README.md)。
 
 - [项目初始化](supporting-library/skills/bootstrap-project/SKILL.md)沿用三个基础问题，在差异中确认单主线 GitHub Flow 或双主线 Git Flow。Workflow 默认执行，旧维护分支、草稿与未升级策略保持原意。显式模型补充[有序回灌和提交检查](supporting-library/examples/git-workspace/README.md)。SPE 自身仍按现行单主线、merge commit 及提交规则交付。

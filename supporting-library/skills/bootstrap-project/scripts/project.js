@@ -1,5 +1,5 @@
 
-import { accessHints, describeChoices, platformVerification, resolveChoices, selectedModel } from './choices.js';
+import { accessHints, describeChoices, platformVerification, remoteResourceTypes, resolveChoices, selectedModel } from './choices.js';
 
 export const continuation = [
   '请根据这份 PROJECT.md 接续项目定义。先简要复述已选工程配置与关键未决事项。',
@@ -53,8 +53,26 @@ function accessLines(answers) {
   ];
 }
 
+function registryLines({ remoteRegistry, remoteTypes }) {
+  if (remoteRegistry === 'no') return [];
+  if (remoteRegistry === 'pending') return ['- **远程资源登记**　待决定是否采用。', ''];
+  const types = remoteResourceTypes.filter(({ id }) => remoteTypes.includes(id));
+  if (!types.length) return ['- **远程资源登记**　已选择采用，资源类型待决定。', ''];
+  return [
+    '### 远程资源登记', '',
+    '每项资源一行。请替换示例别名，新增前在项目内查重，重名时先确认，勿覆盖。只列必要参数名称，敏感信息仅写无值引用。凭据说明指向已有授权依据或无值说明。', '',
+    '| 资源别名 | 类型 | 环境 | 用途 | 负责方 | 必要参数清单（仅名称） | 配置正本引用 | 凭据说明引用 | 登记状态 |',
+    '|---|---|---|---|---|---|---|---|---|',
+    ...types.map(({ example, label, parameters }) =>
+      `| 〈如 ${example}〉 | ${label} | 待填写 | 待填写 | 待填写 | ${parameters} | 待补 | [SMG 授权依据](#授权依据) | 待填写 |`),
+    '',
+    '登记状态选待填写、已登记或停用。变更或停用时更新原行。已登记仅表示文档已填写，不代表已配置、可连接或已获授权。实际配置由用户自行完成。', '',
+  ];
+}
+
 export function generateProject(choices, revision, answers = choices) {
-  const items = describeChoices(choices, answers);
+  // Render the registry once, using explicit answers only.
+  const items = describeChoices(choices, answers).filter(({ id }) => !['remoteRegistry', 'remoteTypes'].includes(id));
   const linesFor = (phase) => items.filter((item) => item.phase === phase)
     .map(({ label, status, labels }) => '- **' + label + '**　' + status + '。' + labels.join('、'));
   const evidence = /^[0-9a-f]{40}$/.test(revision)
@@ -111,6 +129,7 @@ export function generateProject(choices, revision, answers = choices) {
     ...linesFor('C'),
     '',
     ...platformStatus,
+    ...registryLines(active),
     '### 授权依据',
     '',
     '状态为待核对。已有责任分工为计划。执行需授权的操作前，记录授权方、对象、环境、范围与依据。',

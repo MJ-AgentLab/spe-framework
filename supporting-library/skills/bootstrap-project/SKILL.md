@@ -36,6 +36,20 @@ git --no-optional-locks status --porcelain=v1 --ignored --untracked-files=all
 
 **分支模型与默认流程。** 在适用差异中确认 `model=github-flow`（常规任务往返 main）、`model=git-flow`（常规任务往返 develop，独立 release 和 hotfix 从核实基线开始并有序回灌）或 `model=existing`（沿用既有策略）。没有决定时保留建议或显式传入 `model=pending`。三者均不由托管或工作区推断。Workflow 默认执行实施、审查、独立验证、接受及交接，按已选载体存证。`workflow` 仅接续旧答案，`branches=stable` 始终保留长期维护线含义，明确切换新模型后另查失效项。旧回答 `branches=pending` 或 `branches=ai` 仍待确认。显式 `model` 优先于旧回答，包括重新设为待定。
 
+### 远程资源登记
+
+在“资源与环境”中单独问“是否在 PROJECT 登记远程资源？”开发环境、运行环境和外部服务的选择均不代替回答。个人和团队项目沿用同一流程。
+
+| 选择 | 草稿内容 |
+|---|---|
+| 不采用（`remoteRegistry=no`） | 省略登记章节和参数提示。 |
+| 待决定（`remoteRegistry=pending` 或尚未回答） | 只留是否采用的未决事项。 |
+| 采用（`remoteRegistry=yes`） | 再选 Linux 服务器（`remoteTypes=server`）、数据库（`remoteTypes=database`）或两者（`remoteTypes=server,database`）。类型待定（`remoteTypes=pending`）时只记未决项。 |
+
+选定类型后，按 [PROJECT 登记表](../../templates/PROJECT.md#远程资源登记)由工程师逐项填写。只提示参数名称，敏感项仅写无值引用，凭据说明指向已有 SMG 授权依据或无值说明。登记不触发授权核验，不查找、读取或复用实际连接配置，不生成或执行连接及配置命令，不测试资源。用户自行配置并判断可用性。
+
+切回不采用或待决定会清除类型选择。已有手写登记时保留原文，按[文档维护指引](../maintain-docs/SKILL.md#远程资源登记)人工核对变更，不用新草稿覆盖。
+
 ### 调用与接续
 
 在 SPE 检出根用 Node.js 22 和 Git 运行[只读脚本](scripts/draft.mjs)。业务目标由对话接续。下例依次查看工程缺项，再按已有答案的另一种顺序预览选择和裁剪。
