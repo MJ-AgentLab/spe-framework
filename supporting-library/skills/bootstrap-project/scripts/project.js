@@ -1,5 +1,5 @@
 
-import { accessHints, describeChoices, platformVerification, remoteResourceTypes, resolveChoices, selectedModel } from './choices.js';
+import { accessHints, assetPlacement, describeChoices, platformVerification, remoteResourceTypes, resolveChoices, selectedModel } from './choices.js';
 
 export const continuation = [
   '请根据这份 PROJECT.md 接续项目定义。先简要复述已选工程配置与关键未决事项。',
@@ -53,6 +53,36 @@ function accessLines(answers) {
   ];
 }
 
+function assetLines(active) {
+  const placement = assetPlacement(active);
+  const remote = placement.assetStorage === 'remote';
+  const lines = [
+    '### 工程资产中心（EAC）', '',
+    '**存储位置**　' + (placement.confirmed ? '已选择 ' + (remote ? 'Remote（远程）' : 'Local（本地）') : '建议 Local（本地），待确认') + '。',
+    '**EAC 位置参数**　`' + JSON.stringify(placement) + '`', '',
+  ];
+  if (remote) {
+    const server = active.remoteRegistry === 'yes' && active.remoteTypes.includes('server');
+    lines.push(
+      '待配置。局域网 Linux Runner 或指定资产服务器优先复用已有登记。' +
+        (server ? '按资源别名引用[远程资源登记](#远程资源登记)中的配置来源、用途和负责人。' :
+          '当前未选服务器登记，先核对项目的 RRG 正本和资源别名，不自动更改登记选择。'),
+      '登记关闭、冲突或缺项时保持待配置。个人项目沿用 [SMG 授权依据](#授权依据)，团队沿用项目授权流程。' +
+        '已登记不代表已授权或可用。框架仅用第二个独立本地根模拟，实际传交由项目自行配置。', '',
+    );
+  } else {
+    const suggestion = active.workspace === 'bare' ? '可选项目级 `_engineering-assets`。' :
+      active.workspace === 'clone' ? '可选仓库同级 `<project>-assets`。' : '待核实工作区布局。';
+    lines.push('优先复用项目专属的树外根。' + suggestion + '无需额外远程凭据。', '');
+  }
+  lines.push(
+    '**配置来源引用**　待补。由项目负责人确认批准根别名、权限、容量预算和余量，未确认前不写入。位置选择本身不授权。',
+    '切换位置或新增环境、资产时复核绑定、预算、恢复责任与权限。新根只用于新批次，旧引用沿原根和原路径读取。' +
+      '初始化不建目录，不安排备份作业。', '',
+  );
+  return lines;
+}
+
 function registryLines({ remoteRegistry, remoteTypes }) {
   if (remoteRegistry === 'no') return [];
   if (remoteRegistry === 'pending') return ['- **远程资源登记**　待决定是否采用。', ''];
@@ -71,8 +101,8 @@ function registryLines({ remoteRegistry, remoteTypes }) {
 }
 
 export function generateProject(choices, revision, answers = choices) {
-  // Render the registry once, using explicit answers only.
-  const items = describeChoices(choices, answers).filter(({ id }) => !['remoteRegistry', 'remoteTypes'].includes(id));
+  // Placement and the registry each have a single section, based on explicit answers.
+  const items = describeChoices(choices, answers).filter(({ id }) => !['assetStorage', 'remoteRegistry', 'remoteTypes'].includes(id));
   const linesFor = (phase) => items.filter((item) => item.phase === phase)
     .map(({ label, status, labels }) => '- **' + label + '**　' + status + '。' + labels.join('、'));
   const evidence = /^[0-9a-f]{40}$/.test(revision)
@@ -124,6 +154,7 @@ export function generateProject(choices, revision, answers = choices) {
     '',
     ...linesFor('P'),
     '',
+    ...assetLines(active),
     '## 条件适用（C）',
     '',
     ...linesFor('C'),
