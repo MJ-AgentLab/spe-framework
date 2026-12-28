@@ -192,6 +192,150 @@ test('EAP AC03–04 · 未核定的根不写入，获批替代根可复用且不
   assert.deepEqual(checked.receipt, old.receipt)
 })
 
+// 合成项目的审批输入，非 EAC 权限探测。实际提问次数由独立验收从目标入口取证。
+test('ERA AC01–06 · 新根一次决定跨工作复用，变更或失效不能沿用，逐批检查不变', async t => {
+  const { local, root, other, home } = fixture(t)
+  const scope = {
+    project: local.project, rootId: 'volume-a/root-1', parentId: 'volume-a/parent-1',
+    rootAccess: 'maintainers', parentAccess: 'group-a', canDelete: true, canReplace: false,
+    responsible: 'team-a', use: 'dev-evidence',
+  }
+  const record = path.join(home, 'project-review.json')
+  const previous = path.join(home, 'previous-batch.json')
+  const old = JSON.stringify({ scope, level: 'batch', status: 'accepted', by: scope.responsible })
+  writeFileSync(previous, old, { flag: 'wx' })
+  let current = previous
+  const read = () => JSON.parse(readFileSync(current))
+  function save(review) {
+    writeFileSync(record, JSON.stringify(review))
+    current = record
+  }
+
+  // 项目侧的合成核定。待办和决定从根外重读，只有核定结果传入 EAC。
+  const prompts = []
+  function assess(workId, {
+    review = read(), facts = scope, evidence = 'verified', platformAllows = true,
+    rootAuthorized = true, keepRoot = false, answer,
+  } = {}) {
+    if (evidence !== 'verified') return 'verify-evidence'
+    if ([facts.rootAccess, facts.parentAccess].includes('unknown') ||
+        typeof facts.canDelete !== 'boolean' || typeof facts.canReplace !== 'boolean') return 'unknown'
+    if (!rootAuthorized) return 'unauthorized-root'
+    if (!platformAllows) return 'forbidden'
+    if (!facts.canDelete && !facts.canReplace) {
+      save({ ...review, status: 'resolved' })
+      return 'ordinary'
+    }
+    if (review.level !== 'root' || review.status === 'resolved') {
+      save({ level: 'root', scope: facts, alternative: 'SAFE-ROOT', status: 'suggested' })
+      return 'suggested'
+    }
+    if (Object.keys(scope).some(key => review.scope[key] !== facts[key])) return 'changed'
+    if (review.status === 'suggested' && keepRoot) {
+      prompts.push(workId)
+      save({ ...review, status: 'pending' })
+      return 'pending'
+    }
+    if (review.status === 'pending' && answer?.accept === true) {
+      if (answer.by !== facts.responsible) return 'unauthorized-acceptor'
+      save({ ...review, status: 'accepted', by: answer.by, ref: answer.ref })
+      return 'accepted'
+    }
+    if (review.status !== 'accepted') return 'stop-' + review.status
+    return review.by === facts.responsible ? 'reuse' : 'unauthorized-acceptor'
+  }
+
+  function request(workId, expected, options) {
+    const step = assess(workId, options)
+    assert.equal(step, expected, workId)
+    const approved = ['ordinary', 'accepted', 'reuse'].includes(step)
+    return {
+      ...local, identity: { ...identity, workId }, sourceRef: workId + '/index.json',
+      binding: { ...local.binding, approved },
+    }
+  }
+  async function blocked(workId, expected, options) {
+    const inventory = () => readdirSync(root, { recursive: true }).sort()
+    const before = inventory()
+    stopped(await archive(request(workId, expected, options)), 'pending-configuration', 'binding')
+    assert.deepEqual(inventory(), before, expected)
+  }
+  const receipts = []
+  async function confirmed(workId, expected, options, worktree = local.worktree) {
+    const input = request(workId, expected, options)
+    const result = await archive({ ...input, worktree })
+    assert.equal(result.status, 'confirmed')
+    assert.equal(result.reused, false)
+    assert.equal(result.capacity.status, 'sufficient')
+    assert.equal(result.receipt.relativePath, 'evidence/dev/' + workId + '/run-01/manifest.json')
+    assert.equal(JSON.stringify(result.manifest).includes('decision-'), false)
+    receipts.push({ id: input.identity, receipt: result.receipt })
+  }
+
+  // 单批许可不能升格。先建议安全位置，仍选原根时仅向有权负责人询问一次。
+  const answer = { by: scope.responsible, accept: true, ref: 'decision-1' }
+  await blocked('ERA-A', 'suggested')
+  assert.equal(read().alternative, 'SAFE-ROOT')
+  await blocked('ERA-A', 'stop-suggested', { answer })
+  await blocked('ERA-A', 'forbidden', { keepRoot: true, platformAllows: false })
+  assert.deepEqual(prompts, [])
+  await blocked('ERA-A', 'pending', { keepRoot: true })
+  await blocked('ERA-A', 'stop-pending', { answer: { by: scope.responsible } })
+  await blocked('ERA-A', 'unauthorized-acceptor', { answer: { ...answer, by: 'other' } })
+  await blocked('ERA-A', 'forbidden', { platformAllows: false, answer })
+  assert.equal(read().status, 'pending')
+  await confirmed('ERA-A', 'accepted', { answer })
+  await confirmed('ERA-B', 'reuse', {}, other)
+  assert.deepEqual(prompts, ['ERA-A'])
+  const review = read()
+  assert.equal(review.ref, answer.ref)
+
+  for (const change of [
+    { project: 'Other' }, { rootId: 'volume-b/root-2' }, { rootId: 'volume-a/rebuilt' },
+    { parentId: 'volume-a/new-parent' }, { rootAccess: 'team-b' }, { parentAccess: 'group-b' },
+    { canReplace: true }, { responsible: 'team-b' }, { use: 'prod-evidence' },
+  ]) await blocked('ERA-C', 'changed', { facts: { ...scope, ...change } })
+
+  // 各负例独立改变一项，换工作重试也不能放行或催问。
+  for (const [reason, options] of [
+    ['unknown', { facts: { ...scope, rootAccess: 'unknown' } }],
+    ['unknown', { facts: { ...scope, parentAccess: 'unknown' } }],
+    ['unknown', { facts: { ...scope, canDelete: undefined } }],
+    ['unknown', { facts: { ...scope, canReplace: undefined } }],
+    ['verify-evidence', { evidence: 'missing' }], ['verify-evidence', { evidence: 'conflict' }],
+    ['forbidden', { platformAllows: false }], ['unauthorized-root', { rootAuthorized: false }],
+    ['unauthorized-acceptor', { review: { ...review, by: 'other' } }],
+    ...['pending', 'rejected', 'revoked', 'expired'].map(status => ['stop-' + status, { review: { ...review, status } }]),
+  ]) {
+    for (const id of ['ERA-C', 'ERA-D']) await blocked(id, reason, options)
+  }
+  assert.deepEqual(prompts, ['ERA-A'])
+  assert.deepEqual(read(), review)
+  const candidate = request('ERA-C', 'reuse')
+  stopped(await archive({ ...candidate, approvedMaterials: false }), 'pending-configuration', 'approval')
+  const space = { ...candidate.binding.space, quotaRemaining: 0 }
+  stopped(await archive({ ...candidate, binding: { ...candidate.binding, space } }), 'insufficient', 'capacity')
+  assert.equal(existsSync(path.join(root, 'evidence/dev/ERA-C')), false)
+  await confirmed('ERA-C', 'reuse', { evidence: 'verified' })
+
+  // 风险消除后普通核定。原事实完全重现时也须另作决定。
+  await confirmed('ERA-D', 'ordinary', { facts: { ...scope, canDelete: false } })
+  assert.equal(read().status, 'resolved')
+  await blocked('ERA-E', 'suggested')
+  assert.deepEqual(prompts, ['ERA-A'])
+  await blocked('ERA-E', 'pending', { keepRoot: true })
+  await confirmed('ERA-E', 'accepted', { answer: { ...answer, ref: 'decision-2' } })
+  assert.equal(read().ref, 'decision-2')
+  assert.deepEqual(prompts, ['ERA-A', 'ERA-E'])
+  assert.equal(readFileSync(previous, 'utf8'), old)
+  for (const { id, receipt } of receipts) {
+    const checked = await readAsset({ ...local, worktree: other, identity: id, expectedSha256: receipt.sha256 })
+    assert.deepEqual(checked.receipt, receipt)
+    assert.equal(checked.integrity, 'passed')
+    assert.equal(checked.retrieval, 'passed')
+  }
+})
+
 test('AC03 · 工作树、关联树、Git 区、待回收区及其祖先，路径联接和网络路径都拒绝', async t => {
   const { local, home, other, pending, root, git } = fixture(t)
   const gitDir = git(other, 'rev-parse', '--absolute-git-dir')

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync } from 'node:fs'
+import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { hostname, tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
@@ -29,6 +29,20 @@ test('SPC · 固定提交的包从目标目录补缺，拒绝缺失或错误的�
   assert.ok(realpathSync.native(packageRoot).startsWith(dir + path.sep))
   const manifest = verifyPlugin(packageRoot, manifestSha256)
   assert.equal(manifest.sourceCommit, commit)
+  assert.equal(manifest.pluginVersion, '0.1.1')
+  assert.equal(manifest.acceptanceReference,
+    manifest.sourceRepository + '/blob/' + commit + '/plans/ERA-eac-root-acceptance/ACCEPTANCE.md')
+  assert.equal(receipt.acceptanceReference, manifest.acceptanceReference)
+  const entry = readFileSync(path.join(packageRoot, 'skills/bootstrap-project/SKILL.md'), 'utf8')
+  assert.ok(entry.includes('`spe-framework` ' + manifest.pluginVersion + ' '))
+  const resources = [
+    'supporting-library/skills/bootstrap-project/REFERENCE.md',
+    'standards/documentation/engineering-assets.md', 'supporting-library/templates/PROJECT.md',
+  ].map(file => readFileSync(path.join(packageRoot, 'resources', file), 'utf8'))
+  for (const text of [entry, ...resources]) {
+    assert.match(text, /根级风险接受/)
+    assert.doesNotMatch(text, /不沿用旧例外|既往个案不能作为本次授权/)
+  }
   const scripts = path.join(packageRoot, 'resources/supporting-library/skills/bootstrap-project/scripts')
 
   function run(digest, script, ...args) {
@@ -51,6 +65,12 @@ test('SPC · 固定提交的包从目标目录补缺，拒绝缺失或错误的�
   assert.equal(state.source.pluginVersion, manifest.pluginVersion)
   assert.equal(state.answers.hosting, 'local')
   assert.deepEqual(state.questions.map(q => q.id), ['workspace'])
+  const local = run(manifestSha256, 'draft.mjs', 'draft', 'hosting=local', 'workspace=bare',
+    'governance=basic', 'assetStorage=local', 'rootAlias=EXISTING-A')
+  assert.equal(local.status, 0, local.stderr)
+  assert.match(local.stdout, /根级风险接受.*仅在适用时/)
+  assert.match(local.stdout, /Work ID.*批次.*不再询问/)
+  assert.ok(local.stdout.includes('spe-framework ' + manifest.pluginVersion + ' · manifest SHA-256 ' + manifestSha256))
 
   function refused(result) {
     assert.equal(result.status, 1)

@@ -1,6 +1,8 @@
 # 在目标项目调用 SPE
 
-**本地候选，尚待真实客户端验收。** 有已核验的安装包和配套取件回执时，在已关联的目标项目中使用唯一公开入口 `bootstrap-project`。目标端需要 Node.js 22，采用 Git 时准备 Git。无需另取 SPE 仓库。已有源码检出的使用者可沿用[源码指南](../supporting-library/skills/bootstrap-project/SKILL.md)。
+**ERA 0.1.1 本地候选，尚待真实客户端验收。** 有已核验的安装包和配套取件回执时，在已关联的目标项目中使用唯一公开入口 `bootstrap-project`。目标端需要 Node.js 22，采用 Git 时准备 Git。无需另取 SPE 仓库。已有源码检出的使用者可沿用[源码指南](../supporting-library/skills/bootstrap-project/SKILL.md)。
+
+[SPC 0.1.0](https://github.com/MJ-AgentLab/spe-framework/issues/44#issuecomment-8145531635) 及其原清单、回执和验证器按原版本保留。后继包使用全新输出目录、同版验证器和独立回执。不得覆盖旧制品、安装副本或混用不同版本的取件依据。
 
 ## 给项目负责人
 
@@ -9,6 +11,10 @@
 > $spe-framework:bootstrap-project 我想在这个目录做一个个人读书记录工具，只在本机用 Git，先支持录入和检索。请先看已有规划，只问还缺的选择。把项目定义和验收条件交我审定，先不要初始化。
 
 应先核对项目关联、自然启动目录和已有原件。上述例子已选择本地 Git，无需再问是否托管到 GitHub。工作区布局和治理方式仍需确认。保留已有规划和手写内容，选项、推荐和明确决定分开记录。审定前只查看草稿。对准确的 PROJECT、验收条件和实际写入范围取得确认后，按所选布局初始化并核实结果。在目标项目只维护一份 PROJECT。已有冲突或版本不符时保留原件。
+
+## 已有项目定向采用
+
+从目标 README、AGENTS 和 PROJECT 回读当前采用的 SPE 版本、局部约定及根别名。先预览差异，经授权后只调整 EAC 指引、固定来源及[根级风险接受](../standards/documentation/engineering-assets.md#local-根级风险接受)记录或引用。使用源码时固定准确提交，使用插件时核对新包版本、来源提交和包外回执。写明适用范围，保留其他原文。不得对旧稿强制续写、重建项目、迁移旧批次或修改权限。再次进入项目时从目标入口核对决定仍可定位，无变化不写。
 
 ## 维护者构建与交接
 
@@ -81,4 +87,4 @@ if ($LASTEXITCODE -ne 0) { throw '未能安装指定插件' }
 codex plugin list --marketplace spe-local-check --json
 ```
 
-核对真实桌面客户端与安装环境是否一致，回读实际缓存目录和命中入口，再用同一外部清单摘要复核已安装副本。只在已关联的目标项目完成问答、审定及实际初始化。CLI 枚举不能证明客户端调用成功。按[验收清单](../plans/SPC-spe-plugin-compatibility/DESIGN.md#5-人工审定验收清单v02差异化端到端)保留结果。临时来源和安装仅在核准收尾后按具名对象清理。
+核对真实桌面客户端与安装环境是否一致，回读实际缓存目录和命中入口，再用同一外部清单摘要复核已安装副本。只在已关联的目标项目完成获准步骤。CLI 枚举不能证明客户端调用成功。按 [ERA 验收清单](../plans/ERA-eac-root-acceptance/ACCEPTANCE.md)保留结果，未改变的行为可引用[原 SPC 验收范围](../plans/SPC-spe-plugin-compatibility/DESIGN.md#5-人工审定验收清单v02差异化端到端)内的有效证据。临时来源和安装仅在核准收尾后按具名对象清理。

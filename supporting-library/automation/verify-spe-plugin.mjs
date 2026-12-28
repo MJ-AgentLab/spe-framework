@@ -8,7 +8,7 @@ export const sourceRepository = 'https://github.com/MJ-AgentLab/spe-framework';
 export const plugin = Object.freeze({
   $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
   name: 'spe-framework',
-  version: '0.1.0',
+  version: '0.1.1',
   description: '在已关联的目标项目中起草或接续 PROJECT，经审定后按所选工程配置初始化。',
   author: { name: 'MJ-AgentLab' },
   homepage: sourceRepository,
@@ -104,7 +104,7 @@ export function createManifest(sourceCommit, read) {
     exposedSkills: ['bootstrap-project'],
     runtimeDependencies: { node: '22', git: '目标 Git 检查', powershell: '仅使用独立工作区脚本时需要' },
     acceptanceReference: sourceRepository + '/blob/' + sourceCommit +
-      '/plans/SPC-spe-plugin-compatibility/DESIGN.md#5-人工审定验收清单v02差异化端到端',
+      '/plans/ERA-eac-root-acceptance/ACCEPTANCE.md',
     files,
   };
 }
