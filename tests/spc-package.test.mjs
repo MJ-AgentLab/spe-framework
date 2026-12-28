@@ -99,7 +99,7 @@ test('SPC package · exact Git blobs, portable metadata, internal references and
   const manifest = verifyPlugin(packageRoot, receipt.manifestSha256);
   assert.equal(manifest.sourceCommit, commit);
   assert.equal(manifest.sourceRepository, origin);
-  assert.equal(manifest.pluginVersion, '0.1.0');
+  assert.equal(manifest.pluginVersion, '0.1.1');
   assert.deepEqual(manifest.exposedSkills, ['bootstrap-project']);
   const metadata = parse(file('plugin.json'));
   assert.equal(metadata.$schema, 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json');

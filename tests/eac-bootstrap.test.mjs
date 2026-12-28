@@ -195,6 +195,45 @@ test('EAP AC03–04 · 手填、接入和首次封存均区分位置选择、根
   assert.match(standard, /binding\.approved.*true/)
 })
 
+test('ERA AC01/07 · 根级决定只给查阅入口，Local 不增问题，Remote 不继承', t => {
+  const { ask, draft, cwd, file, run } = fixture(t)
+  const standard = read(path.join(spe, 'standards/documentation/engineering-assets.md'))
+  const bootstrap = path.join(spe, 'supporting-library/skills/bootstrap-project')
+  const guide = read(path.join(bootstrap, 'SKILL.md'))
+  const plugin = read(path.join(bootstrap, 'plugin-entry.md'))
+  const template = read(path.join(spe, 'supporting-library/templates/PROJECT.md'))
+  const args = [...local, 'assetStorage=local', 'rootAlias=EXISTING-A']
+  const before = ask(...local)
+  const after = ask(...args)
+  assert.deepEqual(after.questions, before.questions)
+  assert.deepEqual(after.placement, { assetStorage: 'local', rootAlias: 'EXISTING-A', confirmed: true })
+  const preview = draft(...args)
+  const generated = section(preview)
+  for (const text of [standard, guide, plugin, template, generated]) {
+    assert.match(text, /根级风险接受/)
+    assert.match(text, /Work ID.*批次.*不再询问/)
+    assert.match(text, /暂停.*新写.*先建议安全的替代位置.*平台允许.*负责人明确接受/)
+    assert.doesNotMatch(text, /不沿用旧例外|既往个案不能作为本次授权/)
+  }
+  assert.match(standard, /单批.*不能.*根级/)
+  assert.match(standard, /同名.*重建/)
+  // 核对停写与恢复条件，避免只有登记表列出了状态、正文却没有处置要求。
+  assert.match(standard, /根本身存在越权读写、边界冲突或平台禁止时停止新写，不能以接受风险放行/)
+  assert.match(standard, /没有未授权删除或替换能力时无需接受记录/)
+  assert.match(standard, /风险消除后按普通路径核定，不把旧决定自动用于将来重现的风险/)
+  assert.match(standard, /依据缺失或冲突时先停写补证，证明仍适用后继续/)
+  assert.match(standard, /待决、拒绝、撤回或到期时不得放行或随批次反复催问/)
+  assert.match(generated, /根级风险接受.*仅在适用时/)
+  assert.doesNotMatch(generated, /已接受风险|riskAccepted|approvedMaterials/)
+  assert.doesNotMatch(section(draft(...local, 'assetStorage=remote')), /根级风险接受/)
+  assert.deepEqual(readdirSync(cwd), [])
+  const manual = preview.replace(/^\*\*Local 根级风险接受\*\*.*$/m, '**Local 根级风险接受**　见 R-07 第 2 版。')
+  assert.notEqual(manual, preview)
+  writeFileSync(file, manual, { flag: 'wx' })
+  run(['draft', '--resume', file, 'assetStorage=remote'], /工程段已有改写/)
+  assert.equal(read(file), manual)
+})
+
 test('AC01 · Remote 不启用登记或 CI，只有明确的服务器登记才产生引用', t => {
   const { cwd, ask, draft } = fixture(t)
   for (const args of [[], ['remoteRegistry=no'], ['remoteRegistry=yes'], ['remoteRegistry=yes', 'remoteTypes=database'],
