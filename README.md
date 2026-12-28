@@ -18,6 +18,8 @@ Software Project Engineering Framework（SPE）为工程师和 Coding Agent 提�
 
 ## 用对话开始
 
+已有独立插件候选和配套回执时，请按[在目标项目调用 SPE](docs/plugin-bootstrap.md)核实包来源。进入已关联的目标目录，调用唯一的 `bootstrap-project`，按已知材料补齐问题。人工审定前不初始化。此路径尚待真实客户端验收。
+
 已有网页向导导出的草稿时，保留原稿与来源版本，按原文接续已答内容，单独确认仍属建议的选项。无需重新下载或填写。
 
 把固定版本的 SPE 检出位置和已有的 PROJECT.md 交给 Dot 或能读文件的 Agent。SPE 默认采用 AI-native 协作。人负责决策、授权和最终接受，AI 负责规划与实施，由未参与实施的上下文独立验证。具体工具可换，步骤也可由人完成。
@@ -45,7 +47,7 @@ node supporting-library/automation/check-docs.mjs . @docs
 ```
 
 ```powershell
-node --test tests/check-docs.test.mjs tests/git-workflow.test.mjs tests/pr-readiness.test.mjs tests/project-definition-wizard.test.mjs tests/smg-bootstrap.test.mjs tests/smg-lifecycle.test.mjs tests/dmg-bootstrap.test.mjs tests/dmg-doc-lifecycle.test.mjs tests/dmg-local-assets.test.mjs tests/eac-bootstrap.test.mjs tests/eac-paths.test.mjs tests/eac-lifecycle.test.mjs tests/eac-retention.test.mjs tests/eac-integration.test.mjs tests/sad-governance.test.mjs tests/sad-assets.test.mjs
+node --test tests/check-docs.test.mjs tests/git-workflow.test.mjs tests/pr-readiness.test.mjs tests/project-definition-wizard.test.mjs tests/smg-bootstrap.test.mjs tests/smg-lifecycle.test.mjs tests/dmg-bootstrap.test.mjs tests/dmg-doc-lifecycle.test.mjs tests/dmg-local-assets.test.mjs tests/eac-bootstrap.test.mjs tests/eac-paths.test.mjs tests/eac-lifecycle.test.mjs tests/eac-retention.test.mjs tests/eac-integration.test.mjs tests/sad-governance.test.mjs tests/sad-assets.test.mjs tests/spc-entry.test.mjs tests/spc-package.test.mjs tests/spc-handoff.test.mjs
 ```
 
 文档检查会报告找不到的本地目标和锚点，外部 URL 会被跳过。Git 用例在隔离仓库内运行。[项目启动回归](tests/project-definition-wizard.test.mjs)核对共享生成函数与原有预设，用临时目录和合成的客户端读数检查交接。PR 用例使用固定输入检验合并条件与命名检查。线上 PR 工作流用事件中的标题和来源分支检查命名，实际 Issue、提交、独立试用和 Owner 决定在审查与任务记录中核对。[工作流](.github/workflows/checks.yml) · [PR 判定样例](supporting-library/examples/github-review/README.md)

@@ -1,11 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, realpathSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  accessHints, assetPlacement, describeChoices, exclusiveChoices, fields, isApplicable, legacyFields, optionsFor, presets,
-  resolveChoices, selectedModel,
-} from './choices.js';
-import { generateProject, roles } from './project.js';
+
+const installedPlugin = false;
 
 function revision() {
   const cwd = fileURLToPath(new URL('../../../../', import.meta.url));
@@ -36,6 +34,29 @@ function revision() {
   }
   return commit;
 }
+
+// The build selects the mode. Never load the generator before checking its source.
+let commit, pluginVersion, target;
+try {
+  if (installedPlugin) {
+    const packageRoot = realpathSync.native(fileURLToPath(new URL('../../../../../', import.meta.url)));
+    const { verifyPlugin } = await import('../../../automation/verify-spe-plugin.mjs');
+    ({ sourceCommit: commit, pluginVersion } = verifyPlugin(packageRoot, process.env.SPE_PLUGIN_MANIFEST_SHA256));
+    target = await import('./check-target.mjs');
+    target.separate(realpathSync.native(process.cwd()));
+  } else {
+    commit = revision();
+  }
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}
+
+const {
+  accessHints, assetPlacement, describeChoices, exclusiveChoices, fields, isApplicable, legacyFields, optionsFor, presets,
+  resolveChoices, selectedModel,
+} = await import('./choices.js');
+const { generateProject, roles } = await import('./project.js');
 
 const axes = [
   {
@@ -129,6 +150,9 @@ function select(edits) {
 
 const start = '## 工程选择（对话）';
 const end = '### 授权依据';
+const sourceLabel = '**状态：草稿** · 生成依据';
+const pluginEvidence = installedPlugin
+  ? ' · spe-framework ' + pluginVersion + ' · manifest SHA-256 ' + process.env.SPE_PLUGIN_MANIFEST_SHA256 : '';
 
 function render({ answers, choices, fields: details, questions }, commit) {
   if (!choices) throw Error('尚未回答 ' + questions[0].label);
@@ -167,9 +191,11 @@ function resume(file, commit) {
     throw Error('需要同一 SPE 提交的对话草稿，请核对原文并手工接续');
   }
   const previous = render(select(args), commit);
-  const source = previous.split('\n').find(line => line.startsWith('**状态：草稿** · 生成依据'));
-  if (!source || !text.slice(0, from).split(/\r?\n/).includes(source)) {
-    throw Error('无法确认同一 SPE 提交，请核对草稿状态和来源');
+  // A same-commit source draft keeps its original provenance. A plugin draft must match the receipt too.
+  const source = previous.split('\n').find(line => line.startsWith(sourceLabel));
+  const recorded = text.slice(0, from).split(/\r?\n/).filter(line => line.startsWith(sourceLabel));
+  if (!source || recorded.length !== 1 || ![source, source + pluginEvidence].includes(recorded[0])) {
+    throw Error('无法确认同一 SPE 提交，请核对草稿状态、来源和适用的插件回执');
   }
   if (text.slice(from, to).replaceAll('\r\n', '\n') !== previous.slice(previous.indexOf(start), previous.indexOf(end))) {
     throw Error('工程段已有改写，请按原文核对差异');
@@ -184,16 +210,18 @@ try {
   if (!['questions', 'draft'].includes(mode)) {
     throw Error('Usage: node draft.mjs (questions|draft) [--resume PROJECT.md] [FIELD=VALUE[,VALUE] ...]');
   }
-  const commit = revision();
   let prior;
   if (edits[0] === '--resume') {
     if (!edits[1]) throw Error('请指定要接续的 PROJECT.md');
-    prior = resume(edits[1], commit);
+    const project = path.resolve(edits[1]);
+    if (installedPlugin) target.checkProjectPath(realpathSync.native(process.cwd()), project);
+    prior = resume(project, commit);
     edits.splice(0, 2);
   }
   const state = select([...(prior?.args ?? []), ...edits]);
   if (mode === 'questions') {
     const { choices, ...result } = state;
+    if (installedPlugin) result.source = { sourceCommit: commit, pluginVersion };
     if (choices) {
       result.accessHints = accessHints(state.answers);
       result.placement = assetPlacement(state.answers);
@@ -201,7 +229,8 @@ try {
     console.log(JSON.stringify(result, null, 2));
   } else {
     const markdown = render(state, commit);
-    process.stdout.write(prior ? prior.update(markdown) : markdown);
+    process.stdout.write(prior ? prior.update(markdown) :
+      markdown.replace(/^\*\*状态：草稿\*\* · 生成依据.*$/m, '$&' + pluginEvidence));
   }
 } catch (error) {
   console.error(error.message);

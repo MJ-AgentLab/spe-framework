@@ -4,7 +4,7 @@
 |---|---|
 | 项目 | Software Project Engineering Framework（SPE Framework），面向工程师与 Coding Agent 的软件工程框架。 |
 | 目标 | 让采用项目能够定义范围、建立工程基线，并完成一次可复验的实际任务交付。 |
-| 阶段 | v0.2 候选已在公开仓库 `MJ-AgentLab/spe-framework` 首发。当前登记 [SPC](../plans/SPC-spe-plugin-compatibility/INTENT.md) 初始化插件化需求。见[变更记录](../CHANGELOG.md)。 |
+| 阶段 | v0.2 候选已在公开仓库 `MJ-AgentLab/spe-framework` 首发。当前按 [SPC](../plans/SPC-spe-plugin-compatibility/INTENT.md) 适配目标项目初始化入口与插件制品。见[变更记录](../CHANGELOG.md)。 |
 | 责任人 | Owner 担任本项目唯一的人类维护者，作出项目决定及最终接受。Codex 承担技术实施和验证。见[维护约定](../AGENTS.md)。 |
 
 ## 1. 项目定位与范围
@@ -15,7 +15,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 ## 2. 当前建设范围与需求
 
-本阶段纳入 [SPE 初始化插件化适配（SPC）](../plans/SPC-spe-plugin-compatibility/INTENT.md) V0.2。按[总控方案](../plans/SPC-spe-plugin-compatibility/DESIGN.md)和[计划](../plans/SPC-spe-plugin-compatibility/PLAN.md)登记唯一公开入口、目标项目初始化、独立制品与单实例验收范围。进度见[主任务 #44](https://github.com/MJ-AgentLab/spe-framework/issues/44)。
+本阶段纳入 [SPE 初始化插件化适配（SPC）](../plans/SPC-spe-plugin-compatibility/INTENT.md) V0.2。按[总控方案](../plans/SPC-spe-plugin-compatibility/DESIGN.md)和[计划](../plans/SPC-spe-plugin-compatibility/PLAN.md)适配唯一公开入口与独立制品。[候选使用说明](plugin-bootstrap.md)区分离线检查和真实客户端验收。进度见[主任务 #44](https://github.com/MJ-AgentLab/spe-framework/issues/44)。
 
 ### 历次纳入的需求
 
