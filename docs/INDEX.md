@@ -18,12 +18,15 @@
 | 从任务工作树提出 PR | [项目分支策略](../standards/version-control/workspace-policy.md) | [单主线模板](../supporting-library/templates/git/branch-policy.json) · [双长期分支示例](../supporting-library/examples/git-workspace/two-branches.json) · [创建或复用 PR](../supporting-library/skills/create-or-reuse-pr/SKILL.md) |
 | 接收需求，判断开工条件 | [需求管理标准](../standards/requirements/README.md) · [需求接收 Skill](../supporting-library/skills/intake-requirement/SKILL.md) | [INTENT 模板](../supporting-library/templates/INTENT.md) · [Intake 提纲](../supporting-library/templates/INTAKE.md) |
 | 核对 Git 基线、推进分支及收尾 | [Git 工程标准](../standards/version-control/README.md) · [工作区 Skill](../supporting-library/skills/manage-git-workspace/SKILL.md) | [工作区检查器](../supporting-library/automation/inspect-git.mjs) |
+| 发布或复查 GitHub 正式版本 | [GitHub Release 规范](../standards/collaboration/README.md#5-github-release) · [存量接入](../EXECUTION_HANDBOOK.md#2-已有项目接入existing-project-adoption) | [初始化选择](../supporting-library/skills/bootstrap-project/SKILL.md#github-release可选) · [操作示例](../standards/collaboration/README.md#操作示例与记录) |
 | 关联 Issue、审查 PR、判定合并条件 | [GitHub 协作标准](../standards/collaboration/README.md) · [PR 审查 Skill](../supporting-library/skills/review-github-change/SKILL.md) | [Issue 模板](../supporting-library/templates/github/ISSUE_TEMPLATE/task.md) · [PR 模板](../supporting-library/templates/github/PULL_REQUEST_TEMPLATE.md) · [就绪检查器](../supporting-library/automation/check-pr-readiness.mjs) · [运行样例](../supporting-library/examples/github-review/README.md) |
 | 实施、暂停或接续一项任务 | [Agent 执行标准](../standards/execution/README.md) · [执行任务 Skill](../supporting-library/skills/execute-task/SKILL.md) | [任务交接提纲](../supporting-library/templates/TASK_HANDOFF.md) |
 | 总结任务进展、交接未完成事项 | [任务总结与交接（可选）](../standards/execution/session-maintenance.md) | [在项目 AGENTS 中挂接](../EXECUTION_HANDBOOK.md#5-实例化及记录) |
 | 判断交付范围与证据 | [质量保障标准](../standards/quality/README.md) · [交付验证 Skill](../supporting-library/skills/verify-delivery/SKILL.md) | [交付证据提纲](../supporting-library/templates/DELIVERY_EVIDENCE.md) |
 
 ## 维护本仓库
+
+- GitHub 版本发布治理（RLG）的[需求](../plans/RLG-github-release/INTENT.md)、[接口核定](../plans/RLG-github-release/DESIGN.md)、[计划](../plans/RLG-github-release/PLAN.md)与[验收清单](../plans/RLG-github-release/ACCEPTANCE.md)对应[主任务 #48](https://github.com/MJ-AgentLab/spe-framework/issues/48)。
 
 - SPE 初始化插件化适配（SPC）的[需求](../plans/SPC-spe-plugin-compatibility/INTENT.md)、[总控方案](../plans/SPC-spe-plugin-compatibility/DESIGN.md)和[实施计划](../plans/SPC-spe-plugin-compatibility/PLAN.md)对应[主任务 #44](https://github.com/MJ-AgentLab/spe-framework/issues/44)。
 

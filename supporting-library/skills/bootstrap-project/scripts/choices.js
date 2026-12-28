@@ -54,6 +54,12 @@ const trackedHosting = { hosting: 'github' };
 const withPr = { hosting: 'github', pullRequests: 'yes' };
 const withCi = { hosting: 'github', ci: 'yes' };
 
+export const versionSources = {
+  version: 'VERSION',
+  package: 'package.json 的 version 字段',
+  pyproject: 'pyproject.toml 的 project.version 字段',
+};
+
 export const remoteResourceTypes = [
   { id: 'server', label: 'Linux 服务器', example: 'SERVER-A', parameters: '地址或位置引用、端口或服务标识、连接方式说明' },
   { id: 'database', label: '数据库', example: 'DB-B', parameters: '地址或位置引用、端口或服务标识、数据库名称、连接方式说明' },
@@ -113,6 +119,16 @@ export const fields = [
     ['rebase', 'Rebase merge', '将任务提交顺序接在目标分支之后。'],
     pending, ai,
   ], { when: withPr }),
+  field('githubRelease', 1, 'GitHub Release', 'C', [
+    ['no', '不采用', '省略发布规则。'],
+    ['yes', '采用', '登记唯一版本来源与正式发布规则，发布时另核授权。'],
+    pending,
+  ], { when: trackedHosting }),
+  field('versionSource', 1, '唯一版本来源', 'C', [
+    ...Object.entries(versionSources).map(([id, label]) => [id, label, '复用项目根目录下的已有文件，核实版本值。']),
+    ['manual', '手写登记', '在原 PROJECT 中写明实际文件路径和适用字段，保留已有版本来源。'],
+    pending,
+  ], { when: { ...trackedHosting, githubRelease: 'yes' } }),
   field('intent', 2, '需求原意', 'P', [
     ['docs', '仓库主题 INTENT.md', '将原意、边界和成功条件留在可版本化的文档中。'],
     ['issue', 'GitHub Issue 正文', '在同一跟踪项中保存原意与成功条件。'],
@@ -311,6 +327,7 @@ export function accessHints(answers) {
     }
     if (a.issues === 'yes') hints.issues = '使用 Issue 时核对目标仓库的具体读写动作。';
     if (a.pullRequests === 'yes') hints.pullRequests = '使用 PR 时分别核对创建、审查或合并权限。';
+    if (a.githubRelease === 'yes') hints.githubRelease = '按实际通道分别核对目标仓库的 Tag 写入和版本发布权限。';
     if (a.ci === 'yes') {
       hints.ci = '运行 CI 时优先使用原生 GITHUB_TOKEN，按 job 授予最小权限，无需新建 PAT。';
       if (a.runner === 'self') hints.runner = '实际接入自托管 Runner 时，分开核对注册权限与运行身份。';

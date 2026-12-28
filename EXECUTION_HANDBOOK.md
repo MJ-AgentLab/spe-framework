@@ -52,6 +52,8 @@ GitHub 托管且选择完善治理时，2.01 核对项目权限、套餐和实�
 
 采用个人单主线时，先核对项目归属、当前责任人、有效保护和在途工作。只有明确升级并记录生效版本后，新任务才采用新的委托方式。在途任务沿用已确认规则，保留历史记录、团队要求与已有更强保护。
 
+已有项目接入 [GitHub Release](standards/collaboration/README.md#5-github-release) 时，先对照最近一次发布的版本字段、Tag 实际提交、Release 和接受记录，查明现有入口会写哪些对象。把缺失或不一致处列为差异，确认采用范围和生效版本。按授权在原 PROJECT 或其指向的正本登记一次，保留旧历史和既有命名。更新固定规范引用后，从目标 AGENTS 经 PROJECT 试读，用已发布版本只读复查，不触发重发。若自动流程需改动，交由该项目另行实施。
+
 ## 3. 任务交付（Task Delivery）
 
 任务流程按风险和复杂度裁剪。简单且明确的单任务可以直接在任务跟踪项中保存原意和计划。复杂需求的记录位置及适用文档见[文档管理标准](standards/documentation/README.md#1-选定正本)。
@@ -65,6 +67,8 @@ GitHub 托管且选择完善治理时，2.01 核对项目权限、套餐和实�
 任务采用 Git 时，从 [Git 工作区 Skill](supporting-library/skills/manage-git-workspace/SKILL.md)选择与本次授权相符的分支、提交、同步或清理步骤。把实际分支、提交及保留位置记回任务。
 
 采用 GitHub 的项目，先从[协作标准](standards/collaboration/README.md)核对已有任务与期望关闭的范围。准备提交时可套用 [Issue 模板](supporting-library/templates/github/ISSUE_TEMPLATE/task.md)和 [PR 模板](supporting-library/templates/github/PULL_REQUEST_TEMPLATE.md)。进入审查时，用[审查 Skill](supporting-library/skills/review-github-change/SKILL.md)读取该 PR 的实际 base、head、审查及检查结果；需要离线核对时，按[输入样例](supporting-library/examples/github-review/README.md)填入项目策略和观测。写入平台前重新核对目标、状态和本次授权。
+
+项目明确选择发版时，从已接受的准确提交进入 [GitHub Release](standards/collaboration/README.md#5-github-release)。下表的普通任务流程不自动触发发布。
 
 | 环节 | 核心动作 | 最小交付依据 |
 |---|---|---|

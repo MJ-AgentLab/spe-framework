@@ -69,6 +69,20 @@ node supporting-library/skills/bootstrap-project/scripts/draft.mjs draft hosting
 
 切回不采用或待决定会清除类型选择。已有手写登记表或 PROJECT 已链接专用正本时，直接沿原文按[文档维护指引](../maintain-docs/SKILL.md#远程资源登记)人工核对变更。不要用 `--resume` 重算登记，预览可能重复生成章节。保留唯一登记、原 SMG 引用和无关正文。
 
+### GitHub Release（可选）
+
+仅在 GitHub 托管且项目需要发布时确认采用意向。先盘点已有版本文件、正式线、Tag 格式与发布入口，不从托管、合并或 CI 选择推断发布意图。用下面的参数预览一个已有 `pyproject.toml` 静态版本字段的项目，实际来源以项目文件为准。
+
+```sh
+node supporting-library/skills/bootstrap-project/scripts/draft.mjs draft hosting=github workspace=bare governance=full githubRelease=yes versionSource=pyproject
+```
+
+`versionSource` 仅在启用时适用。可选 `version`（根目录 VERSION）、`package`（package.json 的 version）、`pyproject`（pyproject.toml 的 project.version）。其他路径或动态版本用 `manual`，在同一处补写实际来源和取值方式。未确定来源时保留缺口，不生成第二份版本文件。未启用或 `githubRelease=no` 时省略发布配置。
+
+对照[GitHub Release 正本](../../../standards/collaboration/README.md#5-github-release)核实仓库、格式与 Tag 映射、正式线、触发方式、责任和授权依据。把已确认的项目选择填回 PROJECT 原段，清除不适用的建议。启用时从目标 AGENTS 经 PROJECT 打开固定版本的规范，本地未公开提交从已核实的同版检出读取。核对能否从来源推导唯一 Tag 即可，初始化不创建 Tag 或 Release。
+
+既有项目先取回现行 PROJECT、已发布记录和采用版本，按[存量接入步骤](../../../EXECUTION_HANDBOOK.md#2-已有项目接入existing-project-adoption)对照差异。已有手写段或指针时只在原处按授权修订，勿用 `--resume` 覆盖。切换来源、停用或改为本地时保留历史，复查已失效选择与未完成任务。
+
 ### 调用与接续
 
 在 SPE 检出根用 Node.js 22 和 Git 运行[只读脚本](scripts/draft.mjs)。业务目标由对话接续。下例依次查看工程缺项，再按已有答案的另一种顺序预览选择和裁剪。

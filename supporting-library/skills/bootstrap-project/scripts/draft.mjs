@@ -200,7 +200,10 @@ function resume(file, commit) {
   if (text.slice(from, to).replaceAll('\r\n', '\n') !== previous.slice(previous.indexOf(start), previous.indexOf(end))) {
     throw Error('工程段已有改写，请按原文核对差异');
   }
-  return { args, update: markdown => text.slice(0, from) +
+  const outside = text.slice(0, from) + text.slice(to);
+  // A retained heading or PROJECT template entry must not get a second registration.
+  const hasReleaseSection = /^ {0,3}(?:#{1,6}[ \t]+|[-*][ \t]+\*\*)GitHub[ \t]+Release(?:$|[ \t（(：:]|\*\*)/im.test(outside);
+  return { args, hasReleaseSection, update: markdown => text.slice(0, from) +
     markdown.slice(markdown.indexOf(start), markdown.indexOf(end)).replaceAll('\n', text.includes('\r\n') ? '\r\n' : '\n') +
     text.slice(to) };
 }
@@ -219,6 +222,9 @@ try {
     edits.splice(0, 2);
   }
   const state = select([...(prior?.args ?? []), ...edits]);
+  if (prior?.hasReleaseSection && state.answers.githubRelease === 'yes') {
+    throw Error('工程段外已有 GitHub Release 章节，请按原文核对唯一登记');
+  }
   if (mode === 'questions') {
     const { choices, ...result } = state;
     if (installedPlugin) result.source = { sourceCommit: commit, pluginVersion };

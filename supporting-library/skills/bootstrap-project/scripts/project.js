@@ -1,5 +1,8 @@
 
-import { accessHints, assetPlacement, describeChoices, platformVerification, remoteResourceTypes, resolveChoices, selectedModel } from './choices.js';
+import {
+  accessHints, assetPlacement, describeChoices, platformVerification, remoteResourceTypes,
+  resolveChoices, selectedModel, versionSources,
+} from './choices.js';
 
 export const continuation = [
   '请根据这份 PROJECT.md 接续项目定义。先简要复述已选工程配置与关键未决事项。',
@@ -99,6 +102,28 @@ function assetLines(active) {
   return lines;
 }
 
+function releaseLines({ githubRelease, versionSource, model }, revision) {
+  if (githubRelease !== 'yes') return [];
+  const source = versionSources[versionSource] ?? (versionSource === 'manual'
+    ? '待手写登记实际路径、字段或动态取值方式' : '待确认一个文件或字段');
+  const branch = ['github-flow', 'git-flow'].includes(model) ? '`main`'
+    : model === 'existing' ? '沿用现行策略，待登记正式分支名' : '建议 `main`，待确认';
+  const standard = 'standards/collaboration/README.md#5-github-release';
+  const link = /^[0-9a-f]{40}$/.test(revision)
+    ? '[发布规范](https://github.com/MJ-AgentLab/spe-framework/blob/' + revision + '/' + standard + ')'
+    : '发布规范（待固定 SPE 版本）';
+  return [
+    '### GitHub Release', '',
+    '采用同版 SPE 的' + link + '。离线查阅 `standards/collaboration/README.md` 第 5 节。', '',
+    '- **目标仓库**　待填写 `owner/repo` 或引用本项目已有的仓库登记。',
+    '- **唯一版本来源**　' + source + '。发布前核实该来源，不另存版本副本。',
+    '- **版本与 Tag 格式**　建议使用 SemVer（`MAJOR.MINOR.PATCH`）和 `v<version>`。已有映射按原约定登记。',
+    '- **正式发布线**　' + branch + '。只发布该线已验收的准确提交，记录完整 SHA。',
+    '- **触发与责任**　项目负责人或其指定维护者核实发布授权后手动触发。合并不会自动发布。',
+    '- **发布授权**　按[授权依据](#授权依据)核实目标仓库、版本、提交和获准动作。合并授权不含发布。', '',
+  ];
+}
+
 function registryLines({ remoteRegistry, remoteTypes }) {
   if (remoteRegistry === 'no') return [];
   if (remoteRegistry === 'pending') return ['- **远程资源登记**　待决定是否采用。', ''];
@@ -117,8 +142,9 @@ function registryLines({ remoteRegistry, remoteTypes }) {
 }
 
 export function generateProject(choices, revision, answers = choices) {
-  // Placement and the registry each have a single section, based on explicit answers.
-  const items = describeChoices(choices, answers).filter(({ id }) => !['assetStorage', 'remoteRegistry', 'remoteTypes'].includes(id));
+  // Render these choices only in their dedicated sections, from explicit answers.
+  const grouped = ['assetStorage', 'remoteRegistry', 'remoteTypes', 'githubRelease', 'versionSource'];
+  const items = describeChoices(choices, answers).filter(({ id }) => !grouped.includes(id));
   const linesFor = (phase) => items.filter((item) => item.phase === phase)
     .map(({ label, status, labels }) => '- **' + label + '**　' + status + '。' + labels.join('、'));
   const evidence = /^[0-9a-f]{40}$/.test(revision)
@@ -177,6 +203,7 @@ export function generateProject(choices, revision, answers = choices) {
     '',
     ...platformStatus,
     ...registryLines(active),
+    ...releaseLines(active, revision),
     '### 授权依据',
     '',
     '状态为待核对。已有责任分工为计划。执行需授权的操作前，记录授权方、对象、环境、范围与依据。',

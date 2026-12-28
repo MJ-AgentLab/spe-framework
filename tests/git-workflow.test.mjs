@@ -85,6 +85,44 @@ function fixture(t, initialBranch = 'keep') {
   return { root, author, origin, base, env, invoke, git, runInspect, inspect }
 }
 
+test('RLG · 既有无前缀 Tag 保留，按接受提交创建带注释 Tag 并只读复查', t => {
+  const { author, origin, base, git, invoke } = fixture(t, 'main')
+  const remoteTag = tag => git(author, 'ls-remote', '--tags', 'origin',
+    'refs/tags/' + tag, 'refs/tags/' + tag + '^{}')
+  git(author, 'tag', '2.3.0', base)
+  git(author, 'push', 'origin', 'refs/tags/2.3.0')
+  const history = remoteTag('2.3.0')
+  assert.equal(history, base + '\trefs/tags/2.3.0')
+
+  write(author, 'pyproject.toml', '[project]\nversion = "2.3.1"\n')
+  git(author, 'add', 'pyproject.toml')
+  git(author, 'commit', '-m', 'Accept 2.3.1')
+  const sha = git(author, 'rev-parse', 'HEAD')
+  git(author, 'commit', '--allow-empty', '-m', 'Later work')
+  git(author, 'push', 'origin', 'main')
+  assert.notEqual(git(origin, 'rev-parse', 'main'), sha)
+  assert.match(git(author, 'show', sha + ':pyproject.toml'), /^version = "2\.3\.1"$/m)
+  assert.equal(remoteTag('2.3.1'), '')
+  git(author, 'config', 'push.followTags', 'true')
+  git(author, 'tag', '-a', 'unapproved', sha, '-m', 'Local only')
+  git(author, 'tag', '-a', '2.3.1', sha, '-m', 'Release 2.3.1')
+  const ref = 'refs/tags/2.3.1'
+  assert.equal(git(author, 'rev-parse', ref + '^{commit}'), sha)
+  const standard = readFileSync(new URL('../standards/collaboration/README.md', import.meta.url), 'utf8')
+  assert.ok(standard.includes('git push --no-follow-tags origin "refs/tags/${tag}:refs/tags/${tag}"'))
+  git(author, 'push', '--no-follow-tags', 'origin', ref + ':' + ref)
+  assert.equal(remoteTag('unapproved'), '')
+  assert.deepEqual(git(origin, 'tag', '--list').split(/\r?\n/), ['2.3.0', '2.3.1'])
+  const object = git(author, 'rev-parse', ref)
+  assert.notEqual(object, sha)
+  const publishedTag = remoteTag('2.3.1')
+  assert.deepEqual(publishedTag.split(/\r?\n/), [object + '\t' + ref, sha + '\t' + ref + '^{}'])
+  assert.equal(remoteTag('2.3.1'), publishedTag)
+  assert.notEqual(invoke(author, 'tag', '2.3.1', 'HEAD').status, 0)
+  assert.equal(remoteTag('2.3.1'), publishedTag)
+  assert.equal(remoteTag('2.3.0'), history)
+})
+
 const checkTarget = fileURLToPath(new URL('../supporting-library/skills/bootstrap-project/scripts/check-target.mjs', import.meta.url))
 function checkLocation(env, cwd, args, failure) {
   const result = spawnSync(process.execPath, [checkTarget, ...args], { cwd, env, encoding: 'utf8', timeout: 15000 })
