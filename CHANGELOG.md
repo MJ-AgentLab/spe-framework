@@ -6,6 +6,8 @@
 
 ## 未发布
 
+- 新增 [SPE 初始化插件候选](docs/plugin-bootstrap.md)的构建、来源核对与目标项目问答入口。保留源码模式。实际安装与初始化尚待独立验收。
+
 - [Local EAC 默认路径](plans/EAP-local-eac-placement/INTENT.md)优先复用合格的项目专属根。新项目选择 Local 后，裸仓关联工作树默认推荐容器下的 `_engineering-assets`，普通单工作树推荐仓库同级的 `<project>-assets`。初始化仅给出建议，首次封存前需分别核实根的权限和父目录删除、替换根的风险。
 
 - [SPE 自用能力对齐](plans/SAD-spe-self-adoption/INTENT.md)明确个人单主线的工作委托和首次公开推送边界。个人预设可建议由 Codex 在明确委托后合并，通用配置保留原有分工，已有项目按确认的生效版本接续。

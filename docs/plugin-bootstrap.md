@@ -1,0 +1,84 @@
+# 在目标项目调用 SPE
+
+**本地候选，尚待真实客户端验收。** 有已核验的安装包和配套取件回执时，在已关联的目标项目中使用唯一公开入口 `bootstrap-project`。目标端需要 Node.js 22，采用 Git 时准备 Git。无需另取 SPE 仓库。已有源码检出的使用者可沿用[源码指南](../supporting-library/skills/bootstrap-project/SKILL.md)。
+
+## 给项目负责人
+
+核对客户端列出的插件来源、版本和实际加载的 Skill。预期入口为 `$spe-framework:bootstrap-project`，以客户端回读为准。如出现同名副本、来源不明或回退到源码目录，先停止。示例请求如下。
+
+> $spe-framework:bootstrap-project 我想在这个目录做一个个人读书记录工具，只在本机用 Git，先支持录入和检索。请先看已有规划，只问还缺的选择。把项目定义和验收条件交我审定，先不要初始化。
+
+应先核对项目关联、自然启动目录和已有原件。上述例子已选择本地 Git，无需再问是否托管到 GitHub。工作区布局和治理方式仍需确认。保留已有规划和手写内容，选项、推荐和明确决定分开记录。审定前只查看草稿。对准确的 PROJECT、验收条件和实际写入范围取得确认后，按所选布局初始化并核实结果。在目标项目只维护一份 PROJECT。已有冲突或版本不符时保留原件。
+
+## 维护者构建与交接
+
+从已核对的 SPE 工作树开始。将 `$commit` 与拟交付的完整提交比对。下面的 PowerShell 示例使用树外新目录，构建过程取指定提交的内容。
+
+```powershell
+$commit = git rev-parse --verify HEAD
+if ($LASTEXITCODE -ne 0) { throw '无法取得源版本' }
+$output = Join-Path ([IO.Path]::GetTempPath()) ('spe-plugin-' + [guid]::NewGuid())
+$json = node supporting-library/automation/build-spe-plugin.mjs $commit $output
+if ($LASTEXITCODE -ne 0) { throw '构建失败' }
+$receipt = $json | ConvertFrom-Json
+node supporting-library/automation/verify-spe-plugin.mjs $receipt.packageRoot $receipt.manifestSha256
+if ($LASTEXITCODE -ne 0) { throw '包验证失败' }
+```
+
+包根的 `plugin.json` 描述插件，`skills/bootstrap-project/SKILL.md` 是唯一公开入口。内部文件在 `resources/` 下按 SPE 的相对路径组织。`spc-manifest.json` 绑定来源、插件版本和逐件摘要。打包只为入口的脚本选择安装模式。源码脚本继续核 Git 提交及生成输入，不会在 Git 失败时改用安装包。
+
+构建结果为 `spe-framework/` 和同级的 `spc-receipt.json`。取件方从可信渠道单独取得回执及同版的[独立验证器](../supporting-library/automation/verify-spe-plugin.mjs)。验证器只依赖 Node.js 内置模块。不要把待验目录里现算的摘要当作预期值。缺件、摘要不符或越界时停止。
+
+下例供目标端在加载包内代码之前使用。`$trustedVerifier` 和 `$trustedReceipt` 指向包外、已核准来源的文件，`$packageRoot` 指向此次实际取件或安装的目录。先对照批准的版本和源提交，再复核制品。
+
+```powershell
+$receipt = Get-Content -LiteralPath $trustedReceipt -Raw | ConvertFrom-Json
+$result = node $trustedVerifier $packageRoot $receipt.manifestSha256
+if ($LASTEXITCODE -ne 0) { throw '停止，制品校验失败' }
+$verified = $result | ConvertFrom-Json
+foreach ($key in 'formatVersion','name','pluginVersion','sourceRepository','sourceCommit','manifestSha256','artifactSha256','acceptanceReference') {
+    if (!$verified.$key -or $verified.$key -cne $receipt.$key) { throw "回执字段不符 $key" }
+}
+```
+
+仅将核对后的清单摘要经 `SPE_PLUGIN_MANIFEST_SHA256` 传给本次脚本进程，不把它写进项目配置。
+
+| SPD 取件字段 | 核对方法 |
+|---|---|
+| `name`、`pluginVersion`、`sourceRepository`、`sourceCommit` | 对照获准来源、完整提交和包内版本。插件版本与 SPE 提交各自记录。 |
+| `formatVersion`、`manifestSha256` | 核对清单格式和原始字节摘要。清单列出公开入口、运行依赖与每个载荷文件的相对路径、长度和 SHA-256。 |
+| `artifactSha256` | 对照[同版验证器](../supporting-library/automation/verify-spe-plugin.mjs)返回的目录摘要。它覆盖按路径排序的全部文件记录，包含清单自身。重新压缩时须另记压缩文件摘要。 |
+| `acceptanceReference` 与外部签件 | 清单引用验收条件。独立审验、真实调用和接受结论须另附并绑定精确制品。 |
+
+本地试验不授予发行许可。交接时由 SPD 核对取件授权、许可证和正式渠道要求，不从其他插件推定 SPE 的许可。
+
+## 获准后的独立安装
+
+仅在真实安装获准后使用。准备与 SPE、目标项目及正式分发仓库分离的临时本地目录。将完整插件包放到该目录的 `plugins/spe-framework/`，保持包内文件不变，回执置于包外。仅在这个临时目录的 `.agents/plugins/marketplace.json` 中写入以下取件索引。
+
+```json
+{
+  "name": "spe-local-check",
+  "interface": { "displayName": "SPE Local Check" },
+  "plugins": [
+    {
+      "name": "spe-framework",
+      "source": { "source": "local", "path": "./plugins/spe-framework" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    }
+  ]
+}
+```
+
+在获准的客户端环境核实同名来源没有被占用。以下命令按本机 Codex CLI 0.147.0 帮助编写，`$catalog` 指向临时目录。命令会改变该环境的插件配置，尚未实测安装。
+
+```powershell
+codex plugin marketplace add $catalog --json
+if ($LASTEXITCODE -ne 0) { throw '未能登记临时目录' }
+codex plugin add spe-framework@spe-local-check --json
+if ($LASTEXITCODE -ne 0) { throw '未能安装指定插件' }
+codex plugin list --marketplace spe-local-check --json
+```
+
+核对真实桌面客户端与安装环境是否一致，回读实际缓存目录和命中入口，再用同一外部清单摘要复核已安装副本。只在已关联的目标项目完成问答、审定及实际初始化。CLI 枚举不能证明客户端调用成功。按[验收清单](../plans/SPC-spe-plugin-compatibility/DESIGN.md#5-人工审定验收清单v02差异化端到端)保留结果。临时来源和安装仅在核准收尾后按具名对象清理。

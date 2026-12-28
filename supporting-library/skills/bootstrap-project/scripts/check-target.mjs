@@ -5,15 +5,17 @@ import { hostname } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const installedPlugin = false;
 const spe = realpathSync.native(fileURLToPath(new URL('../../../../', import.meta.url)));
+const boundary = installedPlugin ? path.dirname(spe) : spe;
 const stat = name => lstatSync(name, { throwIfNoEntry: false });
 const contains = (parent, child) => {
   const relative = path.relative(parent, child);
   return !path.isAbsolute(relative) && relative !== '..' && !relative.startsWith('..' + path.sep);
 };
 
-function separate(root) {
-  if (contains(spe, root) || contains(root, spe)) throw Error('目标与 SPE 重叠');
+export function separate(root) {
+  if (contains(boundary, root) || contains(root, boundary)) throw Error('目标与 SPE 重叠');
 }
 
 function outsideRepository(dir) {
@@ -30,6 +32,7 @@ function before(host, expected, mode, ...args) {
   if (host !== hostname()) throw Error('主机不匹配');
   if (['GIT_DIR', 'GIT_COMMON_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY']
     .some(key => process.env[key])) throw Error('Git 写入位置被环境变量覆盖');
+  if (installedPlugin && mode !== '--path') throw Error('插件仅核对已关联的目标目录，请使用 --path');
   let actual;
   if (mode === '--path' && args.length === 1) {
     actual = args[0];
@@ -50,6 +53,9 @@ function before(host, expected, mode, ...args) {
     throw Error('实际写入位置与目标不匹配');
   }
   separate(actual);
+  if (installedPlugin && (process.cwd() !== actual || realpathSync.native(actual) !== actual)) {
+    throw Error('自然执行根与目标不匹配');
+  }
   const parent = path.dirname(actual);
   if (realpathSync.native(parent) !== parent || !lstatSync(parent).isDirectory()) throw Error('父目录重定向或无效');
   outsideRepository(parent);
@@ -105,6 +111,7 @@ function handoff(host, root, project, digest, ...association) {
   const parentMode = association[0] === '--bare-parent' ? association.splice(0, 3) : null;
   const associatedRoot = parentMode ? parentMode[1] : root;
   const direct = association.length === 1 && association[0] === '--direct';
+  if (installedPlugin && direct) throw Error('插件需要客户端关联依据，不能使用 --direct');
   if (!digest || (parentMode && (!git || direct)) || (!direct && association.length !== 2)) {
     throw Error('Usage: HOST ROOT PROJECT SHA256 [--git COMMON_DIR HEAD ENTRY [--bare-parent PARENT REF]] (CLIENT_HOST CLIENT_ROOT | --direct)');
   }
@@ -112,7 +119,7 @@ function handoff(host, root, project, digest, ...association) {
   if (!path.isAbsolute(root) || !path.isAbsolute(associatedRoot) || (!direct && association[1] !== associatedRoot)) {
     throw Error('关联目录不匹配或非绝对路径');
   }
-  if (realpathSync.native(process.cwd()) !== associatedRoot || (parentMode && process.cwd() !== associatedRoot)) {
+  if (realpathSync.native(process.cwd()) !== associatedRoot || ((installedPlugin || parentMode) && process.cwd() !== associatedRoot)) {
     throw Error('自然执行根与交接目录不匹配');
   }
   separate(root);
@@ -122,9 +129,12 @@ function handoff(host, root, project, digest, ...association) {
     const admin = parentMode && checkParent(associatedRoot, root, common, parentMode[2]);
     const inspector = path.join(spe, 'supporting-library/automation/inspect-git.mjs');
     const report = JSON.parse(execFileSync(process.execPath, [inspector, root, head], { encoding: 'utf8' }));
-    if (report.root !== root || report.kind === 'bare' || report.commonDir !== common || report.head.oid !== head ||
-        contains(spe, report.commonDir) || contains(spe, report.gitDir) ||
-        report.worktrees.some(tree => path.relative(spe, tree.path) === '')) throw Error('仓库身份或基线不匹配');
+    if (report.root !== root || report.kind === 'bare' || report.commonDir !== common || report.head.oid !== head) {
+      throw Error('仓库身份或基线不匹配');
+    }
+    separate(report.commonDir);
+    separate(report.gitDir);
+    for (const tree of report.worktrees) separate(tree.path);
     if (parentMode) {
       const ref = parentMode[2];
       const registered = report.worktrees.find(tree => path.normalize(tree.path) === root);
@@ -136,6 +146,14 @@ function handoff(host, root, project, digest, ...association) {
     }
   } else outsideRepository(root);
 
+  checkProjectPath(root, project);
+  const contents = readFileSync(project);
+  if (!contents.toString('utf8').trim()) throw Error('正本为空');
+  if (createHash('sha256').update(contents).digest('hex') !== digest) throw Error('正本版本不匹配');
+  console.log('本机目录与 PROJECT 内容匹配。另核实关联依据、适用远端、SPE 版本与授权。');
+}
+
+export function checkProjectPath(root, project) {
   if (!path.isAbsolute(project) || path.basename(project) !== 'PROJECT.md' ||
       path.normalize(project) !== project || !project.startsWith(root + path.sep)) {
     throw Error('须指定目标根内的 PROJECT.md 规范绝对路径');
@@ -143,22 +161,27 @@ function handoff(host, root, project, digest, ...association) {
   // Reject a redirected component before reading through it.
   let current = root;
   for (const name of project.slice(root.length + 1).split(path.sep)) {
-    if (name.toLowerCase() === '.git') throw Error('正本不能位于 Git 元数据目录');
+    if (['.git', '.bare'].includes(name.toLowerCase())) throw Error('正本不能位于 Git 元数据目录');
     current = path.join(current, name);
     if (lstatSync(current).isSymbolicLink()) throw Error('正本路径含链接');
   }
-  if (realpathSync.native(project) !== project || !lstatSync(project).isFile()) throw Error('无法定位正本文件');
-  const contents = readFileSync(project);
-  if (!contents.toString('utf8').trim()) throw Error('正本为空');
-  if (createHash('sha256').update(contents).digest('hex') !== digest) throw Error('正本版本不匹配');
-  console.log('本机目录与 PROJECT 内容匹配。另核实关联依据、适用远端、SPE 版本与授权。');
+  const info = lstatSync(project);
+  if (realpathSync.native(project) !== project || !info.isFile() || (installedPlugin && info.nlink !== 1)) {
+    throw Error('无法定位唯一正本文件');
+  }
 }
 
-try {
-  const args = process.argv.slice(2);
-  if (args[0] === '--before') before(...args.slice(1));
-  else handoff(...args);
-} catch (error) {
-  console.error(error.message);
-  process.exitCode = 1;
+if (process.argv[1] && realpathSync.native(process.argv[1]) === realpathSync.native(fileURLToPath(import.meta.url))) {
+  try {
+    if (installedPlugin) {
+      const { verifyPlugin } = await import('../../../automation/verify-spe-plugin.mjs');
+      verifyPlugin(boundary, process.env.SPE_PLUGIN_MANIFEST_SHA256);
+    }
+    const args = process.argv.slice(2);
+    if (args[0] === '--before') before(...args.slice(1));
+    else handoff(...args);
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
 }
