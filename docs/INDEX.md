@@ -24,6 +24,8 @@
 
 ## 维护本仓库
 
+- SPE 初始化插件化适配（SPC）的[需求](../plans/SPC-spe-plugin-compatibility/INTENT.md)、[总控方案](../plans/SPC-spe-plugin-compatibility/DESIGN.md)和[实施计划](../plans/SPC-spe-plugin-compatibility/PLAN.md)对应[主任务 #44](https://github.com/MJ-AgentLab/spe-framework/issues/44)。
+
 - Local EAC 默认路径优化（EAP）的[需求](../plans/EAP-local-eac-placement/INTENT.md)、[方案](../plans/EAP-local-eac-placement/DESIGN.md)和[验收计划](../plans/EAP-local-eac-placement/PLAN.md)对应[主任务 #42](https://github.com/MJ-AgentLab/spe-framework/issues/42)。
 
 - 从[工程宪法](CONSTITUTION.md)查看长期原则，从[项目定义](PROJECT.md)核对本期范围。执行前查[无值授权依据](AUTHORIZATION.md)，查找回执和恢复点时按[本地工程资产](ENGINEERING_ASSETS.md)操作。

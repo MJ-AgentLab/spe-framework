@@ -4,7 +4,7 @@
 |---|---|
 | 项目 | Software Project Engineering Framework（SPE Framework），面向工程师与 Coding Agent 的软件工程框架。 |
 | 目标 | 让采用项目能够定义范围、建立工程基线，并完成一次可复验的实际任务交付。 |
-| 阶段 | v0.2 候选已在公开仓库 `MJ-AgentLab/spe-framework` 首发。当前通过 [EAP](../plans/EAP-local-eac-placement/INTENT.md)优化本地工程资产的位置建议。见[变更记录](../CHANGELOG.md)。 |
+| 阶段 | v0.2 候选已在公开仓库 `MJ-AgentLab/spe-framework` 首发。当前登记 [SPC](../plans/SPC-spe-plugin-compatibility/INTENT.md) 初始化插件化需求。见[变更记录](../CHANGELOG.md)。 |
 | 责任人 | Owner 担任本项目唯一的人类维护者，作出项目决定及最终接受。Codex 承担技术实施和验证。见[维护约定](../AGENTS.md)。 |
 
 ## 1. 项目定位与范围
@@ -15,11 +15,13 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 ## 2. 当前建设范围与需求
 
-本阶段纳入 [Local EAC 默认路径优化（EAP）](../plans/EAP-local-eac-placement/INTENT.md) V0.1。按[方案](../plans/EAP-local-eac-placement/DESIGN.md)和[计划](../plans/EAP-local-eac-placement/PLAN.md)验证两种布局的初始化建议、首次封存准备及存量兼容性。进度见[主任务 #42](https://github.com/MJ-AgentLab/spe-framework/issues/42)。
+本阶段纳入 [SPE 初始化插件化适配（SPC）](../plans/SPC-spe-plugin-compatibility/INTENT.md) V0.2。按[总控方案](../plans/SPC-spe-plugin-compatibility/DESIGN.md)和[计划](../plans/SPC-spe-plugin-compatibility/PLAN.md)登记唯一公开入口、目标项目初始化、独立制品与单实例验收范围。进度见[主任务 #44](https://github.com/MJ-AgentLab/spe-framework/issues/44)。
 
 ### 历次纳入的需求
 
 下列记录保留各期采用范围和当时的阶段说明。实际交付与接受范围以各自的任务及 PR 记录为准。
+
+[Local EAC 默认路径优化（EAP）](../plans/EAP-local-eac-placement/INTENT.md) V0.1 按[方案](../plans/EAP-local-eac-placement/DESIGN.md)和[计划](../plans/EAP-local-eac-placement/PLAN.md)验证两种布局的初始化建议、首次封存准备及存量兼容性。见[主任务 #42](https://github.com/MJ-AgentLab/spe-framework/issues/42)与[合并记录 #43](https://github.com/MJ-AgentLab/spe-framework/pull/43)。
 
 [SPE 自用能力对齐（SAD）](../plans/SAD-spe-self-adoption/INTENT.md) V0.4 按[总体方案](../plans/SAD-spe-self-adoption/DESIGN.md)和[实施计划](../plans/SAD-spe-self-adoption/PLAN.md)验证仓库自身接入及受影响的对外行为。[主任务 #40](https://github.com/MJ-AgentLab/spe-framework/issues/40)已关闭，后续新工作按[治理切换记录](https://github.com/MJ-AgentLab/spe-framework/issues/40#issuecomment-8127207053)接续。
 
