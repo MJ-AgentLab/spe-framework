@@ -6,7 +6,7 @@
 
 | 工作 | 规则与执行入口 | 可复用的资产 |
 |---|---|---|
-| 在已关联目标中启动项目 | [插件候选取件与调用](plugin-bootstrap.md) · [适用范围](../plans/SPC-spe-plugin-compatibility/INTENT.md) | [构建](../supporting-library/automation/build-spe-plugin.mjs) · [包验证](../supporting-library/automation/verify-spe-plugin.mjs) |
+| 在已关联目标中启动项目 | [插件取件与调用](plugin-bootstrap.md) · [适用范围](../plans/SPC-spe-plugin-compatibility/INTENT.md) | [包验证](../supporting-library/automation/verify-spe-plugin.mjs) |
 | 定位正式证据或恢复点 | [选择存储位置](../supporting-library/skills/bootstrap-project/SKILL.md#工程资产中心) · [工程资产中心规则](../standards/documentation/engineering-assets.md) | [统一路径](../supporting-library/automation/eac-paths.mjs) · [归档、读回与保留预览](../supporting-library/automation/eac.mjs) · [集成测试](../tests/eac-integration.test.mjs) |
 | 用对话启动项目 | [新项目启动](../EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap) · [对话启动指南](../supporting-library/skills/bootstrap-project/SKILL.md) | [Dot 项目初始化与交接指南](../supporting-library/examples/dot-project-bootstrap/README.md) · [选择与起草](../supporting-library/skills/bootstrap-project/scripts/draft.mjs) · [核实关联并交接](../supporting-library/skills/bootstrap-project/SKILL.md#核实关联并交接) |
 | 核对个人项目的身份、凭证与授权 | [规则与五种状态](../standards/execution/secrets-management.md) · [启动指南](../supporting-library/skills/bootstrap-project/SKILL.md) | [数据库演进和 Git 保护示例](../supporting-library/examples/secrets-management/README.md) · [初始化测试](../tests/smg-bootstrap.test.mjs) · [演进与隔离 Git 测试](../tests/smg-lifecycle.test.mjs) |
@@ -25,6 +25,8 @@
 | 判断交付范围与证据 | [质量保障标准](../standards/quality/README.md) · [交付验证 Skill](../supporting-library/skills/verify-delivery/SKILL.md) | [交付证据提纲](../supporting-library/templates/DELIVERY_EVIDENCE.md) |
 
 ## 维护本仓库
+
+- SPE [源码发布](PROJECT.md#github-release)与[插件构建、留存和交接](plugin-build.md)由本仓库维护者执行。发布与制品自适配（PSA）的[需求](../plans/PSA-publishing-self-adoption/INTENT.md)、[方案](../plans/PSA-publishing-self-adoption/DESIGN.md)、[计划](../plans/PSA-publishing-self-adoption/PLAN.md)与[验收清单](../plans/PSA-publishing-self-adoption/ACCEPTANCE.md)对应[主任务 #50](https://github.com/MJ-AgentLab/spe-framework/issues/50)。
 
 - GitHub 版本发布治理（RLG）的[需求](../plans/RLG-github-release/INTENT.md)、[接口核定](../plans/RLG-github-release/DESIGN.md)、[计划](../plans/RLG-github-release/PLAN.md)与[验收清单](../plans/RLG-github-release/ACCEPTANCE.md)对应[主任务 #48](https://github.com/MJ-AgentLab/spe-framework/issues/48)。
 

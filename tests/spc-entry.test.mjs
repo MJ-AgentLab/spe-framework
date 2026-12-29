@@ -9,7 +9,7 @@ import path from 'node:path';
 import test from 'node:test';
 
 const host = hostname();
-const source = { sourceCommit: 'a'.repeat(40), pluginVersion: '0.1.1' };
+const source = { sourceCommit: 'a'.repeat(40), pluginVersion: '0.2.0' };
 const receipt = 'b'.repeat(64);
 const axes = ['hosting=local', 'workspace=bare', 'governance=full'];
 const read = file => readFileSync(file, 'utf8');
@@ -121,6 +121,7 @@ test('SPC · 接续保留手写正文与授权，关闭登记清除类型，拒�
   for (const [changed, error] of [
     [text.replace('**仓库托管**', '手写变更'), /已有改写/],
     [text.replace('spe-framework ' + source.pluginVersion, 'spe-framework 0.1.0'), /同一 SPE 提交/],
+    [text.replace('spe-framework ' + source.pluginVersion, 'spe-framework 0.1.1'), /同一 SPE 提交/],
     [text.replace(receipt, 'c'.repeat(64)), /同一 SPE 提交/],
   ]) {
     writeFileSync(project, changed);

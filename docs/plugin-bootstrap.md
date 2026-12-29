@@ -1,8 +1,8 @@
 # 在目标项目调用 SPE
 
-**ERA 0.1.1 本地候选，尚待真实客户端验收。** 有已核验的安装包和配套取件回执时，在已关联的目标项目中使用唯一公开入口 `bootstrap-project`。目标端需要 Node.js 22，采用 Git 时准备 Git。无需另取 SPE 仓库。已有源码检出的使用者可沿用[源码指南](../supporting-library/skills/bootstrap-project/SKILL.md)。
+**插件 0.2.0 的交付状态见 [PSA #50](https://github.com/MJ-AgentLab/spe-framework/issues/50)。** 真实安装和客户端验收另行安排。有已核验的安装包和配套取件回执时，在已关联的目标项目中使用唯一公开入口 `bootstrap-project`。目标端需要 Node.js 22，采用 Git 时准备 Git。无需另取 SPE 仓库。已有源码检出的使用者可沿用[源码指南](../supporting-library/skills/bootstrap-project/SKILL.md)。
 
-[SPC 0.1.0](https://github.com/MJ-AgentLab/spe-framework/issues/44#issuecomment-8145531635) 及其原清单、回执和验证器按原版本保留。后继包使用全新输出目录、同版验证器和独立回执。不得覆盖旧制品、安装副本或混用不同版本的取件依据。
+[SPC 0.1.0](https://github.com/MJ-AgentLab/spe-framework/issues/44#issuecomment-8145531635) 和 [ERA 0.1.1](https://github.com/MJ-AgentLab/spe-framework/issues/46) 及其原清单、回执和验证器按原版本保留。不得覆盖旧制品、安装副本或混用不同版本的取件依据。
 
 ## 给项目负责人
 
@@ -18,18 +18,7 @@
 
 ## 维护者构建与交接
 
-从已核对的 SPE 工作树开始。将 `$commit` 与拟交付的完整提交比对。下面的 PowerShell 示例使用树外新目录，构建过程取指定提交的内容。
-
-```powershell
-$commit = git rev-parse --verify HEAD
-if ($LASTEXITCODE -ne 0) { throw '无法取得源版本' }
-$output = Join-Path ([IO.Path]::GetTempPath()) ('spe-plugin-' + [guid]::NewGuid())
-$json = node supporting-library/automation/build-spe-plugin.mjs $commit $output
-if ($LASTEXITCODE -ne 0) { throw '构建失败' }
-$receipt = $json | ConvertFrom-Json
-node supporting-library/automation/verify-spe-plugin.mjs $receipt.packageRoot $receipt.manifestSha256
-if ($LASTEXITCODE -ne 0) { throw '包验证失败' }
-```
+SPE 维护者按[本仓库制品手册](plugin-build.md)构建和留存。取件方先核对获准版本、来源提交与独立回执。
 
 包根的 `plugin.json` 描述插件，`skills/bootstrap-project/SKILL.md` 是唯一公开入口。内部文件在 `resources/` 下按 SPE 的相对路径组织。`spc-manifest.json` 绑定来源、插件版本和逐件摘要。打包只为入口的脚本选择安装模式。源码脚本继续核 Git 提交及生成输入，不会在 Git 失败时改用安装包。
 
@@ -54,7 +43,7 @@ foreach ($key in 'formatVersion','name','pluginVersion','sourceRepository','sour
 | `name`、`pluginVersion`、`sourceRepository`、`sourceCommit` | 对照获准来源、完整提交和包内版本。插件版本与 SPE 提交各自记录。 |
 | `formatVersion`、`manifestSha256` | 核对清单格式和原始字节摘要。清单列出公开入口、运行依赖与每个载荷文件的相对路径、长度和 SHA-256。 |
 | `artifactSha256` | 对照[同版验证器](../supporting-library/automation/verify-spe-plugin.mjs)返回的目录摘要。它覆盖按路径排序的全部文件记录，包含清单自身。重新压缩时须另记压缩文件摘要。 |
-| `acceptanceReference` 与外部签件 | 清单引用验收条件。独立审验、真实调用和接受结论须另附并绑定精确制品。 |
+| `acceptanceReference` 与外部签件 | 清单和回执均须指向来源提交的验收条件。插件 0.2.0 对应 [PSA 验收清单](../plans/PSA-publishing-self-adoption/ACCEPTANCE.md)。独立审验、真实调用和接受结论分别留证。 |
 
 本地试验不授予发行许可。交接时由 SPD 核对取件授权、许可证和正式渠道要求，不从其他插件推定 SPE 的许可。
 
@@ -87,4 +76,4 @@ if ($LASTEXITCODE -ne 0) { throw '未能安装指定插件' }
 codex plugin list --marketplace spe-local-check --json
 ```
 
-核对真实桌面客户端与安装环境是否一致，回读实际缓存目录和命中入口，再用同一外部清单摘要复核已安装副本。只在已关联的目标项目完成获准步骤。CLI 枚举不能证明客户端调用成功。按 [ERA 验收清单](../plans/ERA-eac-root-acceptance/ACCEPTANCE.md)保留结果，未改变的行为可引用[原 SPC 验收范围](../plans/SPC-spe-plugin-compatibility/DESIGN.md#5-人工审定验收清单v02差异化端到端)内的有效证据。临时来源和安装仅在核准收尾后按具名对象清理。
+核对真实桌面客户端与安装环境是否一致，回读实际缓存目录和命中入口，再用同一外部清单摘要复核已安装副本。只在已关联的目标项目完成获准步骤。CLI 枚举不能证明客户端调用成功。实际安装由 SPD 另行验收。未改变的行为可引用 [ERA 验收清单](../plans/ERA-eac-root-acceptance/ACCEPTANCE.md)和[原 SPC 验收范围](../plans/SPC-spe-plugin-compatibility/DESIGN.md#5-人工审定验收清单v02差异化端到端)内的有效证据。临时来源和安装仅在核准收尾后按具名对象清理。
