@@ -1,12 +1,12 @@
 # 在目标项目调用 SPE
 
-**插件 0.3.0 为 [SPD #53](https://github.com/MJ-AgentLab/spe-framework/issues/53) 待审候选。** [市场 #310](https://github.com/MJ-AgentLab/mj-agentlab-marketplace/issues/310) 单独跟踪正式来源、安装及客户端验收。有已核验的安装包和配套取件回执时，在已关联的目标项目中使用唯一公开入口 `bootstrap-project`。目标端需要 Node.js 22，采用 Git 时准备 Git。无需另取 SPE 仓库。已有源码检出的使用者可沿用[源码指南](../supporting-library/skills/bootstrap-project/SKILL.md)。
+**插件 0.3.1 为 [SPD #53](https://github.com/MJ-AgentLab/spe-framework/issues/53) 待审候选。** [市场 #310](https://github.com/MJ-AgentLab/mj-agentlab-marketplace/issues/310) 单独跟踪正式来源、安装及客户端验收。有已核验的安装包和配套取件回执时，在已关联的目标项目中使用唯一公开入口 `bootstrap-project`。目标端需要 Node.js 22，采用 Git 时准备 Git。无需另取 SPE 仓库。已有源码检出的使用者可沿用[源码指南](../supporting-library/skills/bootstrap-project/SKILL.md)。
 
-[SPC 0.1.0](https://github.com/MJ-AgentLab/spe-framework/issues/44#issuecomment-8145531635)、[ERA 0.1.1](https://github.com/MJ-AgentLab/spe-framework/issues/46) 和 [PSA 0.2.0](https://github.com/MJ-AgentLab/spe-framework/issues/50) 及其原清单、回执和验证器按原版本保留。不得覆盖旧制品、安装副本或混用不同版本的取件依据。
+[SPC 0.1.0](https://github.com/MJ-AgentLab/spe-framework/issues/44#issuecomment-8145531635)、[ERA 0.1.1](https://github.com/MJ-AgentLab/spe-framework/issues/46)、[PSA 0.2.0](https://github.com/MJ-AgentLab/spe-framework/issues/50) 和 SPD [0.3.0](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.0) 及其原清单、回执和验证器按原版本保留。不得覆盖旧制品、安装副本或混用不同版本的取件依据。
 
 ## 给项目负责人
 
-核对客户端列出的插件来源、版本和实际加载的 Skill。预期入口为 `$spe-framework:bootstrap-project`，以客户端回读为准。如出现同名副本、来源不明或回退到源码目录，先停止。示例请求如下。
+核对客户端列出的插件来源、版本和实际加载的 Skill。预期入口为 `$spe-framework:bootstrap-project`，以客户端回读为准。如出现同名副本、来源不明或回退到源码目录，先停止。独立核验安装副本后，先按入口指向的必读文档完整读取执行步骤。入口截断、引用失效或步骤不全时停止，不凭记忆补写。示例请求如下。
 
 > $spe-framework:bootstrap-project 我想在这个目录做一个个人读书记录工具，只在本机用 Git，先支持录入和检索。请先看已有规划，只问还缺的选择。把项目定义和验收条件交我审定，先不要初始化。
 
@@ -20,7 +20,7 @@
 
 SPE 维护者按[本仓库制品手册](plugin-build.md)构建和留存。取件方先核对获准版本、来源提交与独立回执。
 
-包根的 `plugin.json` 描述插件，`skills/bootstrap-project/SKILL.md` 是唯一公开入口。`skills/bootstrap-project/agents/openai.yaml` 声明显式调用。包级 MIT 许可、README、CHANGELOG 与两份图标均纳入完整性核验。内部文件在 `resources/` 下按 SPE 的相对路径组织。`spc-manifest.json` 绑定来源、插件版本和逐件摘要。打包只为入口的脚本选择安装模式。源码脚本继续核 Git 提交及生成输入，不会在 Git 失败时改用安装包。
+包根的 `plugin.json` 描述插件，`skills/bootstrap-project/SKILL.md` 是唯一公开入口。`skills/bootstrap-project/agents/openai.yaml` 声明显式调用。[必读操作步骤](../supporting-library/spe-plugin/skills/bootstrap-project/references/bootstrap-workflow.md)位于技能目录的 `references/bootstrap-workflow.md`。验证器将该文件、包级 MIT 许可、README、CHANGELOG 与两份图标一并纳入完整性核验。其余运行资料在 `resources/` 下按 SPE 的相对路径组织。`spc-manifest.json` 绑定来源、插件版本和逐件摘要。打包时将入口的必读链接改为安装目录内的相对路径，并为入口的脚本选择安装模式。源码脚本继续核 Git 提交及生成输入，不会在 Git 失败时改用安装包。
 
 构建结果为 `spe-framework/` 和同级的 `spc-receipt.json`。取件方从可信渠道单独取得回执及同版的[独立验证器](../supporting-library/automation/verify-spe-plugin.mjs)。验证器只依赖 Node.js 内置模块。不要把待验目录里现算的摘要当作预期值。缺件、摘要不符或越界时停止。
 
@@ -45,7 +45,7 @@ foreach ($key in 'formatVersion','name','pluginVersion','sourceRepository','sour
 | `name`、`pluginVersion`、`sourceRepository`、`sourceCommit` | 对照获准来源、完整提交和包内版本。插件版本与 SPE 提交各自记录。 |
 | `formatVersion`、`manifestSha256` | 核对清单格式和原始字节摘要。清单列出公开入口、运行依赖与每个载荷文件的相对路径、长度和 SHA-256。 |
 | `artifactSha256` | 对照[同版验证器](../supporting-library/automation/verify-spe-plugin.mjs)返回的目录摘要。它覆盖按路径排序的全部文件记录，包含清单自身。重新压缩时须另记压缩文件摘要。 |
-| `acceptanceReference` 与外部签件 | 清单和回执均须指向来源提交的验收条件。0.3.0 候选对应 [SPD 验收清单](../plans/SPD-plugin-contract/ACCEPTANCE.md)，历史 0.2.0 对应 [PSA 验收清单](../plans/PSA-publishing-self-adoption/ACCEPTANCE.md)。独立审验、真实调用和接受结论分别留证。 |
+| `acceptanceReference` 与外部签件 | 清单和回执均须指向来源提交的验收条件。0.3.1 候选和 0.3.0 分别在各自源提交中对应 [SPD 验收清单](../plans/SPD-plugin-contract/ACCEPTANCE.md)，历史 0.2.0 对应 [PSA 验收清单](../plans/PSA-publishing-self-adoption/ACCEPTANCE.md)。独立审验、真实调用和接受结论分别留证。 |
 
 本版的 [MIT 许可](../supporting-library/spe-plugin/LICENSE) 适用于插件包。核实回执和验证器的文件摘要、原始来源及授权范围后再交接，市场按原件逐字节复验。源码发布、市场发行和真实安装分别核准。
 
@@ -68,7 +68,7 @@ foreach ($key in 'formatVersion','name','pluginVersion','sourceRepository','sour
 }
 ```
 
-在获准的客户端环境核实同名来源没有被占用。以下命令按本机 Codex CLI 0.147.0 帮助编写，`$catalog` 指向临时目录。命令会改变该环境的插件配置，尚未实测安装。
+在获准的客户端环境核实同名来源没有被占用。以下命令按本机 Codex CLI 0.147.0 帮助编写，`$catalog` 指向临时目录。命令会改变该环境的插件配置。使用独立的用户目录、CLI 配置、缓存和临时目录。
 
 ```powershell
 codex plugin marketplace add $catalog --json
@@ -78,4 +78,4 @@ if ($LASTEXITCODE -ne 0) { throw '未能安装指定插件' }
 codex plugin list --marketplace spe-local-check --json
 ```
 
-核对真实桌面客户端与安装环境是否一致，回读实际缓存目录和命中入口，再用同一外部清单摘要复核已安装副本。只在已关联的目标项目完成获准步骤。CLI 枚举不能证明客户端调用成功。实际安装由 SPD 另行验收。未改变的行为可引用 [ERA 验收清单](../plans/ERA-eac-root-acceptance/ACCEPTANCE.md)和[原 SPC 验收范围](../plans/SPC-spe-plugin-compatibility/DESIGN.md#5-人工审定验收清单v02差异化端到端)内的有效证据。临时来源和安装仅在核准收尾后按具名对象清理。
+核对真实桌面客户端与安装环境是否一致，回读实际缓存目录和命中入口，再用同一外部清单摘要复核已安装副本。只在已关联的目标项目完成获准步骤。依据 [AC09](../plans/SPD-plugin-contract/ACCEPTANCE.md) 比对实际显式调用传入的正文和安装入口，检查首段、必读链接及末行。CLI 枚举和脚本运行结果各自记录，不能代替正文比对。实际安装由 SPD 另行验收。未改变的行为可引用 [ERA 验收清单](../plans/ERA-eac-root-acceptance/ACCEPTANCE.md)和[原 SPC 验收范围](../plans/SPC-spe-plugin-compatibility/DESIGN.md#5-人工审定验收清单v02差异化端到端)内的有效证据。临时来源和安装仅在核准收尾后按具名对象清理。

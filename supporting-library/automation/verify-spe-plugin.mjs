@@ -8,7 +8,7 @@ export const sourceRepository = 'https://github.com/MJ-AgentLab/spe-framework';
 export const plugin = Object.freeze({
   $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
   name: 'spe-framework',
-  version: '0.3.0',
+  version: '0.3.1',
   description: '在已关联的目标项目中起草或接续 PROJECT，经审定后按所选工程配置初始化。',
   author: { name: 'MJ-AgentLab' },
   homepage: sourceRepository,
@@ -32,6 +32,7 @@ export const plugin = Object.freeze({
   },
 });
 export const entry = 'skills/bootstrap-project/SKILL.md';
+export const workflow = 'skills/bootstrap-project/references/bootstrap-workflow.md';
 export const acceptancePath = 'plans/SPD-plugin-contract/ACCEPTANCE.md';
 export const manifestName = 'spc-manifest.json';
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -81,7 +82,7 @@ export const resources = Object.freeze([
 // Package files retain their relative paths and original bytes, including the PNG.
 export const packageFiles = Object.freeze([
   'README.md', 'CHANGELOG.md', 'LICENSE', 'assets/icon.svg', 'assets/icon.png',
-  'skills/bootstrap-project/agents/openai.yaml',
+  'skills/bootstrap-project/agents/openai.yaml', workflow,
 ]);
 const payload = [...Object.keys(descriptors), entry, ...packageFiles, ...under('resources', resources)].sort();
 const record = (name, bytes) => ({ path: name, size: bytes.length, sha256: sha256(bytes) });
@@ -93,6 +94,9 @@ function checkEntry(bytes) {
       !/^description:\s*\S/m.test(header[1]) || !header[2].trim()) {
     throw Error('公开入口必须是 bootstrap-project，且包含说明和正文');
   }
+  const link = path.posix.relative(path.posix.dirname(entry), workflow);
+  if (!header[2].includes('](' + link + ')')) throw Error('公开入口缺少必读流程链接 ' + link);
+  if (!header[2].trimEnd().endsWith('\n**入口结束。**')) throw Error('公开入口缺少结束标识');
 }
 
 // Build from the expected paths only. Never use a path supplied by a manifest for I/O.
@@ -107,6 +111,9 @@ export function createManifest(sourceCommit, read) {
       throw Error('插件身份、版本或模块声明不符 ' + name);
     }
     if (name === entry) checkEntry(bytes);
+    if (name === workflow && !bytes.toString('utf8').trimEnd().endsWith('\n**详细步骤结束。**')) {
+      throw Error('必读流程缺少结束标识');
+    }
     return record(name, bytes);
   });
   return {

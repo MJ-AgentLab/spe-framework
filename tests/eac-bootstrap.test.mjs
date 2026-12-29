@@ -201,6 +201,7 @@ test('ERA AC01/07 · 根级决定只给查阅入口，Local 不增问题，Remot
   const bootstrap = path.join(spe, 'supporting-library/skills/bootstrap-project')
   const guide = read(path.join(bootstrap, 'SKILL.md'))
   const plugin = read(path.join(bootstrap, 'plugin-entry.md'))
+  const workflow = read(path.join(spe, 'supporting-library/spe-plugin/skills/bootstrap-project/references/bootstrap-workflow.md'))
   const template = read(path.join(spe, 'supporting-library/templates/PROJECT.md'))
   const args = [...local, 'assetStorage=local', 'rootAlias=EXISTING-A']
   const before = ask(...local)
@@ -209,7 +210,7 @@ test('ERA AC01/07 · 根级决定只给查阅入口，Local 不增问题，Remot
   assert.deepEqual(after.placement, { assetStorage: 'local', rootAlias: 'EXISTING-A', confirmed: true })
   const preview = draft(...args)
   const generated = section(preview)
-  for (const text of [standard, guide, plugin, template, generated]) {
+  for (const text of [standard, guide, plugin, workflow, template, generated]) {
     assert.match(text, /根级风险接受/)
     assert.match(text, /Work ID.*批次.*不再询问/)
     assert.match(text, /暂停.*新写.*先建议安全的替代位置.*平台允许.*负责人明确接受/)

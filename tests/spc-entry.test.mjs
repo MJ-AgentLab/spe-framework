@@ -9,7 +9,7 @@ import path from 'node:path';
 import test from 'node:test';
 
 const host = hostname();
-const source = { sourceCommit: 'a'.repeat(40), pluginVersion: '0.3.0' };
+const source = { sourceCommit: 'a'.repeat(40), pluginVersion: '0.3.1' };
 const receipt = 'b'.repeat(64);
 const axes = ['hosting=local', 'workspace=bare', 'governance=full'];
 const read = file => readFileSync(file, 'utf8');

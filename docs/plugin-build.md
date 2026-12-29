@@ -5,7 +5,7 @@
 ## 锁定输入
 
 1. 按[验收清单](../plans/SPD-plugin-contract/ACCEPTANCE.md)核对仓库、合并结果、CI、独立审验和本次授权。正式构建只用已接受且远端 `main` 包含的合入提交。将该记录的完整 SHA 赋给 `$commit`。候选检查另用获准的候选 SHA 和隔离目录，不能转作正式包。
-2. 在该提交读取 [`plugin.version`](../supporting-library/automation/verify-spe-plugin.mjs)，这是插件版本的唯一来源。源码版本另读 PROJECT。两者分别核定，当前均以 0.3.0 送审。核对历史回执、输出和正式目录均无同版占用。保留 SPC 0.1.0、ERA 0.1.1、PSA 0.2.0 及各自的验证器、回执与原验收材料。内容变化另定新版。
+2. 在该提交读取 [`plugin.version`](../supporting-library/automation/verify-spe-plugin.mjs)，这是插件版本的唯一来源。源码版本另读 PROJECT。两者分别核定，当前均以 0.3.1 送审。核对历史回执、输出和正式目录均无同版占用。保留 SPC 0.1.0、ERA 0.1.1、PSA 0.2.0、SPD 0.3.0 及各自的验证器、回执与原验收材料。内容变化另定新版。
 3. 核对[根级决定](PROJECT.md#工程资产中心eac)和[写入条件](ENGINEERING_ASSETS.md#每次新写前)。确认适用的制品绑定及本次操作、来源和材料批准。按根内全部占用、完整包、回执、暂存、核验副本和实际分配空间计算峰值，逐卷核余量。容量未知、超配额或侵占磁盘保留量时停止。
 
 ## 在树外构建一次

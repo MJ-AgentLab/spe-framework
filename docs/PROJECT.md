@@ -4,7 +4,7 @@
 |---|---|
 | 项目 | Software Project Engineering Framework（SPE Framework），面向工程师与 Coding Agent 的软件工程框架。 |
 | 目标 | 让采用项目能够定义范围、建立工程基线，并完成一次可复验的实际任务交付。 |
-| 源码版本 | `0.3.0` |
+| 源码版本 | `0.3.1` |
 | 阶段 | [SPD 源端 #53](https://github.com/MJ-AgentLab/spe-framework/issues/53) 独立准备插件准入。源码与插件均为待审候选，正式交付另核。 |
 | 责任人 | Owner 担任本项目唯一的人类维护者，作出项目决定及最终接受。Codex 承担技术实施和验证。见[维护约定](../AGENTS.md)。 |
 
@@ -16,7 +16,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 ## 2. 当前建设范围与需求
 
-[SPE 插件准入适配（SPD）](../plans/SPD-plugin-contract/INTENT.md) V0.1 沿用现有初始化流程与专属制品留存方式。按[独立交付计划](../plans/SPD-plugin-contract/PLAN.md)和[验收清单](../plans/SPD-plugin-contract/ACCEPTANCE.md)核对唯一显式入口、包级许可、展示资源和同提交取件依据。市场登记、发行、安装和真实调用由 [Marketplace #310](https://github.com/MJ-AgentLab/mj-agentlab-marketplace/issues/310) 跟踪。
+[SPE 插件准入适配（SPD）](../plans/SPD-plugin-contract/INTENT.md) V0.2 沿用现有初始化流程与专属制品留存方式。按[独立交付计划](../plans/SPD-plugin-contract/PLAN.md)和[验收清单](../plans/SPD-plugin-contract/ACCEPTANCE.md)核对唯一显式入口、包级许可、展示资源和同提交取件依据。源端在隔离环境复核客户端实际传入的技能正文和必读流程。市场登记、发行、安装和真实调用由 [Marketplace #310](https://github.com/MJ-AgentLab/mj-agentlab-marketplace/issues/310) 跟踪。
 
 ### 历次纳入的需求
 
@@ -82,7 +82,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 ### GitHub Release
 
-公开仓库 [MJ-AgentLab/spe-framework](https://github.com/MJ-AgentLab/spe-framework) 采用[发布规范](../standards/collaboration/README.md#5-github-release)。唯一源码版本来源为 `docs/PROJECT.md` 顶部的“源码版本”字段，采用 SemVer，Tag 为 `v<源码版本>`，候选对应 `v0.3.0`，尚待核准。沿用个人单主线、主线保护和 merge commit。插件按[独立字段](plugin-build.md)定版。
+公开仓库 [MJ-AgentLab/spe-framework](https://github.com/MJ-AgentLab/spe-framework) 采用[发布规范](../standards/collaboration/README.md#5-github-release)。唯一源码版本来源为 `docs/PROJECT.md` 顶部的“源码版本”字段，采用 SemVer，Tag 为 `v<源码版本>`，候选对应 `v0.3.1`，尚待核准。沿用个人单主线、主线保护和 merge commit。插件按[独立字段](plugin-build.md)定版。
 
 1. 从已接受并通过 CI 的 `main` 合入提交读版本，锁定完整 SHA。维护者按 [Owner 具名委托](AUTHORIZATION.md)手动执行，分别核对 Tag、草稿与正式发布授权。写前核实远端包含关系、保护与同版占用，查全草稿和预发布，冲突或结果未知即停，不覆盖旧版。
 2. 从同提交的[变更记录](../CHANGELOG.md)、实际合入范围和验收记录编写 Release Notes，注明版本、影响、限制及公开依据。SPD 先按[制品手册](plugin-build.md)独立复读正式插件，关联插件版本、来源与摘要，保留包和回执在本地。不得公开本机资料。
@@ -100,7 +100,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 | GitHub 协作可用 | 在目标仓库回读真实工作流、必需检查来源、主分支保护和一条经接受的 PR。 | 首发 push 与 PR CI 已核实，前两条主 PR 均经 Owner 接受后合并。主线保护见[治理切换记录](https://github.com/MJ-AgentLab/spe-framework/issues/40#issuecomment-8127207053)。 |
 | v0.2 经项目验证 | 一个具名外部项目完成定义、工程初始化和实际交付，接受方确认具体成果与限制。 | 具名试用项目已完成首个任务并经接受。[初始化计划](project-bootstrap/PLAN.md)对应的[对话入口](https://github.com/MJ-AgentLab/spe-framework/pull/23)已合入主线。 |
 | 本仓库接入 | [AC01–09](../plans/SAD-spe-self-adoption/PLAN.md#接受矩阵)覆盖实际交付和受影响的对外能力。 | [#40](https://github.com/MJ-AgentLab/spe-framework/issues/40) 跟踪同版审验、有效保护、切换决定和证据位置。 |
-| 插件准入 | [SPD AC01–08](../plans/SPD-plugin-contract/ACCEPTANCE.md)覆盖源端契约、离线复验和正式交接。 | [#53](https://github.com/MJ-AgentLab/spe-framework/issues/53) 独立推进。离线结果仅适用于被测提交。 |
+| 插件准入 | [SPD AC01–09](../plans/SPD-plugin-contract/ACCEPTANCE.md)覆盖源端契约、离线复验、显式调用和正式交接。 | [#53](https://github.com/MJ-AgentLab/spe-framework/issues/53) 独立推进。离线结果仅适用于被测提交。 |
 
 首发前的取舍及其依据见[首发前决策记录](prelaunch-decisions.md)。下表记录首发后的实际交付与接受范围。
 
