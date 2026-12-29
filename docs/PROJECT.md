@@ -4,7 +4,8 @@
 |---|---|
 | 项目 | Software Project Engineering Framework（SPE Framework），面向工程师与 Coding Agent 的软件工程框架。 |
 | 目标 | 让采用项目能够定义范围、建立工程基线，并完成一次可复验的实际任务交付。 |
-| 阶段 | v0.2 候选已在公开仓库 `MJ-AgentLab/spe-framework` 首发。当前按 [RLG](../plans/RLG-github-release/INTENT.md) 接入可选的 GitHub Release 规范。见[变更记录](../CHANGELOG.md)。 |
+| 源码版本 | `0.2.0` |
+| 阶段 | [PSA](../plans/PSA-publishing-self-adoption/INTENT.md) 为 SPE 自身准备[源码发布](#github-release)和[插件制品](plugin-build.md)。两项交付状态分别见[任务 #50](https://github.com/MJ-AgentLab/spe-framework/issues/50)。 |
 | 责任人 | Owner 担任本项目唯一的人类维护者，作出项目决定及最终接受。Codex 承担技术实施和验证。见[维护约定](../AGENTS.md)。 |
 
 ## 1. 项目定位与范围
@@ -15,11 +16,13 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 ## 2. 当前建设范围与需求
 
-[GitHub 版本发布治理（RLG）](../plans/RLG-github-release/INTENT.md) V0.3 将[发布规范](../standards/collaboration/README.md#5-github-release)接入工程执行、初始化与既有项目适配。采用项目可以沿用已有的版本来源和 Tag 命名。见[验收清单](../plans/RLG-github-release/ACCEPTANCE.md)与[主任务 #48](https://github.com/MJ-AgentLab/spe-framework/issues/48)。
+[发布与制品自适配（PSA）](../plans/PSA-publishing-self-adoption/INTENT.md) V0.1 采用已有的 Local 根级风险接受和 GitHub Release 规范。按[方案](../plans/PSA-publishing-self-adoption/DESIGN.md)、[计划](../plans/PSA-publishing-self-adoption/PLAN.md)与[验收清单](../plans/PSA-publishing-self-adoption/ACCEPTANCE.md)核对同一正式提交的源码、插件和取件依据。构建与留存仅适用于 SPE，采用项目的初始化选项和插件唯一公开入口 `bootstrap-project` 保持不变。
 
 ### 历次纳入的需求
 
 下列记录保留各期采用范围和当时的阶段说明。实际交付与接受范围以各自的任务及 PR 记录为准。
+
+[GitHub 版本发布治理（RLG）](../plans/RLG-github-release/INTENT.md) V0.3 将[发布规范](../standards/collaboration/README.md#5-github-release)接入工程执行、初始化与既有项目适配。采用项目可以沿用已有的版本来源和 Tag 命名。见[验收清单](../plans/RLG-github-release/ACCEPTANCE.md)与[主任务 #48](https://github.com/MJ-AgentLab/spe-framework/issues/48)。
 
 本阶段纳入 [SPE 初始化插件化适配（SPC）](../plans/SPC-spe-plugin-compatibility/INTENT.md) V0.2。按[总控方案](../plans/SPC-spe-plugin-compatibility/DESIGN.md)和[计划](../plans/SPC-spe-plugin-compatibility/PLAN.md)适配唯一公开入口与独立制品。[候选使用说明](plugin-bootstrap.md)区分离线检查和真实客户端验收。进度见[主任务 #44](https://github.com/MJ-AgentLab/spe-framework/issues/44)。
 
@@ -67,9 +70,21 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 ### 工程资产中心（EAC）
 
-位置选择 `{"assetStorage":"local","rootAlias":"SPE-LOCAL","confirmed":true}`。Owner 于 2026-12-28 核准本地存储设计。根别名指向维护者用户空间内的项目专属目录，实际路径由受控的本机配置提供。配置与访问控制待落实，本轮没有开通写入。
+位置选择 `{"assetStorage":"local","rootAlias":"SPE-LOCAL","confirmed":true}`。沿用本机项目容器内已有的专属树外根。项目配额为 64 MiB（67,108,864 字节），磁盘保留 10 GiB（10,737,418,240 字节）。维护者按[本地工程资产](ENGINEERING_ASSETS.md)串行写入、复核容量并保存回执。Owner 决定授权与处置。
 
-项目配额为 64 MiB（67,108,864 字节），磁盘保留 10 GiB（10,737,418,240 字节）。维护者负责串行写入、复核容量和保存回执，Owner 决定授权与处置。首次使用前按[本地工程资产](ENGINEERING_ASSETS.md)核验绑定、访问边界和预算。真实归档须另有操作授权与材料批准。
+**Local 根级风险接受 · PSA V0.1（有效）。** 2026-12-29，SPE Framework 的实际责任人 Owner 在 #50 阶段二决定中接受现有 `SPE-LOCAL` 同一根和父目录的删除及替换风险，适用于后续在该本机保留的非敏感正式制品与对应回执。按[根级规则](../standards/documentation/engineering-assets.md#local-根级风险接受)核对本节最新决定与根外受控的本机绑定核验记录、阶段决定及 Windows 有效权限依据。主机、卷、根和父目录的对象身份、真实路径与主体明细仅留在受控环境。
+
+- 根已禁用继承，读写限获准维护主体及受控系统管理主体。父目录另有具备删除子项与创建目录权限的本机主体，可删除该根，也可用同名目录替换它。建议使用父级也仅限获准主体的专属位置。本次沿用原根，限定材料、隔离写入，在根外保存可信摘要并独立复读，仍有丢失或被替换的风险。
+- 每次按当前事实分别核实根读写和父级两项能力。同范围跨工作、批次、会话直接引用本决定，不重复询问。无固定到期日。重建、改绑、主体或权限、责任、风险或用途改变，依据不明、被取代或撤回时，停用受影响的决定并复核。根越权、边界冲突或平台禁止时停写。
+- SAD 原绑定批准仍只覆盖原五批。新制品另核适用绑定、操作委托、材料和来源批准及容量，原回执、位置确认及本决定均不授予新写权限。
+
+### GitHub Release
+
+公开仓库 [MJ-AgentLab/spe-framework](https://github.com/MJ-AgentLab/spe-framework) 采用[发布规范](../standards/collaboration/README.md#5-github-release)。唯一源码版本来源为 `docs/PROJECT.md` 顶部的“源码版本”字段，采用 SemVer，Tag 为 `v<源码版本>`，本次对应 `v0.2.0`。沿用个人单主线、主线保护和 merge commit。插件按[独立字段](plugin-build.md)定版。
+
+1. 从已接受并通过 CI 的 `main` 合入提交读版本，锁定完整 SHA。维护者按 [Owner 具名委托](AUTHORIZATION.md)手动执行，分别核对 Tag、草稿与正式发布授权。写前核实远端包含关系、保护与同版占用，查全草稿和预发布，冲突或结果未知即停，不覆盖旧版。
+2. 从同提交的[变更记录](../CHANGELOG.md)、实际合入范围和验收记录编写 Release Notes，注明版本、影响、限制及公开依据。PSA 先独立复读正式插件，关联插件版本、来源与摘要，保留包和回执在本地。不得公开本机资料。
+3. 回读远端 Tag 解引用结果，与接受的完整 SHA、清单及包外回执的 `sourceCommit` 逐一比对，核对同提交验收引用。正式 Release 须有发布时间且非草稿、非预发布。在任务记录仓库、版本、Tag、完整提交、Release URL 与 ID、状态、发布时间、说明及接受依据。源码发布和制品交接分别签收。
 
 ## 4. 框架维护责任
 
@@ -80,7 +95,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 | 检查点 | 验收依据 | 当前状态 |
 |---|---|---|
 | 首次公开候选 | 从仓库入口找到六项规范，以本仓库自己的文件运行引用检查及回归测试，交付可打开的成品。 | 已公开，`main` 首发提交的 `SPE checks` 已通过。[首发 push CI](https://github.com/MJ-AgentLab/spe-framework/actions/runs/46588231326) |
-| GitHub 协作可用 | 在目标仓库回读真实工作流、必需检查来源、主分支保护和一条经接受的 PR。 | 首发 push 与 PR CI 已核实，前两条主 PR 均经 Owner 接受后合并。验证与最终决定见下方记录。主分支保护待启用。 |
+| GitHub 协作可用 | 在目标仓库回读真实工作流、必需检查来源、主分支保护和一条经接受的 PR。 | 首发 push 与 PR CI 已核实，前两条主 PR 均经 Owner 接受后合并。主线保护见[治理切换记录](https://github.com/MJ-AgentLab/spe-framework/issues/40#issuecomment-8127207053)。 |
 | v0.2 经项目验证 | 一个具名外部项目完成定义、工程初始化和实际交付，接受方确认具体成果与限制。 | 具名试用项目已完成首个任务并经接受。[初始化计划](project-bootstrap/PLAN.md)对应的[对话入口](https://github.com/MJ-AgentLab/spe-framework/pull/23)已合入主线。 |
 | 本仓库接入 | [AC01–09](../plans/SAD-spe-self-adoption/PLAN.md#接受矩阵)覆盖实际交付和受影响的对外能力。 | [#40](https://github.com/MJ-AgentLab/spe-framework/issues/40) 跟踪同版审验、有效保护、切换决定和证据位置。 |
 
@@ -103,7 +118,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 **检查和验收记录。** [SPE checks](../.github/workflows/checks.yml)运行 Markdown 本地引用检查和文档、Git 工作流、PR 就绪判断、项目初始化、个人项目授权治理、文档生命周期和本地工程资产回归，PR 事件另运行[命名检查](#命名约定)。核对单一主 PR、独立审验、接受依据和授权适用范围。合并后读回结果提交、主线历史及 CI，核实完整覆盖与关单授权后再关闭 Issue。主 PR 留下实际状态和证据入口。按[Git 清理规则](../standards/version-control/README.md#4-清理与恢复)另核保留位置和清理授权。
 
-**平台配置。** [仓库规则集](../.github/rulesets/main.json)定义 `main` 通过 PR 更新，只允许 merge commit，要求解决讨论、同步目标分支，并通过 GitHub Actions（App ID `15368`）的 `SPE checks`。规则集禁止删除和强推，平台必需批准数设为 0。Owner 对成品的接受另记于任务或 PR。2026-12-01 回读时，`main` 无生效规则集或经典分支保护，仓库允许 merge commit、squash 和 rebase。规则集待获授权者启用并回读。
+**平台配置。** [仓库规则集](../.github/rulesets/main.json)定义 `main` 通过 PR 更新，只允许 merge commit，要求解决讨论、同步目标分支，并通过 GitHub Actions（App ID `15368`）的 `SPE checks`。规则集禁止删除和强推，平台必需批准数设为 0。Owner 对成品的接受另记于任务或 PR。2026-12-29 回读 `main` 已有 PR、必需检查、禁止删除及禁止强推规则。执行前复核当时的有效保护。
 
 2026-12-27 的 [#40 立项回读](../plans/SAD-spe-self-adoption/DESIGN.md#现状与取舍)仍未发现生效保护。交付时按准确目标重新回读，核实无未授权旁路。平台必需批准数为零不免除独立审验。
 

@@ -99,7 +99,7 @@ test('SPC package · exact Git blobs, portable metadata, internal references and
   const manifest = verifyPlugin(packageRoot, receipt.manifestSha256);
   assert.equal(manifest.sourceCommit, commit);
   assert.equal(manifest.sourceRepository, origin);
-  assert.equal(manifest.pluginVersion, '0.1.1');
+  assert.equal(manifest.pluginVersion, '0.2.0');
   assert.deepEqual(manifest.exposedSkills, ['bootstrap-project']);
   const metadata = parse(file('plugin.json'));
   assert.equal(metadata.$schema, 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json');
@@ -110,6 +110,7 @@ test('SPC package · exact Git blobs, portable metadata, internal references and
   assert.deepEqual(ui.capabilities, ['Read', 'Write']);
   assert.match(ui.defaultPrompt[0], /\$spe-framework:bootstrap-project/);
   const names = manifest.files.map(item => item.path);
+  assert.ok(!names.some(name => name.endsWith('/build-spe-plugin.mjs') || name.endsWith('/plugin-build.md')));
   assert.deepEqual(names.filter(name => /(^|\/)SKILL\.md$/i.test(name)), [publicSkill]);
   assert.deepEqual(names, [...new Set(names)].sort());
   assert.deepEqual(readFileSync(file(publicSkill)), files.get(entry));
@@ -174,11 +175,14 @@ test('SPC package · independently trusted SHA-256, exact tree, identity and no 
   unlinkSync(alias);
   const manifest = path.join(packageRoot, 'spc-manifest.json');
   const original = readFileSync(manifest);
+  const source = JSON.parse(original);
   for (const change of [
     { sourceRepository: 'https://example.invalid/' }, { pluginVersion: '9.9.9' }, { sourceCommit: 'main' },
+    { acceptanceReference: origin + '/blob/' + source.sourceCommit + '/plans/ERA-eac-root-acceptance/ACCEPTANCE.md' },
+    { acceptanceReference: origin + '/blob/main/plans/PSA-publishing-self-adoption/ACCEPTANCE.md' },
     { exposedSkills: ['extra'] }, { files: [{ path: '../../outside' }] },
   ]) {
-    const rewritten = JSON.stringify({ ...JSON.parse(original), ...change }, null, 2) + '\n';
+    const rewritten = JSON.stringify({ ...source, ...change }, null, 2) + '\n';
     writeFileSync(manifest, rewritten);
     assert.throws(() => verify(manifestSha256), /外部/);
     assert.throws(() => verify(hash(rewritten)), /来源/);

@@ -4,7 +4,7 @@
 
 ## 身份与最小权限
 
-2026-12-28 按 [SAD 立项基线](../plans/SAD-spe-self-adoption/DESIGN.md#现状与取舍)、[阶段分工](../plans/SAD-spe-self-adoption/PLAN.md#工作树与文件责任)及两份工作流核对。平台事实取自 2026-12-27 的记录，历史运行仅覆盖当时的版本和动作。
+2026-12-28 按 [SAD 立项基线](../plans/SAD-spe-self-adoption/DESIGN.md#现状与取舍)、[阶段分工](../plans/SAD-spe-self-adoption/PLAN.md#工作树与文件责任)及两份工作流核对。2026-12-29 按 [PSA](../plans/PSA-publishing-self-adoption/PLAN.md)更新 Local EAC 和正式发布的核验范围。历史运行仅覆盖当时的版本和动作。
 
 | 资源与层级 | 使用主体 / 负责方 | 环境、通道与来源 | 用途与必要范围 | 状态 | 依据、有效期与下一步 |
 |---|---|---|---|---|---|
@@ -15,7 +15,8 @@
 | GitHub 保护（仓库） | 获准的管理员 / Owner | 仓库管理通道及平台角色 | 读取规则和有效保护。仅具名调整目标规则时才需管理写权限 | 待核验 | 立项记录有管理能力。变更前重核当前权限、差异及单独授权，完成后回读实际生效范围。 |
 | Actions 检查（job） | `verify` / 维护者 | GitHub 托管的 Windows Runner，[检查工作流](../.github/workflows/checks.yml) 的 `GITHUB_TOKEN` | PR 与 main 推送触发 `SPE checks`，仅 `contents: read` | 待核验 | 基线检查通过。每个 job 独立签发，按候选提交复核新运行、来源与结果。 |
 | Pages 发布（job） | `publish` / 维护者 | GitHub 托管的 Ubuntu Runner，[站点工作流](../.github/workflows/pages.yml) 的 `GITHUB_TOKEN` 与 OIDC | main 推送时仅向 `github-pages` 发布[迁移提示](../site/migration/index.html)，需 `contents: read`、`pages: write`、`id-token: write` | 待核验 | 基线已有发布记录。授权限该部署 job，每次核对环境、提交和部署结果。 |
-| Local EAC（项目） | 归档与复核人员 / Owner | [本地资产绑定](ENGINEERING_ASSETS.md)及文件系统访问控制 | 仅按获准批次封存和复读，保留只预览 | 待配置 | [位置与预算设计](PROJECT.md#工程资产中心eac)已核准。首次写入前另核根、访问范围、操作与材料授权，按回执复读。 |
+| Local EAC（项目） | 维护者与复核人员 / Owner | [本地资产绑定](ENGINEERING_ASSETS.md)及文件系统访问控制 | 按批准范围保留、复读制品和回执，历史批次沿原绑定 | 待核验 | 引用[根级决定](PROJECT.md#工程资产中心eac)。每次核对实际主体、适用绑定、预算及操作、材料与来源授权。 |
+| GitHub Release（仓库） | 发布维护者 / Owner | 受控 Git 传输及 GitHub 发布通道 | 读取 Tag、保护与全部发布记录，按委托创建准确 Tag、草稿或正式 Release | 待核验 | 按[项目发布约定](PROJECT.md#github-release)逐项核实 Owner 对仓库、版本、完整提交和动作的明确授权，合并授权不含发布。 |
 
 ## 复核、撤回与轮换
 

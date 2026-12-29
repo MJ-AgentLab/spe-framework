@@ -23,16 +23,24 @@ test('SPC · 固定提交的包从目标目录补缺，拒绝缺失或错误的�
   mkdirSync(target)
   const options = { cwd: root, encoding: 'utf8', windowsHide: true, timeout: 60000 }
   const commit = execFileSync('git', ['rev-parse', 'HEAD'], options).trim()
+  const acceptance = 'plans/PSA-publishing-self-adoption/ACCEPTANCE.md'
+  const document = execFileSync('git', ['show', commit + ':' + acceptance], options)
+  assert.match(document, /PSA/)
+  assert.match(document, /AC09/)
   const output = path.join(dir, 'candidate')
   const receipt = JSON.parse(execFileSync(process.execPath, [builder, commit, output], options))
   const { packageRoot, manifestSha256 } = receipt
   assert.ok(realpathSync.native(packageRoot).startsWith(dir + path.sep))
   const manifest = verifyPlugin(packageRoot, manifestSha256)
   assert.equal(manifest.sourceCommit, commit)
-  assert.equal(manifest.pluginVersion, '0.1.1')
+  assert.equal(manifest.pluginVersion, '0.2.0')
   assert.equal(manifest.acceptanceReference,
-    manifest.sourceRepository + '/blob/' + commit + '/plans/ERA-eac-root-acceptance/ACCEPTANCE.md')
-  assert.equal(receipt.acceptanceReference, manifest.acceptanceReference)
+    'https://github.com/MJ-AgentLab/spe-framework/blob/' + commit + '/' + acceptance)
+  const external = JSON.parse(readFileSync(receipt.receiptPath, 'utf8'))
+  for (const key of ['sourceRepository', 'sourceCommit', 'pluginVersion', 'acceptanceReference']) {
+    assert.equal(external[key], manifest[key], key)
+    assert.equal(receipt[key], external[key], key)
+  }
   const entry = readFileSync(path.join(packageRoot, 'skills/bootstrap-project/SKILL.md'), 'utf8')
   assert.ok(entry.includes('`spe-framework` ' + manifest.pluginVersion + ' '))
   const resources = [

@@ -2,11 +2,15 @@
 
 先从[项目定义](PROJECT.md)核对 Local 选择、根别名、受控配置来源和责任人，按[授权依据](AUTHORIZATION.md)确认访问范围。Owner 核准根、权限及预算，维护者按[工程资产中心规则](../standards/documentation/engineering-assets.md)串行安排同一根的写入，复核者从[原执行批次索引](../standards/documentation/local-assets.md#将证据保存在工作树外)取回执。实际路径、绑定与原件留在受控环境。
 
-## 首次使用前
+## 每次新写前
 
-1. 位置选择 `confirmed` 只确认 Local。未核准根时仅用[路径工具](../supporting-library/automation/eac-paths.mjs)的 `relativeAssetPath(identity)` 预览。仅在有材料且获准后按需准备独立根。历史归档、旧验证目录和旧批次沿原根、原路径读回，不迁移。
+1. 从当前有效的 [PROJECT 根级决定](PROJECT.md#工程资产中心eac)和根外受控记录核对实际主机、卷、根及父目录身份。核实根的读写主体、父级删除和替换能力。范围未变时在任务引用决定版本和本次结论。缺证、冲突或权限不明先停写。另核本次绑定、操作委托、材料与来源。历史归档、旧验证目录和旧批次沿原根、原路径读回，不迁移。
 2. 从实际工作树执行 `git rev-parse --show-toplevel --absolute-git-dir --path-format=absolute --git-common-dir HEAD` 和 `git worktree list --porcelain`。核对受控配置中的 `project`、`assetStorage`、`rootAlias`、`commonDir`、`root` 及全部待回收区 `pendingRemoval`。根须为项目专属本地目录，与各工作树、Git 管理区和回收区互不包含。拒绝链接、联接点、网络盘及路径冲突。
 3. 按[项目预算](PROJECT.md#工程资产中心eac)和根内实际占用计算剩余配额 `quotaRemaining`，最低为零。将磁盘保留量填入 `binding.space.reserve`。用 `preflight` 在可用上限 `available` 扣除预留后，与剩余配额取较小值。峰值包括新增材料、清单、暂存 `staging` 和核验副本 `verification`。`archive` 还会按实测可用量收紧上限。容量未知或不足时停止新写，保留来源和旧点，不预支回收空间。
+
+## SPE 正式插件
+
+按[维护者手册](plugin-build.md)在同一预算内核定项目专属的 `releases/spe-framework/<plugin-version>/`。单独核准该用途的绑定和写入范围，保留 SAD 五批的原绑定与原件。插件沿用自身清单和包外回执，不传给下方只处理证据和备份的归档工具。
 
 ## 封存和复读
 

@@ -15,7 +15,7 @@ Software Project Engineering Framework（SPE）为工程师和 Coding Agent 提�
 | 从已接受的源码发布正式版本 | [GitHub Release 规范与操作示例](standards/collaboration/README.md#5-github-release) · [初始化时选择发布规则](supporting-library/skills/bootstrap-project/SKILL.md#github-release可选) |
 | 给现有项目接入一项工程实践 | 从[已有项目接入](EXECUTION_HANDBOOK.md#2-已有项目接入existing-project-adoption)找出现有做法和缺口，选一项实际任务试用。 |
 | 从需求走到可验收的成果 | 按[任务交付](EXECUTION_HANDBOOK.md#3-任务交付task-delivery)核实原意、实施边界和成功条件。完整的规则、Skill 与模板见[资产索引](docs/INDEX.md)。 |
-| 维护 SPE 仓库本身 | 先读[工程宪法](docs/CONSTITUTION.md)和[项目定义](docs/PROJECT.md)，按[维护约定](AGENTS.md)推进任务。采用裸仓库布局时，使用[工作区入口](docs/PROJECT.md#工作区入口)准备维护目录。变更摘要见[版本记录](CHANGELOG.md)。 |
+| 维护 SPE 仓库本身 | 先读[工程宪法](docs/CONSTITUTION.md)和[项目定义](docs/PROJECT.md)，按[维护约定](AGENTS.md)推进任务。采用裸仓库布局时，使用[工作区入口](docs/PROJECT.md#工作区入口)准备维护目录。参阅[源码发布约定](docs/PROJECT.md#github-release)、[插件制品手册](docs/plugin-build.md)与[版本记录](CHANGELOG.md)。 |
 
 ## 用对话开始
 
