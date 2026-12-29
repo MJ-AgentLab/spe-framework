@@ -1,8 +1,12 @@
 # SPD｜源端实施计划
 
-**V0.2 · 独立交付** · [需求](INTENT.md) · [验收清单](ACCEPTANCE.md) · [源端 #53](https://github.com/MJ-AgentLab/spe-framework/issues/53)
+**V0.3 · 显式入口补丁** · [需求](INTENT.md) · [验收清单](ACCEPTANCE.md) · [源端 #53](https://github.com/MJ-AgentLab/spe-framework/issues/53)
 
-## 设计与分工
+## 0.3.1 后继候选
+
+从 [0.3.0 合入提交](https://github.com/MJ-AgentLab/spe-framework/commit/9fc074264718edc87641a7f8b12e4061381dcfcc) 建立独立工作树。保留原包、回执和市场候选。缩短唯一技能入口，前置权限及停止条件，将[完整操作步骤](../../supporting-library/spe-plugin/skills/bootstrap-project/references/bootstrap-workflow.md)作为必读文件加入原包清单。按 AC01–06 复验受影响部分，按 AC09 复现原调用并对照实际输入。独立审验与市场核收后，另核公开范围。合入及正式制品仍按 AC07–08 分别核准。
+
+## 0.3.0 设计与分工
 
 以 `ee3a2a083c1219a238d6b269b9ee7c84d80f875d` 为起点。按[市场校验器](https://github.com/MJ-AgentLab/mj-agentlab-marketplace/blob/a1f053c77c3bce14c44a65efd4152872aaa7d9dc/scripts/validate-portable.mjs)区分可移植包结构与市场专有要求。市场校验依赖已登记的插件、能力和资源集合。源端单包验证只覆盖能独立检查的条件。
 
@@ -23,7 +27,7 @@
 
 2026-12-29，Owner 决定暂停 [ARG #52](https://github.com/MJ-AgentLab/spe-framework/issues/52)，由 #53 独立推进。V0.1 中先合入 ARG、共用一次构建的安排已取消。保留原有 EAC 实现、项目专属留存路径和历史验收依据，取件不依赖 #52 的工具或模板。以后恢复 #52 时，由该任务重新核对共同文档和制品影响。
 
-[源码版本](../../docs/PROJECT.md)与[插件版本](../../supporting-library/automation/verify-spe-plugin.mjs)分别以 0.3.0 送审。新增市场展示与显式调用配置，保留既有入口和能力。先在隔离目录核验准确候选，复查相对主线的全部可达提交与对象。主线或候选变化后重核差异和受影响证据。
+[源码版本](../../docs/PROJECT.md)与[插件版本](../../supporting-library/automation/verify-spe-plugin.mjs)分别以 0.3.1 送审。保留唯一显式入口和既有初始化能力。先在隔离目录核验准确候选，复查相对主线的全部可达提交与对象。主线或候选变化后重核差异和受影响证据。
 
 合入后按[手册](../../docs/plugin-build.md)核对最终主线 SHA、版本占用及独立授权。正式插件仅从该合入提交构建一次。独立取回并核验后，按[发布约定](../../docs/PROJECT.md#github-release)另核源码发行，回读 Tag 和 Release 后将原样制品交接市场。
 

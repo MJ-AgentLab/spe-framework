@@ -3,7 +3,7 @@ import { lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 
 import path from 'node:path';
 import {
   acceptancePath, createManifest, descriptors, entry, json, manifestName, packageFiles, plugin,
-  receiptFor, resources, sourceRepository, verifyPlugin,
+  receiptFor, resources, sourceRepository, verifyPlugin, workflow,
 } from './verify-spe-plugin.mjs';
 
 const repository = realpathSync.native(path.resolve(import.meta.dirname, '../..'));
@@ -118,7 +118,11 @@ function outputRoot(destination) {
 function build(commit, destination) {
   const output = outputRoot(destination);
   const sources = readSources(commit);
-  const files = new Map([[entry, sources.get(entrySource)]]);
+  // Only the entry moves relative to the workflow. Keep the source and installed links local.
+  const sourceLink = path.posix.relative(bootstrap, packageSource(workflow));
+  const installedLink = path.posix.relative(path.posix.dirname(entry), workflow);
+  const text = sources.get(entrySource).toString('utf8').replace('](' + sourceLink + ')', '](' + installedLink + ')');
+  const files = new Map([[entry, Buffer.from(text)]]);
   for (const name of packageFiles) files.set(name, sources.get(packageSource(name)));
   for (const [name, value] of Object.entries(descriptors)) files.set(name, json(value));
   for (const name of resources) {

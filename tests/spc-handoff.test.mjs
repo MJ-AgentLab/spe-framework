@@ -28,13 +28,14 @@ test('SPC · 固定提交的包从目标目录补缺，拒绝缺失或错误的�
   assert.match(document, /^# SPD｜源端插件验收清单/)
   assert.match(document, /AC07.*独立取回/)
   assert.match(document, /AC08.*可信回执/)
+  assert.match(document, /AC09.*完整入口.*初始化五步/)
   const output = path.join(dir, 'candidate')
   const receipt = JSON.parse(execFileSync(process.execPath, [builder, commit, output], options))
   const { packageRoot, manifestSha256 } = receipt
   assert.ok(realpathSync.native(packageRoot).startsWith(dir + path.sep))
   const manifest = verifyPlugin(packageRoot, manifestSha256)
   assert.equal(manifest.sourceCommit, commit)
-  assert.equal(manifest.pluginVersion, '0.3.0')
+  assert.equal(manifest.pluginVersion, '0.3.1')
   assert.equal(manifest.acceptanceReference,
     'https://github.com/MJ-AgentLab/spe-framework/blob/' + commit + '/' + acceptance)
   const external = JSON.parse(readFileSync(receipt.receiptPath, 'utf8'))
@@ -45,8 +46,9 @@ test('SPC · 固定提交的包从目标目录补缺，拒绝缺失或错误的�
   ])
   for (const key of Object.keys(external)) assert.equal(receipt[key], external[key], key)
   // Compare the exact source blobs, independent of the packaging inventory and checkout EOLs.
+  const workflow = 'skills/bootstrap-project/references/bootstrap-workflow.md'
   for (const name of ['README.md', 'CHANGELOG.md', 'LICENSE', 'assets/icon.svg', 'assets/icon.png',
-    'skills/bootstrap-project/agents/openai.yaml']) {
+    'skills/bootstrap-project/agents/openai.yaml', workflow]) {
     const blob = execFileSync('git', ['cat-file', 'blob', commit + ':supporting-library/spe-plugin/' + name],
       { ...options, encoding: 'buffer' })
     assert.ok(readFileSync(path.join(packageRoot, name)).equals(blob), name)
@@ -55,17 +57,19 @@ test('SPC · 固定提交的包从目标目录补缺，拒绝缺失或错误的�
   // The marketplace reads the first nonempty section, excluding its heading.
   const sections = changelog.split(/^## /m).slice(1)
   assert.deepEqual(sections.map(section => section.split(/\r?\n/, 1)[0]), [
-    '[Unreleased]', '[0.2.0] - 2026-12-29',
+    '[Unreleased]', '[0.3.0] - 2026-12-29', '[0.2.0] - 2026-12-29',
   ])
   const notes = sections[0].slice(sections[0].indexOf('\n')).trim()
   assert.ok(notes.length > 100 && notes.includes(manifest.pluginVersion))
   const entry = readFileSync(path.join(packageRoot, 'skills/bootstrap-project/SKILL.md'), 'utf8')
-  assert.ok(entry.includes('`spe-framework` ' + manifest.pluginVersion + ' '))
+  assert.ok(entry.includes('](references/bootstrap-workflow.md)'))
+  const steps = readFileSync(path.join(packageRoot, workflow), 'utf8')
+  for (const text of [entry, steps]) assert.ok(text.includes('`spe-framework` ' + manifest.pluginVersion + ' '))
   const resources = [
     'supporting-library/skills/bootstrap-project/REFERENCE.md',
     'standards/documentation/engineering-assets.md', 'supporting-library/templates/PROJECT.md',
   ].map(file => readFileSync(path.join(packageRoot, 'resources', file), 'utf8'))
-  for (const text of [entry, ...resources]) {
+  for (const text of [entry, steps, ...resources]) {
     assert.match(text, /根级风险接受/)
     assert.doesNotMatch(text, /不沿用旧例外|既往个案不能作为本次授权/)
   }

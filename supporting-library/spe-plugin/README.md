@@ -28,6 +28,8 @@ foreach ($key in 'formatVersion','name','pluginVersion','sourceRepository','sour
 
 > $spe-framework:bootstrap-project 请根据现有规划起草项目定义，只问缺项和冲突，先展示验收条件，暂不写入。
 
+核验安装副本后，从技能入口打开[必读操作步骤](skills/bootstrap-project/references/bootstrap-workflow.md)，读至文末再继续。如果入口末尾缺失或无法读全步骤，请停止并报告缺失内容。
+
 插件可读取和写入项目文件。审定前只预览，写入范围以你的授权为准。遇到已有手写内容或配置冲突时保留原件。初始化不授予推送、发布或安装权限。
 
 [变更记录](CHANGELOG.md) · [MIT 许可](LICENSE)

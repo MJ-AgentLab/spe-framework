@@ -6,9 +6,11 @@
 
 ## 未发布
 
-- [SPD 源端候选 0.3.0](plans/SPD-plugin-contract/PLAN.md) 补齐包级 MIT 许可、使用说明、变更记录、原创图标和显式技能配置。六份文件纳入[独立核验](docs/plugin-bootstrap.md)，唯一入口与原项目初始化能力保持不变。市场安装另行验收。
+- [SPD 0.3.1 候选](plans/SPD-plugin-contract/PLAN.md) 缩短插件的唯一入口，将授权条件前置，完整操作步骤改为包内必读文档。新增[显式调用验收](plans/SPD-plugin-contract/ACCEPTANCE.md)，检查客户端交给模型的正文。
 
 ## 已有交付与历史记录
+
+- 源码 [0.3.0](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.0) 补齐插件包级 MIT 许可、使用说明、变更记录、原创图标和显式技能配置。插件单独留存，市场安装另行验收。
 
 - SPE 自身采用[根级风险决定](docs/PROJECT.md#工程资产中心eac)和[源码发布规则](docs/PROJECT.md#github-release)。[维护者手册](docs/plugin-build.md)规定插件版本、正式包和回执的留存及核对方法。插件沿用唯一入口 `bootstrap-project`，包含已交付的可选 GitHub Release 规范。构建仅供 SPE 自用。
 
