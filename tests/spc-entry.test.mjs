@@ -83,6 +83,21 @@ test('SPC · 安装模式只问缺项，复用选择联动和目标布局，预�
   assert.deepEqual(readdirSync(root), []);
 });
 
+test('RLG · 安装模式只在明确启用时引用同版发布规范，切回本地清除来源', t => {
+  const { root, ask, draft } = fixture(t);
+  const github = ['hosting=github', 'workspace=clone', 'governance=basic'];
+  const release = [...github, 'githubRelease=yes', 'versionSource=pyproject'];
+  const text = draft(...release);
+  assert.equal(text.match(/^### GitHub Release$/gm)?.length, 1);
+  assert.ok(text.includes('/blob/' + source.sourceCommit + '/standards/collaboration/README.md#5-github-release'));
+  assert.match(text, /pyproject\.toml.*project\.version/);
+  assert.doesNotMatch(draft(...github), /### GitHub Release|唯一版本来源/);
+  const local = ask(...release, 'hosting=local');
+  assert.ok(['githubRelease', 'versionSource'].every(key => local.cleared.includes(key)));
+  assert.doesNotMatch(draft(...release, 'hosting=local'), /GitHub Release|versionSource|pyproject\.toml/);
+  assert.deepEqual(readdirSync(root), []);
+});
+
 test('SPC · 接续保留手写正文与授权，关闭登记清除类型，拒绝工程段和版本冲突', t => {
   const { root, ask, draft, preview } = fixture(t);
   const project = path.join(root, 'PROJECT.md');

@@ -4,7 +4,7 @@
 |---|---|
 | 项目 | Software Project Engineering Framework（SPE Framework），面向工程师与 Coding Agent 的软件工程框架。 |
 | 目标 | 让采用项目能够定义范围、建立工程基线，并完成一次可复验的实际任务交付。 |
-| 阶段 | v0.2 候选已在公开仓库 `MJ-AgentLab/spe-framework` 首发。当前按 [SPC](../plans/SPC-spe-plugin-compatibility/INTENT.md) 适配目标项目初始化入口与插件制品。见[变更记录](../CHANGELOG.md)。 |
+| 阶段 | v0.2 候选已在公开仓库 `MJ-AgentLab/spe-framework` 首发。当前按 [RLG](../plans/RLG-github-release/INTENT.md) 接入可选的 GitHub Release 规范。见[变更记录](../CHANGELOG.md)。 |
 | 责任人 | Owner 担任本项目唯一的人类维护者，作出项目决定及最终接受。Codex 承担技术实施和验证。见[维护约定](../AGENTS.md)。 |
 
 ## 1. 项目定位与范围
@@ -15,11 +15,13 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 ## 2. 当前建设范围与需求
 
-本阶段纳入 [SPE 初始化插件化适配（SPC）](../plans/SPC-spe-plugin-compatibility/INTENT.md) V0.2。按[总控方案](../plans/SPC-spe-plugin-compatibility/DESIGN.md)和[计划](../plans/SPC-spe-plugin-compatibility/PLAN.md)适配唯一公开入口与独立制品。[候选使用说明](plugin-bootstrap.md)区分离线检查和真实客户端验收。进度见[主任务 #44](https://github.com/MJ-AgentLab/spe-framework/issues/44)。
+[GitHub 版本发布治理（RLG）](../plans/RLG-github-release/INTENT.md) V0.3 将[发布规范](../standards/collaboration/README.md#5-github-release)接入工程执行、初始化与既有项目适配。采用项目可以沿用已有的版本来源和 Tag 命名。见[验收清单](../plans/RLG-github-release/ACCEPTANCE.md)与[主任务 #48](https://github.com/MJ-AgentLab/spe-framework/issues/48)。
 
 ### 历次纳入的需求
 
 下列记录保留各期采用范围和当时的阶段说明。实际交付与接受范围以各自的任务及 PR 记录为准。
+
+本阶段纳入 [SPE 初始化插件化适配（SPC）](../plans/SPC-spe-plugin-compatibility/INTENT.md) V0.2。按[总控方案](../plans/SPC-spe-plugin-compatibility/DESIGN.md)和[计划](../plans/SPC-spe-plugin-compatibility/PLAN.md)适配唯一公开入口与独立制品。[候选使用说明](plugin-bootstrap.md)区分离线检查和真实客户端验收。进度见[主任务 #44](https://github.com/MJ-AgentLab/spe-framework/issues/44)。
 
 [Local EAC 默认路径优化（EAP）](../plans/EAP-local-eac-placement/INTENT.md) V0.1 按[方案](../plans/EAP-local-eac-placement/DESIGN.md)和[计划](../plans/EAP-local-eac-placement/PLAN.md)验证两种布局的初始化建议、首次封存准备及存量兼容性。见[主任务 #42](https://github.com/MJ-AgentLab/spe-framework/issues/42)与[合并记录 #43](https://github.com/MJ-AgentLab/spe-framework/pull/43)。
 

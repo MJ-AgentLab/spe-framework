@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { hostname, tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -296,6 +296,97 @@ const ask = (...args) => JSON.parse(run(root, draft, ['questions', ...args]));
 const preview = (...args) => run(root, draft, ['draft', ...args]);
 const githubFull = ['hosting=github', 'governance=full', 'workspace=bare'];
 const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+
+test('RLG AC04 · 只从显式选择登记一个来源，不把建议或旧模型当作正式线', () => {
+  const base = { hosting: 'github', governance: 'basic', workspace: 'clone' };
+  const enabled = resolveChoices({ ...base, githubRelease: 'yes', versionSource: 'package' });
+  assert.equal(generateProject(enabled, revision, base), generateProject(resolveChoices(base), revision, base));
+  for (const [value, expected] of [
+    ['version', 'VERSION'], ['package', 'package.json 的 version 字段'],
+    ['pyproject', 'pyproject.toml 的 project.version 字段'], ['manual', '待手写登记'], ['pending', '待确认'],
+  ]) {
+    const selected = choose(enabled, 'versionSource', value);
+    const md = generateProject(selected, revision);
+    assert.equal(md.match(/唯一版本来源/g)?.length, 1);
+    assert.ok(md.includes('**唯一版本来源**　' + expected));
+    assert.match(md, /正式发布线.*待确认/);
+    assert.equal(choose(selected, 'githubRelease', 'pending').versionSource, undefined);
+  }
+  assert.match(generateProject(choose(enabled, 'model', 'existing'), revision), /正式发布线.*沿用现行策略/);
+  assert.match(generateProject(choose(enabled, 'model', 'git-flow'), revision), /正式发布线\*\*　`main`/);
+  assert.doesNotMatch(generateProject(enabled, 'unknown'), /\/blob\//);
+});
+
+test('RLG AC04 · 实际入口按需启用，沿用已有文件，关闭不生成发布配置', t => {
+  const cwd = fixture(t);
+  const file = path.join(cwd, 'package.json');
+  const original = '{"version":"2.3.0"}\n';
+  writeFileSync(file, original);
+  const base = ['hosting=github', 'workspace=clone', 'governance=basic', 'model=github-flow',
+    'issues=no', 'pullRequests=no', 'ci=no'];
+  const initial = ask(...base);
+  assert.equal(initial.fields.find(f => f.id === 'githubRelease').selected, 'pending');
+  assert.ok(!initial.fields.some(f => f.id === 'versionSource'));
+  const enable = [...base, 'githubRelease=yes'];
+  assert.equal(ask(...enable).fields.find(f => f.id === 'versionSource').selected, 'pending');
+  const args = [...enable, 'versionSource=package'];
+  assert.match(ask(...args).accessHints.githubRelease, /Tag.*发布权限/);
+  const md = run(cwd, draft, ['draft', ...args]);
+  assert.equal(md.match(/^### GitHub Release$/gm)?.length, 1);
+  assert.equal(md.match(/package\.json/g)?.length, 1);
+  assert.ok(md.includes('https://github.com/MJ-AgentLab/spe-framework/blob/' + head +
+    '/standards/collaboration/README.md#5-github-release)'));
+  assert.match(md, /目标仓库.*owner\/repo/);
+  assert.match(md, /唯一版本来源.*package\.json.*version 字段/);
+  assert.match(md, /SemVer.*MAJOR\.MINOR\.PATCH.*v<version>/);
+  assert.match(md, /正式发布线.*`main`.*已验收.*完整 SHA/);
+  assert.match(md, /触发与责任.*指定维护者.*手动触发/);
+  assert.match(md, /发布授权.*\(#授权依据\).*合并授权不含发布/);
+  assert.doesNotMatch(md, /\*\*GitHub Release\*\*|待平台核实|CI Runner|2\.3\.0/);
+  const before = preview(...base);
+  assert.doesNotMatch(before, /GitHub Release|唯一版本来源|githubRelease|versionSource|发布权限/);
+  assert.equal(preview(...base, 'githubRelease=no').replace(' githubRelease=no', ''), before);
+  assert.equal(readFileSync(file, 'utf8'), original);
+  assert.deepEqual(readdirSync(cwd), ['package.json']);
+  run(root, draft, ['draft', ...base, 'versionSource=version'], /不适用/);
+  run(root, draft, ['draft', ...base, 'hosting=local', 'githubRelease=yes'], /不适用/);
+  run(root, draft, ['draft', ...enable, 'versionSource=version,package'], /不可组合/);
+  run(root, draft, ['draft', ...enable, 'versionSource=other'], /可选值/);
+});
+
+test('RLG AC04 · 同版续写保留 ERA 和手写内容，失效来源不恢复，旧稿或重复登记停止', t => {
+  const file = path.join(fixture(t), 'PROJECT.md');
+  const prior = ['--resume', file];
+  const original = preview(...githubFull, 'assetStorage=local', 'rootAlias=KEEP', 'remoteRegistry=yes', 'remoteTypes=server')
+    .replace('〈待补项目名称〉', '手写名称').replace('状态为待核对。', '手写授权记录。').replaceAll('\n', '\r\n');
+  writeFileSync(file, original);
+  const active = preview(...prior, 'githubRelease=yes', 'versionSource=pyproject');
+  assert.match(active, /唯一版本来源.*pyproject\.toml/);
+  assert.equal(readFileSync(file, 'utf8'), original);
+  writeFileSync(file, active);
+  assert.equal(preview(...prior), active);
+  const disabled = ask(...prior, 'githubRelease=no');
+  assert.ok(disabled.cleared.includes('versionSource'));
+  assert.equal(disabled.answers.versionSource, undefined);
+  assert.equal(disabled.accessHints.githubRelease, undefined);
+  assert.equal(preview(...prior, 'githubRelease=no').replace(' githubRelease=no', ''), original);
+  assert.match(preview(...prior, 'githubRelease=no', 'githubRelease=yes'), /唯一版本来源.*待确认/);
+  const switched = ask(...prior, 'hosting=local', 'hosting=github');
+  assert.ok(switched.cleared.includes('githubRelease') && switched.cleared.includes('versionSource'));
+  assert.equal(switched.answers.githubRelease, undefined);
+  for (const [text, error] of [
+    [active.replace('pyproject.toml', '手写路径'), /已有改写/],
+    [original.replaceAll(head, revision), /同一 SPE 提交/],
+    [original + '\r\n### GitHub Release\r\n手写登记。', /工程段外已有/],
+    [original + '\r\n### GitHub Release 规则\r\n沿用原约定。', /工程段外已有/],
+    [original + '\r\n## GitHub Release：项目发布\r\n沿用原约定。', /工程段外已有/],
+    [original + '\r\n- **GitHub Release（仅启用时）**　沿用手写登记。', /工程段外已有/],
+  ]) {
+    writeFileSync(file, text);
+    run(root, draft, ['draft', ...prior, 'githubRelease=yes'], error);
+    assert.equal(readFileSync(file, 'utf8'), text);
+  }
+});
 
 test('conversation asks only the first missing axis and never offers a collaboration mode', () => {
   for (const [args, id, options] of [

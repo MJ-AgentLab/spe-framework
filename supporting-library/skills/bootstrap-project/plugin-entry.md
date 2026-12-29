@@ -46,6 +46,7 @@ if ($LASTEXITCODE -ne 0) { throw '停止，核对制品与回执' }
 2. 按 `questions` 的首个问题和推荐理由补缺。`pending`、`ai`、沉默和预设均未确认。三项齐备后，接上已知的项目归属与适用差异，检查 `fields` 中的状态、可选值和影响，不逐项重问。每轮带上已答项，先传三项再传适用的细项。父项未定时保留用户意向，暂不追问子项。以 `answers` 和 `cleared` 核对保留项与失效项，变更前说明影响。关闭 CI 清除 Runner 和必需检查，关闭登记清除类型，不自动恢复。选择逻辑和生成格式复用 `choices.js` 与 `project.js`。
 3. 按需确认个人或团队、分支模型、任务流程、工具、PR、CI 和权限分工。单主线、托管和完善治理互不推定。依据 `accessHints` 与 `standards/execution/secrets-management.md` 仅核实本期必要权限，本地 Git 核对提交归属与文件排除。区分个人和团队策略。授权依据只留无值说明或唯一引用。
 4. 单独确认远程资源登记 `remoteRegistry`。仅 `yes` 时询问 `remoteTypes` 的服务器或数据库选择。按原表或指针维护唯一登记，保留 SMG 引用，不读凭据、不配置、不连接、不测试。工程资产中心默认提供，单独确认 `assetStorage=local|remote`，建议 Local，只有明确选择才确认。按目标布局优先复用合格的专属树外根。裸仓建议容器内与工作树同级的 `_engineering-assets/`，普通单工作树建议仓库同级的 `<project>-assets/`。不从安装路径推导，不自动建根或改权限。
+5. 仅对有发布需求的 GitHub 项目确认 `githubRelease`。选择 `yes` 时按实际来源传 `versionSource`，例如 `pyproject`。从同版资源 `supporting-library/skills/bootstrap-project/REFERENCE.md` 的“GitHub Release（可选）”核对选项，按 `standards/collaboration/README.md` 第 5 节检查 PROJECT 唯一登记。旧项目先预览差异，保留手写段、既有版本与历史。只接入规则，不发版。
 
 ## 预览并请负责人审定
 

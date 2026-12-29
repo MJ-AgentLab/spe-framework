@@ -6,6 +6,8 @@
 
 ## 未发布
 
+- 新增可选的 [GitHub Release 规范与操作示例](standards/collaboration/README.md#5-github-release)。[项目初始化](supporting-library/skills/bootstrap-project/SKILL.md#github-release可选)可引用已有版本来源，既有项目按差异接入并保留发布历史。
+
 - 新增 [SPE 初始化插件候选](docs/plugin-bootstrap.md)的构建、来源核对与目标项目问答入口。保留源码模式。实际安装与初始化尚待独立验收。
 
 - [Local EAC 默认路径](plans/EAP-local-eac-placement/INTENT.md)优先复用合格的项目专属根。新项目选择 Local 后，裸仓关联工作树默认推荐容器下的 `_engineering-assets`，普通单工作树推荐仓库同级的 `<project>-assets`。初始化仅给出建议，首次封存前需分别核实根的权限和父目录删除、替换根的风险。

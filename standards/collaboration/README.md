@@ -1,6 +1,6 @@
 # GitHub 协作标准
 
-适用于选择 GitHub Issues 或 Pull Requests（PR）协作的项目。需求范围与任务拆分沿用[需求管理标准](../requirements/README.md)，分支、基线与提交的确认沿用[Git 工程管理标准](../version-control/README.md)。项目指定适用仓库、目标分支、审查职责、验证要求和可用的合并方式。
+前四节适用于选择 GitHub Issues 或 Pull Requests（PR）协作的项目。仅用 GitHub 发布版本的项目可直接采用[第 5 节](#5-github-release)，无需启用 Issues 或 PR。需求范围与任务拆分沿用[需求管理标准](../requirements/README.md)，分支、基线与提交的确认沿用[Git 工程管理标准](../version-control/README.md)。项目指定适用仓库、目标分支、审查职责、验证要求和可用的合并方式。
 
 采用项目按[分支策略](../version-control/workspace-policy.md)确定本次来源、目标和依赖。对[现有单目标策略](../version-control/workspace-policy.md#现有脚本的单目标策略)可用[创建或复用 PR](../../supporting-library/skills/create-or-reuse-pr/SKILL.md)核实候选。多目标任务按下文逐步核对，每个 PR 只对应一个目标。未采用 PR 时，按项目实际集成方式在任务中保留相应记录。
 
@@ -86,3 +86,61 @@ Issue 可承载一次任务的原意、范围、成功条件及执行进度，�
 每步回读关联 Issue 的实际状态和未完成目标。发生冲突或中断时保留已核实结果，按[回灌与恢复](../version-control/README.md#回灌与恢复)接续。若 Issue 意外关闭，记录缺口，按授权纠正并回读。回灌后、关单前重新核实主目标和各回灌目标的集成结果与内容覆盖、发布状态及适用的保留引用和恢复点。即使两端内容一致，若保留引用已改变且无法确认原尖端的恢复位置，仍须保持 Issue 开放。必要目标、适用发布条件、保留依据、检查和接受证据均齐备后，才可按授权关闭并核对最终状态。清理另行核实授权。
 
 生产发布、部署和 [Git 清理](../version-control/README.md#4-清理与恢复)各自核对证据与授权。提交身份变化时保留原引用，直至满足保留与处置条件。本地模拟只能验证草稿、规则及判断过程，真实平台结果须以实际对象回读为据。
+
+## 5. GitHub Release
+
+本节是采用项目的 GitHub 正式版本发布规范。项目按需启用。一次发布应能从 Release 找回准确源码、变更说明和接受依据。PR 合并、CI 成功或具备平台写权限都不能单独授权发布。
+
+### 项目选择
+
+在 PROJECT 登记一次，已有等效正本时只保留指针。记录目标仓库、唯一版本来源（文件及字段）、版本格式与 Tag 对应关系、正式发布线、触发方式、执行责任与授权依据。推荐 SemVer（MAJOR.MINOR.PATCH）和 `v<version>`。允许原有的一一对应命名。引用已有字段，不另建版本副本。项目未启用时无需发布配置。
+
+例如一个既有工具的版本来自 `pyproject.toml` 的 `[project].version`，历史 Tag 为 `2.3.0`。盘点发现旧流程用当前分支尖端发版、无法追溯接受提交。项目决定保留无前缀 Tag 和历史，在 PROJECT 登记“SemVer，Tag 与版本相同，main，维护者按具名发布委托手动触发”，补上仓库和委托记录的引用。从下一次获准版本开始锁定完整提交，先预览差异、核对旧版仍可追溯，再按项目授权适配现有入口。无需迁移旧 Release。
+
+### 从接受提交到正式发布
+
+1. **准备。** 确认本次确实要正式发布。按[分支策略](../version-control/workspace-policy.md)选择已接受的完整 commit SHA。单主线通常取已验收的 main 合入结果，Git Flow 取项目规定的正式线接受提交。核实远端包含该提交，在该提交读取版本，推导唯一 Tag。核对变更范围、适用审验、CI 与批准均覆盖此提交。Release Notes 写明版本、变化及影响、必要限制和可公开的变更与验收引用。私密证据保留在授权范围内，不写凭据和内部资料。
+2. **准入。** 核实仓库身份与可见性、实际通道和执行者、Tag 保护、发布权限及委托是否覆盖该版本、提交和动作。合并、创建 Tag、保存草稿与正式发布分别核对。检查目标远端 Tag 和所有相关 Release，包含同版异名、草稿和预发布。按下表选动作。无法读全时停止。每次写入前复核目标、状态和授权，变化时重判。
+3. **形成 Tag。** 已有正确 Tag 时复用。缺失且允许新建时，用项目既有入口或 Git 明确指定该完整提交创建 Tag。回读远端并把带注释的 Tag 解引用到提交。Tag 对象 ID、分支名和 Release 的 `target_commitish` 均不能代替这个结果。不得强推或改指旧 Tag。
+4. **形成 Release。** 在对应仓库选定已核准的 Tag，填写版本标题和 Release Notes。可先保存 Draft。只有明确选择预发布时才启用 Pre-release。正式发布须有相应授权并确认预发布选项关闭。已有草稿或预发布须核对归属、内容及状态转换授权，从原记录接续，不能再建一份。
+5. **完成确认。** 从 GitHub 重新读取 Release 和远端 Tag，逐项比对仓库、版本、Tag 名、完整提交、说明和接受依据。只有已发布、`draft=false`、`prerelease=false`、有发布时间且各项一致，才记录正式成功。保存下表所示最小记录。重查同版只读。若本次属于发布或热修任务，把结果引用带回[逐目标记录](../version-control/README.md#回灌与恢复)。
+
+先排除权限、证据、冲突和未知状态，再判断可执行的动作。若推送 Tag 会触发自动发布，先核实该流程的实际影响及相应授权。已有自动流程仍在运行时等待并回读，不并发手动补发。
+
+| 当前事实 | 下一步 |
+|---|---|
+| 仓库不符、未验收、授权不足或保护不允许 | 停写，列明缺口，补齐后从准备步骤复核。 |
+| 已确认 Tag 和 Release 均不存在 | 经授权新建准确 Tag，读回一致后才创建 Release。 |
+| Tag 指向接受提交，确认无 Release 且无在途发布 | 复用 Tag，只补获准的 Release。 |
+| 同版、同 Tag、同提交、同说明和证据，已正式发布 | 读回原 URL 与结果，不重复写。 |
+| Draft 或 Pre-release | 记录实际状态，不能签为正式成功。 |
+| Tag 指向不同提交、Release 缺少对应 Tag、同版多条记录或内容冲突 | 停写核实，不删、不覆盖历史。实质变化按项目策略另起版本。 |
+| 请求超时、列表不全、权限不明或回读矛盾 | 结果未知，禁止盲重试。先重查两类对象和状态，确认终态后只接续缺失且已授权的步骤。 |
+
+### 操作示例与记录
+
+沿用上例，拟发布 `2.3.1`。在目标检出中，先把 `$repo`、`$sha`、`$tag` 分别设为已核对的 GitHub 仓库全名、接受记录中的完整提交和该提交实际版本对应的 Tag。以下为 PowerShell 只读示例。使用合法、无通配符的示例格式，确认 GitHub CLI 的主机与 origin 的读写地址都指向同一仓库，检查输出时隐藏凭据。使用最新远端正式线核对接受提交，不能直接拿分支当前尖端替换它。
+
+```powershell
+gh api "repos/$repo" --jq '{full_name,visibility}'
+git show "${sha}:pyproject.toml"
+git ls-remote --tags origin "refs/tags/$tag" "refs/tags/$tag^{}"
+gh api --paginate "repos/$repo/releases" --jq '.[] | {id,tag_name,name,draft,prerelease,published_at,html_url}'
+```
+
+逐条检查退出状态和对象身份。只认精确匹配的引用，带注释 Tag 使用以 `^{}` 结尾的行，轻量 Tag 使用直接引用，结果必须与接受提交完全相同。[Release 列表](https://docs.github.com/en/rest/releases/releases#list-releases)只有对仓库具备推送权限的用户才能看到草稿。核实当前通道能看到草稿并读完所有页，不能用单次查询失败断言不存在。
+
+仅在表中判定需要新建且逐步获准时执行对应动作。示例采用普通带注释 Tag，项目有签名或其他要求时沿用其入口。
+
+- 缺 Tag 时先查本地同名引用，冲突即停。无同名引用时执行 `git tag -a "$tag" "$sha" -m "Release $tag"`。核实 `git rev-parse "refs/tags/$tag^{commit}"` 等于 `$sha`，确认 origin 只有一个获准推送目标且未启用镜像推送。仅推送 `git push --no-follow-tags origin "refs/tags/${tag}:refs/tags/${tag}"`。显式关闭跟随推送，防止本机 `push.followTags` 设置附带其他带注释的 Tag。重新运行上面的远端查询，检查是否已有自动流程创建 Release。
+- 已有准确远端 Tag 且确认无 Release 时，可在 [GitHub 发布页](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)选择已有 Tag，核对说明与状态后按授权发布。使用 CLI 时，`$notes` 指向已审定说明文件，正式发布命令为 `gh release create "$tag" --repo "$repo" --verify-tag --title "$tag" --notes-file "$notes"`。只选择一个入口。
+- 重新查询远端 Tag 和 Release 列表。从唯一匹配项取 `$id`，用 `gh api "repos/$repo/releases/$id" --jq '{tag_name,name,body,draft,prerelease,published_at,html_url}'` 核对实际正文、URL 和状态。任一步失败或结果未知时按上表处理。
+
+| 最小记录 | 合成示例，仅演示填写方式 |
+|---|---|
+| 仓库、版本、Tag | `example/tool`，`2.3.1`，`2.3.1` |
+| Tag 解引用后的完整提交 | `0123456789abcdef0123456789abcdef01234567` |
+| Release URL、回读状态 | `https://github.com/example/tool/releases/tag/2.3.1`，正式 Published |
+| 变更说明、接受依据 | 本版 Notes《修正空输入提示》及该提交的 CHANGELOG 条目，项目验收记录 A17（同一完整提交） |
+
+制品关联按需记录。发布成功不证明制品存在、分发完成、部署成功或业务验收通过。本节不规定外部构建与 Tag 的先后顺序。

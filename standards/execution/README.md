@@ -20,7 +20,7 @@
 
 个人项目的资源或访问需求变化时，从[需求接收](../../supporting-library/skills/intake-requirement/SKILL.md)确认变化范围，再由[任务执行者](../../supporting-library/skills/execute-task/SKILL.md)按[身份、凭证与授权规则](secrets-management.md)更新 PROJECT 中或其链接的[一份说明](../../supporting-library/examples/secrets-management/README.md)。任务记录引用该处即可。
 
-委派时说明工作范围、目标版本、可执行的动作、所需产物以及应返回哪个任务或步骤。共享写操作要有明确执行者。接手人先查先前执行者是否已经完成，返回成果后由原任务判断下一步。若采用 GitHub 协作，发布、审查与合并遵循 [GitHub 协作标准](../collaboration/README.md)。
+委派时说明工作范围、目标版本、可执行的动作、所需产物以及应返回哪个任务或步骤。共享写操作要有明确执行者。接手人先查先前执行者是否已经完成，返回成果后由原任务判断下一步。若采用 GitHub 协作，审查与合并遵循 [GitHub 协作标准](../collaboration/README.md)。正式发版从 PROJECT 的选择进入 [GitHub Release 规范](../collaboration/README.md#5-github-release)，单独核对授权与真实结果。
 
 ## 3. 处理写入结果与中断
 
