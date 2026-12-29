@@ -2,12 +2,14 @@ import { execFileSync } from 'node:child_process';
 import { lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
-  createManifest, descriptors, entry, json, manifestName, plugin, receiptFor, resources, sourceRepository, verifyPlugin,
+  acceptancePath, createManifest, descriptors, entry, json, manifestName, packageFiles, plugin,
+  receiptFor, resources, sourceRepository, verifyPlugin,
 } from './verify-spe-plugin.mjs';
 
 const repository = realpathSync.native(path.resolve(import.meta.dirname, '../..'));
 const bootstrap = 'supporting-library/skills/bootstrap-project/';
 const entrySource = bootstrap + 'plugin-entry.md';
+const packageSource = name => 'supporting-library/spe-plugin/' + name;
 const sourcePath = name => name.replace(/\/REFERENCE\.md$/, '/SKILL.md');
 const builder = 'supporting-library/automation/build-spe-plugin.mjs';
 const verifier = 'supporting-library/automation/verify-spe-plugin.mjs';
@@ -33,7 +35,7 @@ function readSources(commit) {
     throw Error('请核对 SPE 工作树和 origin 身份');
   }
 
-  const paths = [builder, entrySource, ...resources.map(sourcePath)];
+  const paths = [builder, acceptancePath, entrySource, ...packageFiles.map(packageSource), ...resources.map(sourcePath)];
   const tree = git(['ls-tree', '-r', '-z', '--full-tree', commit, '--', ...paths]);
   const regular = new Map();
   for (const line of tree.toString().split('\0')) {
@@ -57,6 +59,7 @@ function readSources(commit) {
     sources.set(name, batch.subarray(end + 1, offset));
     offset++;
   }
+  if (!sources.get(acceptancePath).toString('utf8').trim()) throw Error('验收清单为空');
   // The trusted packaging rules and version must match this revision. Never execute code from a blob.
   const normalize = data => data.toString('utf8').replaceAll('\r\n', '\n');
   for (const tool of [builder, verifier]) {
@@ -116,6 +119,7 @@ function build(commit, destination) {
   const output = outputRoot(destination);
   const sources = readSources(commit);
   const files = new Map([[entry, sources.get(entrySource)]]);
+  for (const name of packageFiles) files.set(name, sources.get(packageSource(name)));
   for (const [name, value] of Object.entries(descriptors)) files.set(name, json(value));
   for (const name of resources) {
     files.set('resources/' + name, resourceBytes(name, sources.get(sourcePath(name)), commit));

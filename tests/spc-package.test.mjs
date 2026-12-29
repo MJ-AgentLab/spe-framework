@@ -15,6 +15,11 @@ const verifier = 'supporting-library/automation/verify-spe-plugin.mjs';
 const bootstrap = 'supporting-library/skills/bootstrap-project/';
 const entry = bootstrap + 'plugin-entry.md';
 const publicSkill = 'skills/bootstrap-project/SKILL.md';
+const acceptance = 'plans/SPD-plugin-contract/ACCEPTANCE.md';
+const packageSource = 'supporting-library/spe-plugin/';
+const skillUi = 'skills/bootstrap-project/agents/openai.yaml';
+// Keep this list independent of the builder and verifier so a shared omission fails here.
+const packageFiles = ['README.md', 'CHANGELOG.md', 'LICENSE', 'assets/icon.svg', 'assets/icon.png', skillUi];
 const draft = bootstrap + 'scripts/draft.mjs';
 const check = bootstrap + 'scripts/check-target.mjs';
 const marker = 'const installedPlugin = false;';
@@ -22,6 +27,43 @@ const read = name => readFileSync(new URL('../' + name, import.meta.url));
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const parse = file => JSON.parse(readFileSync(file));
 const origin = 'https://github.com/MJ-AgentLab/spe-framework';
+
+function checkPrompt(prompt) {
+  assert.equal(typeof prompt, 'string');
+  assert.ok(prompt.isWellFormed());
+  assert.deepEqual(prompt.match(/\$[\w-]+(?::[\w-]+)?/g), ['$spe-framework:bootstrap-project']);
+}
+
+function checkPackageFiles(file) {
+  const license = readFileSync(file('LICENSE'), 'utf8').trim().replace(/\s+/g, ' ');
+  assert.match(license, /^MIT License Copyright \(c\) 2026 MJ-AgentLab Permission is hereby granted,/);
+  assert.match(license, /The above copyright notice and this permission notice shall be included/);
+  assert.match(license, /THE SOFTWARE IS PROVIDED "AS IS".+OTHER DEALINGS IN THE SOFTWARE\.$/);
+
+  // This small YAML file uses double-quoted strings and an unquoted boolean.
+  const lines = readFileSync(file(skillUi), 'utf8').trimEnd().split(/\r?\n/);
+  assert.equal(lines.shift(), 'interface:');
+  for (const key of ['display_name', 'short_description', 'default_prompt']) {
+    const line = lines.shift();
+    const prefix = '  ' + key + ': ';
+    assert.ok(line.startsWith(prefix), key);
+    const value = JSON.parse(line.slice(prefix.length));
+    assert.match(value, /\S/);
+    if (key === 'default_prompt') checkPrompt(value);
+  }
+  assert.deepEqual(lines, ['policy:', '  allow_implicit_invocation: false']);
+
+  // Pin both approved C assets, including the exact PNG exported with resvg 2.6.2.
+  const svg = readFileSync(file('assets/icon.svg'));
+  const png = readFileSync(file('assets/icon.png'));
+  assert.equal(hash(svg), '26523d38d77969915546e14e60e73886e7fb3f4d168010e2c2f9c3760ebb016c');
+  assert.equal(hash(png), '8b3781da694bca9b4bb6263de79a1ff3e5d7bb1fbd663ef7402a0aa78b6e187c');
+  assert.match(svg.toString(), /viewBox="0 0 1024 1024"/);
+  assert.doesNotMatch(svg.toString(), /<(?:image|text|script)\b|font-|\bhref=/i);
+  assert.ok(png.length <= 5 * 1024 * 1024);
+  assert.equal(png.subarray(0, 16).toString('hex'), '89504e470d0a1a0a0000000d49484452');
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1024, 1024]);
+}
 
 // Synthetic Git objects only. No checkout, index, real installation or target-project execution.
 function fixture(t) {
@@ -47,12 +89,15 @@ function fixture(t) {
 
   const files = new Map([
     [builder, read(builder)],
+    [acceptance, read(acceptance)],
     [entry, Buffer.from('---\r\nname: bootstrap-project\r\ndescription: 离线夹具\r\n---\r\n[手册](../../resources/EXECUTION_HANDBOOK.md)\r\n')],
     [draft, Buffer.from(marker + '\n// fixture\n')],
     [check, Buffer.from('// fixture\r\n' + marker + '\r\n')],
     ['.env', Buffer.from('EXCLUDED_FIXTURE')],
+    [packageSource + 'assets/unused.png', Buffer.from('EXCLUDED_FIXTURE')],
     ['supporting-library/skills/extra/SKILL.md', Buffer.from('EXCLUDED_FIXTURE')],
   ]);
+  for (const name of packageFiles) files.set(packageSource + name, read(packageSource + name));
   for (const name of resources) {
     const source = name.replace('/REFERENCE.md', '/SKILL.md');
     if (!files.has(source)) files.set(source, read(source));
@@ -88,7 +133,7 @@ test('SPC package · exact Git blobs, portable metadata, internal references and
   const { dir, repo, files, snapshot, build, options } = fixture(t);
   writeFileSync(path.join(dir, 'package.json'), '{"type":"commonjs"}');
   const commit = snapshot();
-  snapshot({ [entry]: Buffer.from('wrong HEAD') });
+  snapshot({ [entry]: Buffer.from('wrong HEAD'), [packageSource + 'assets/icon.png']: Buffer.from('wrong HEAD') });
   mkdirSync(path.dirname(path.join(repo, entry)), { recursive: true });
   writeFileSync(path.join(repo, entry), 'wrong working tree');
   const { packageRoot, receiptPath, ...receipt } = build(commit, 'first');
@@ -99,20 +144,37 @@ test('SPC package · exact Git blobs, portable metadata, internal references and
   const manifest = verifyPlugin(packageRoot, receipt.manifestSha256);
   assert.equal(manifest.sourceCommit, commit);
   assert.equal(manifest.sourceRepository, origin);
-  assert.equal(manifest.pluginVersion, '0.2.0');
+  assert.equal(manifest.pluginVersion, '0.3.0');
+  assert.equal(manifest.acceptanceReference, origin + '/blob/' + commit + '/' + acceptance);
+  const fields = ['formatVersion', 'name', 'pluginVersion', 'sourceRepository', 'sourceCommit', 'acceptanceReference'];
+  assert.deepEqual(Object.keys(receipt).sort(), [...fields, 'manifestSha256', 'artifactSha256'].sort());
+  for (const key of fields) assert.equal(receipt[key], manifest[key], key);
   assert.deepEqual(manifest.exposedSkills, ['bootstrap-project']);
   const metadata = parse(file('plugin.json'));
   assert.equal(metadata.$schema, 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json');
   assert.equal(metadata.name, 'spe-framework');
   assert.equal(metadata.version, manifest.pluginVersion);
-  assert.ok(!('skills' in metadata) && !('license' in metadata));
+  assert.ok(!('skills' in metadata));
+  assert.equal(metadata.license, 'MIT');
   const ui = metadata.extensions['com.openai'].interface;
+  for (const key of ['displayName', 'shortDescription', 'longDescription', 'developerName']) assert.match(ui[key], /\S/);
+  assert.equal(ui.category, 'Developer Tools');
+  assert.equal(ui.logo, './assets/icon.png');
+  assert.equal(ui.composerIcon, ui.logo);
   assert.deepEqual(ui.capabilities, ['Read', 'Write']);
-  assert.match(ui.defaultPrompt[0], /\$spe-framework:bootstrap-project/);
+  assert.ok(Array.isArray(ui.defaultPrompt) && ui.defaultPrompt.length >= 1 && ui.defaultPrompt.length <= 3);
+  for (const prompt of ui.defaultPrompt) {
+    checkPrompt(prompt);
+    assert.ok([...prompt].length <= 128);
+  }
   const names = manifest.files.map(item => item.path);
   assert.ok(!names.some(name => name.endsWith('/build-spe-plugin.mjs') || name.endsWith('/plugin-build.md')));
   assert.deepEqual(names.filter(name => /(^|\/)SKILL\.md$/i.test(name)), [publicSkill]);
-  assert.deepEqual(names, [...new Set(names)].sort());
+  assert.deepEqual(names, [
+    'plugin.json', 'resources/package.json', publicSkill, ...packageFiles, ...resources.map(name => 'resources/' + name),
+  ].sort());
+  for (const name of packageFiles) assert.ok(readFileSync(file(name)).equals(files.get(packageSource + name)), name);
+  checkPackageFiles(file);
   assert.deepEqual(readFileSync(file(publicSkill)), files.get(entry));
   for (const name of [draft, check]) {
     assert.equal(readFileSync(file('resources/' + name), 'utf8'), files.get(name).toString().replace('false', 'true'));
@@ -160,6 +222,12 @@ test('SPC package · reject an unpinned source, an unsafe output or an invalid e
   refused(snapshot({ [entry]: Buffer.from('---\nname: hidden\n---\n') }), /公开入口/);
   refused(snapshot({ [check]: null }), /缺少普通文件/);
   refused(snapshot({ [draft]: Buffer.from('../untrusted') }, draft), /缺少普通文件/);
+  refused(snapshot({ [packageSource + skillUi]: null }), /缺少普通文件.*openai\.yaml/);
+  refused(snapshot({ [acceptance]: null }), /缺少普通文件.*ACCEPTANCE\.md/);
+  refused(snapshot({ [acceptance]: Buffer.from('\n') }), /验收清单为空/);
+  const icon = packageSource + 'assets/icon.png';
+  refused(snapshot({ [icon]: Buffer.from('../untrusted') }, icon), /缺少普通文件.*icon\.png/);
+  for (const tool of [builder, verifier]) refused(snapshot({ [tool]: Buffer.from('// wrong revision') }), /同版的打包工具/);
   git(['config', '--local', 'remote.origin.url', 'https://example.invalid/other.git']);
   refused(commit, /origin/);
 });
@@ -179,7 +247,8 @@ test('SPC package · independently trusted SHA-256, exact tree, identity and no 
   for (const change of [
     { sourceRepository: 'https://example.invalid/' }, { pluginVersion: '9.9.9' }, { sourceCommit: 'main' },
     { acceptanceReference: origin + '/blob/' + source.sourceCommit + '/plans/ERA-eac-root-acceptance/ACCEPTANCE.md' },
-    { acceptanceReference: origin + '/blob/main/plans/PSA-publishing-self-adoption/ACCEPTANCE.md' },
+    { acceptanceReference: origin + '/blob/' + source.sourceCommit + '/plans/PSA-publishing-self-adoption/ACCEPTANCE.md' },
+    { acceptanceReference: origin + '/blob/main/' + acceptance },
     { exposedSkills: ['extra'] }, { files: [{ path: '../../outside' }] },
   ]) {
     const rewritten = JSON.stringify({ ...source, ...change }, null, 2) + '\n';
@@ -188,17 +257,28 @@ test('SPC package · independently trusted SHA-256, exact tree, identity and no 
     assert.throws(() => verify(hash(rewritten)), /来源/);
   }
   writeFileSync(manifest, original);
-  const resource = path.join(packageRoot, 'resources', draft);
-  const bytes = readFileSync(resource);
-  writeFileSync(resource, 'changed');
-  assert.throws(() => verify(manifestSha256), /摘要/);
-  unlinkSync(resource);
-  assert.throws(() => verify(manifestSha256), /缺少/);
-  writeFileSync(resource, bytes);
+  const descriptor = path.join(packageRoot, 'plugin.json');
+  const metadata = readFileSync(descriptor);
+  for (const change of [{ version: '0.2.0' }, { license: 'UNLICENSED' }, { skills: [] }]) {
+    writeFileSync(descriptor, JSON.stringify({ ...JSON.parse(metadata), ...change }, null, 2) + '\n');
+    assert.throws(() => verify(manifestSha256), /插件身份/);
+  }
+  writeFileSync(descriptor, metadata);
   const hardlink = path.join(dir, 'external-copy');
-  linkSync(resource, hardlink);
-  assert.throws(() => verify(manifestSha256), /链接/);
-  unlinkSync(hardlink);
+  for (const name of ['resources/' + draft, ...packageFiles]) {
+    const resource = path.join(packageRoot, name);
+    const bytes = readFileSync(resource);
+    const altered = Buffer.from(bytes);
+    altered[altered.length - 1] ^= 1;
+    writeFileSync(resource, altered);
+    assert.throws(() => verify(manifestSha256), /摘要/, name);
+    unlinkSync(resource);
+    assert.throws(() => verify(manifestSha256), /缺少/, name);
+    writeFileSync(resource, bytes);
+    linkSync(resource, hardlink);
+    assert.throws(() => verify(manifestSha256), /链接/, name);
+    unlinkSync(hardlink);
+  }
   const extra = path.join(packageRoot, 'skills', 'SKILL.md');
   writeFileSync(extra, 'extra');
   assert.throws(() => verify(manifestSha256), /非预期/);

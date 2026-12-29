@@ -1,0 +1,6 @@
+interface:
+  display_name: "SPE Framework"
+  short_description: "根据已有规划起草或接续项目定义，经你审定后再初始化工程。"
+  default_prompt: "$spe-framework:bootstrap-project 请核对当前项目和已有规划，只追问缺项及冲突，先给我审定项目定义和验收条件。"
+policy:
+  allow_implicit_invocation: false
