@@ -2,7 +2,7 @@
 
 Software Project Engineering Framework（SPE）为工程师和 Coding Agent 提供一套从项目定义到任务交付的工作方法。你可以从一个实际问题开始：项目为谁交付什么，某项需求是否具备开工条件，或者一个 PR 的证据是否足以支持合并。
 
-**v0.2 候选已首次公开。** 六个工程领域已有规范、模板、Skill 和本地检查工具。首发 `main` 的 push CI 和首个主 PR 的 CI 均已通过，首个主 PR 经 Owner 接受后已合并。具名试用项目已交付首个任务，[对话初始化入口](https://github.com/MJ-AgentLab/spe-framework/pull/23)已合入主线。当前仓库维护工作见[项目定义中的建设范围与需求](docs/PROJECT.md#2-当前建设范围与需求)。[首发 CI](https://github.com/MJ-AgentLab/spe-framework/actions/runs/46588231326) · [项目范围与验收](docs/PROJECT.md#5-里程碑与验收)
+**已发布 [v0.2.0](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.2.0)。** [SPD 插件适配](plans/SPD-plugin-contract/INTENT.md)处于候选验证阶段。 六个工程领域已有规范、模板、Skill 和本地检查工具。首发 `main` 的 push CI 和首个主 PR 的 CI 均已通过，首个主 PR 经 Owner 接受后已合并。具名试用项目已交付首个任务，[对话初始化入口](https://github.com/MJ-AgentLab/spe-framework/pull/23)已合入主线。当前仓库维护工作见[项目定义中的建设范围与需求](docs/PROJECT.md#2-当前建设范围与需求)。[首发 CI](https://github.com/MJ-AgentLab/spe-framework/actions/runs/46588231326) · [项目范围与验收](docs/PROJECT.md#5-里程碑与验收)
 
 ## 从哪里开始
 
@@ -19,7 +19,7 @@ Software Project Engineering Framework（SPE）为工程师和 Coding Agent 提�
 
 ## 用对话开始
 
-已有独立插件候选和配套回执时，请按[在目标项目调用 SPE](docs/plugin-bootstrap.md)核实包来源。进入已关联的目标目录，调用唯一的 `bootstrap-project`，按已知材料补齐问题。人工审定前不初始化。此路径尚待真实客户端验收。
+使用插件前，按[取件说明](docs/plugin-bootstrap.md)从包外核对获准版本、同版验证器与回执。在已关联的目标项目中显式调用 `$spe-framework:bootstrap-project`，审定前只预览项目定义和验收条件。[市场接入与真实安装](https://github.com/MJ-AgentLab/mj-agentlab-marketplace/issues/310)另行验收。
 
 已有网页向导导出的草稿时，保留原稿与来源版本，按原文接续已答内容，单独确认仍属建议的选项。无需重新下载或填写。
 

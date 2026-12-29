@@ -44,6 +44,21 @@ test('SPC · 固定提交的包从目标目录补缺，拒绝缺失或错误的�
     'name', 'pluginVersion', 'sourceCommit', 'sourceRepository',
   ])
   for (const key of Object.keys(external)) assert.equal(receipt[key], external[key], key)
+  // Compare the exact source blobs, independent of the packaging inventory and checkout EOLs.
+  for (const name of ['README.md', 'CHANGELOG.md', 'LICENSE', 'assets/icon.svg', 'assets/icon.png',
+    'skills/bootstrap-project/agents/openai.yaml']) {
+    const blob = execFileSync('git', ['cat-file', 'blob', commit + ':supporting-library/spe-plugin/' + name],
+      { ...options, encoding: 'buffer' })
+    assert.ok(readFileSync(path.join(packageRoot, name)).equals(blob), name)
+  }
+  const changelog = readFileSync(path.join(packageRoot, 'CHANGELOG.md'), 'utf8')
+  // The marketplace reads the first nonempty section, excluding its heading.
+  const sections = changelog.split(/^## /m).slice(1)
+  assert.deepEqual(sections.map(section => section.split(/\r?\n/, 1)[0]), [
+    '[Unreleased]', '[0.2.0] - 2026-12-29',
+  ])
+  const notes = sections[0].slice(sections[0].indexOf('\n')).trim()
+  assert.ok(notes.length > 100 && notes.includes(manifest.pluginVersion))
   const entry = readFileSync(path.join(packageRoot, 'skills/bootstrap-project/SKILL.md'), 'utf8')
   assert.ok(entry.includes('`spe-framework` ' + manifest.pluginVersion + ' '))
   const resources = [

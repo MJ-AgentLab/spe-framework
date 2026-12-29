@@ -26,6 +26,8 @@
 
 ## 维护本仓库
 
+- [SPD 源端 #53](https://github.com/MJ-AgentLab/spe-framework/issues/53) 的[需求](../plans/SPD-plugin-contract/INTENT.md)、[计划](../plans/SPD-plugin-contract/PLAN.md)和[验收清单](../plans/SPD-plugin-contract/ACCEPTANCE.md)对应[插件说明](../supporting-library/spe-plugin/README.md)、[构建与留存](plugin-build.md)及[取件与调用](plugin-bootstrap.md)。
+
 - SPE [源码发布](PROJECT.md#github-release)与[插件构建、留存和交接](plugin-build.md)由本仓库维护者执行。发布与制品自适配（PSA）的[需求](../plans/PSA-publishing-self-adoption/INTENT.md)、[方案](../plans/PSA-publishing-self-adoption/DESIGN.md)、[计划](../plans/PSA-publishing-self-adoption/PLAN.md)与[验收清单](../plans/PSA-publishing-self-adoption/ACCEPTANCE.md)对应[主任务 #50](https://github.com/MJ-AgentLab/spe-framework/issues/50)。
 
 - GitHub 版本发布治理（RLG）的[需求](../plans/RLG-github-release/INTENT.md)、[接口核定](../plans/RLG-github-release/DESIGN.md)、[计划](../plans/RLG-github-release/PLAN.md)与[验收清单](../plans/RLG-github-release/ACCEPTANCE.md)对应[主任务 #48](https://github.com/MJ-AgentLab/spe-framework/issues/48)。

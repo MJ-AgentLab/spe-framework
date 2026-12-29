@@ -6,9 +6,11 @@
 
 如使用 MJ AgentLab Marketplace，先在已注册的市场核对 `spe-framework` 的来源和获准版本。可用状态见[市场接入记录](https://github.com/MJ-AgentLab/mj-agentlab-marketplace/issues/310)。GitHub 源码归档不包含可直接安装的成品。
 
-运行包内代码前，从交付方独立取得可信的 `spc-receipt.json` 和同一源提交的 `verify-spe-plugin.mjs`。核实来源仓库为 [MJ-AgentLab/spe-framework](https://github.com/MJ-AgentLab/spe-framework)，提交与插件版本均符合预期。在临时 PowerShell 进程中，将下列变量指向包外验证器、可信回执和实际安装目录。
+运行包内代码前，从交付方独立取得可信的 `spc-receipt.json` 和同一源提交的 `verify-spe-plugin.mjs`。核实来源仓库为 [MJ-AgentLab/spe-framework](https://github.com/MJ-AgentLab/spe-framework)，提交与插件版本均符合预期。在临时 PowerShell 进程中，将下列变量指向包外验证器、可信回执和实际安装目录。从独立取件单将回执和验证器的 SHA-256 分别赋给 `$trustedReceiptSha256` 和 `$trustedVerifierSha256`。
 
 ```powershell
+if (!$trustedReceiptSha256 -or (Get-FileHash -Algorithm SHA256 -LiteralPath $trustedReceipt).Hash -ne $trustedReceiptSha256) { throw '回执摘要不符' }
+if (!$trustedVerifierSha256 -or (Get-FileHash -Algorithm SHA256 -LiteralPath $trustedVerifier).Hash -ne $trustedVerifierSha256) { throw '验证器摘要不符' }
 $receipt = Get-Content -LiteralPath $trustedReceipt -Raw | ConvertFrom-Json
 $result = node $trustedVerifier $packageRoot $receipt.manifestSha256
 if ($LASTEXITCODE -ne 0) { throw '插件验证失败' }
