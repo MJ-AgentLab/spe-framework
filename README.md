@@ -2,7 +2,7 @@
 
 Software Project Engineering Framework（SPE）为工程师和 Coding Agent 提供一套从项目定义到任务交付的工作方法。你可以从一个实际问题开始：项目为谁交付什么，某项需求是否具备开工条件，或者一个 PR 的证据是否足以支持合并。
 
-**已发布 [v0.2.0](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.2.0)。** [SPD 插件适配](plans/SPD-plugin-contract/INTENT.md)处于候选验证阶段。 六个工程领域已有规范、模板、Skill 和本地检查工具。首发 `main` 的 push CI 和首个主 PR 的 CI 均已通过，首个主 PR 经 Owner 接受后已合并。具名试用项目已交付首个任务，[对话初始化入口](https://github.com/MJ-AgentLab/spe-framework/pull/23)已合入主线。当前仓库维护工作见[项目定义中的建设范围与需求](docs/PROJECT.md#2-当前建设范围与需求)。[首发 CI](https://github.com/MJ-AgentLab/spe-framework/actions/runs/46588231326) · [项目范围与验收](docs/PROJECT.md#5-里程碑与验收)
+**已发布 [v0.3.1](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.1)。** [SPD 插件适配](plans/SPD-plugin-contract/INTENT.md)的同提交制品已在源端核收。自[首发 CI](https://github.com/MJ-AgentLab/spe-framework/actions/runs/46588231326) 通过以来，具名试用项目已交付首个任务，[对话初始化入口](https://github.com/MJ-AgentLab/spe-framework/pull/23)已合入主线。查看[项目责任与能力](docs/PROJECT.md#1-项目定位与范围)、[当前建设范围与需求](docs/PROJECT.md#2-当前建设范围与需求)及[里程碑与验收](docs/PROJECT.md#5-里程碑与验收)。
 
 ## 从哪里开始
 
@@ -29,7 +29,7 @@ Software Project Engineering Framework（SPE）为工程师和 Coding Agent 提�
 
 固定引用 SPE，在[写入前核实目的地](supporting-library/skills/bootstrap-project/SKILL.md#准备工作空间)。项目文件和记录归目标项目，框架中不留实例副本。仅本地 Git 的完善治理可用普通仓库。
 
-> 请读 `supporting-library/skills/bootstrap-project/SKILL.md`。从业务目标起步，依次确认仓库托管、工作区布局和工程治理。保留已有回答，只问最早的未决项，说明推荐理由。三项齐备后核对适用差异，接续项目归属等问题。把答案写进同一份 PROJECT.md，交我确认版本。按授权准备工作空间，需要我手动关联时提醒我，核实目标后再交接。
+> 请读 `supporting-library/skills/bootstrap-project/SKILL.md`。从业务目标起步，依次确认仓库托管、工作区布局和工程治理。保留已有回答，只问最早的未决项，说明推荐理由。三项齐备后核对适用差异，接续项目归属等问题。在同一份 PROJECT.md 中按我的回答写清项目负责什么、谁在什么条件下能依赖哪些结果。先在对话中给我预览全文和验收条件，等我审定。按授权准备工作空间，需要我手动关联时提醒我，核实目标后再交接。
 
 核实关联后，在目标项目[接入文档和本地工程资产](supporting-library/skills/bootstrap-project/SKILL.md#在目标项目接入文档和本地工程资产)。从 README 和 AGENTS 找到长期治理原则与本期项目定义，沿用已有正本和手写约定。
 

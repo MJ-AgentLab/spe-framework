@@ -26,6 +26,8 @@
 
 ## 维护本仓库
 
+- [项目责任与能力边界治理 #56](https://github.com/MJ-AgentLab/spe-framework/issues/56) 的[需求与成功条件](../plans/PBG-project-boundaries/INTENT.md)对应 [PROJECT 填写规则](../standards/documentation/README.md#5-project-的填写与维护)、[Intake 范围判断](../standards/requirements/README.md#2-判断哪些范围可进入任务)和[本项目的责任与能力](PROJECT.md#1-项目定位与范围)。
+
 - [SPD 源端 #53](https://github.com/MJ-AgentLab/spe-framework/issues/53) 的[需求](../plans/SPD-plugin-contract/INTENT.md)、[计划](../plans/SPD-plugin-contract/PLAN.md)和[验收清单](../plans/SPD-plugin-contract/ACCEPTANCE.md)对应[插件说明](../supporting-library/spe-plugin/README.md)、[必读操作步骤](../supporting-library/spe-plugin/skills/bootstrap-project/references/bootstrap-workflow.md)、[构建与留存](plugin-build.md)及[取件与调用](plugin-bootstrap.md)。
 
 - SPE [源码发布](PROJECT.md#github-release)与[插件构建、留存和交接](plugin-build.md)由本仓库维护者执行。发布与制品自适配（PSA）的[需求](../plans/PSA-publishing-self-adoption/INTENT.md)、[方案](../plans/PSA-publishing-self-adoption/DESIGN.md)、[计划](../plans/PSA-publishing-self-adoption/PLAN.md)与[验收清单](../plans/PSA-publishing-self-adoption/ACCEPTANCE.md)对应[主任务 #50](https://github.com/MJ-AgentLab/spe-framework/issues/50)。

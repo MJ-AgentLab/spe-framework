@@ -5,22 +5,44 @@
 | 项目 | Software Project Engineering Framework（SPE Framework），面向工程师与 Coding Agent 的软件工程框架。 |
 | 目标 | 让采用项目能够定义范围、建立工程基线，并完成一次可复验的实际任务交付。 |
 | 源码版本 | `0.3.1` |
-| 阶段 | [SPD 源端 #53](https://github.com/MJ-AgentLab/spe-framework/issues/53) 独立准备插件准入。源码与插件均为待审候选，正式交付另核。 |
+| 阶段 | 以已发布的 [v0.3.1](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.1) 为基线，推进[项目责任与能力边界治理 #56](https://github.com/MJ-AgentLab/spe-framework/issues/56)。本期变更待验证，尚未发布。 |
 | 责任人 | Owner 担任本项目唯一的人类维护者，作出项目决定及最终接受。Codex 承担技术实施和验证。见[维护约定](../AGENTS.md)。 |
 
 ## 1. 项目定位与范围
 
 本仓库的长期原则、角色责任及适用规范见[工程宪法](CONSTITUTION.md)。本文件维护当期选择，实际操作从[维护约定](../AGENTS.md)接续。
 
-SPE 以工程责任和生命周期组织规范、实践和复用资产。采用项目决定自己的技术栈、工作空间、协作平台和接受方，先从一个有成功条件的任务落地。框架的责任是让规则清楚、工具可运行、证据可复查。具体业务实现与运行由采用项目负责。[核心框架](../FRAMEWORK.md) · [执行手册](../EXECUTION_HANDBOOK.md)
+### 责任域（治理者视角）
+
+SPE 以工程责任和生命周期组织规范、实践和复用资产。维护者负责规则与工具的一致性、存量兼容、验证依据和版本维护，确保规则清楚、工具可运行、证据可复查。采用项目决定自己的技术栈、工作空间、协作平台和接受方，负责具体业务实现、运行和操作授权。[核心框架](../FRAMEWORK.md) · [执行手册](../EXECUTION_HANDBOOK.md)
+
+### 能力域（消费者视角）
+
+工程师与 Coding Agent 可按[项目索引](INDEX.md)选择下列规范、模板、Skill 和检查器。使用时固定采用版本，按目标项目的环境、权限和验收条件验证实际效果。
+
+| 领域 | 可复用的结果与适用条件 |
+|---|---|
+| 工程资产 | [位置选择](../supporting-library/skills/bootstrap-project/SKILL.md#工程资产中心)与[正式资产规范](../standards/documentation/engineering-assets.md)衔接执行批次。用本地合成材料验证两种位置、证据读回与恢复点保留。 |
+| 文档管理 | 从阅读入口找到正本，首次填写和渐进维护 PROJECT，核对相对链接与锚点。[对话入口](../supporting-library/skills/bootstrap-project/SKILL.md)可起草 PROJECT，也可接续[原网页向导](project-definition-wizard/INTENT.md)导出的草稿。交付 HTML 学习制品的项目可选用 [Site 命名规范](../standards/documentation/site-naming.md)。 |
+| 需求管理 | 保存原意与成功条件，经 [Intake](../standards/requirements/README.md) 判断可执行范围，关联任务和成果。 |
+| Git 工程管理 | [核对工作区与基线](../standards/version-control/README.md)，在普通仓库或关联工作树中实施、同步并安全收尾。 |
+| GitHub 协作 | 关联 Issue 和 PR，按准确版本、适用规则及检查来源判断合并条件。采用 GitHub Release 的项目可按[发布规范](../standards/collaboration/README.md#5-github-release)核对版本、Tag、提交与发布记录，发布另核授权。 |
+| Agent 工程执行 | 从任务分析进入实施，遇到未决事项时只暂停受影响的步骤，中断后按真实状态恢复。采用项目可按需引用[任务总结与交接](../standards/execution/session-maintenance.md)。 |
+| 工程质量保障 | 按[质量保障标准](../standards/quality/README.md)对照范围审查成果，运行有辨识力的检查，记录独立意见、限制和接受状态。 |
+
+[GitHub 版本发布治理（RLG）](../plans/RLG-github-release/INTENT.md)提供上表中的通用发布规范。SPE 通过[发布与制品自适配（PSA）](../plans/PSA-publishing-self-adoption/INTENT.md)采用该规范，配套的[插件构建与留存](plugin-build.md)仅供本仓库使用。采用项目自行确定构建方式和制品管理流程。
+
+本仓库以[任务流程与文档治理](task-flow/INTENT.md)验证复杂需求的接续与验收，以[工作区初始化和任务目录](workspace-initialization/INTENT.md)管理维护入口及其正式启用边界。从项目定义到首个真实任务的验证范围见[里程碑与验收](#5-里程碑与验收)。更广泛的工具生命周期管理、发布体系及专项技术栈扩展属于后续范围。
 
 ## 2. 当前建设范围与需求
 
-[SPE 插件准入适配（SPD）](../plans/SPD-plugin-contract/INTENT.md) V0.2 沿用现有初始化流程与专属制品留存方式。按[独立交付计划](../plans/SPD-plugin-contract/PLAN.md)和[验收清单](../plans/SPD-plugin-contract/ACCEPTANCE.md)核对唯一显式入口、包级许可、展示资源和同提交取件依据。源端在隔离环境复核客户端实际传入的技能正文和必读流程。市场登记、发行、安装和真实调用由 [Marketplace #310](https://github.com/MJ-AgentLab/mj-agentlab-marketplace/issues/310) 跟踪。
+[项目责任与能力边界治理（PBG）](../plans/PBG-project-boundaries/INTENT.md) V0.1 纳入文档管理、项目初始化与需求管理的现有范围。计划让采用项目分别写清治理责任和可依赖能力，并在 Intake 判断归属与变化。按 [#56](https://github.com/MJ-AgentLab/spe-framework/issues/56) 核对新建、旧稿接续和任务判断，保留原授权边界。
 
 ### 历次纳入的需求
 
 下列记录保留各期采用范围和当时的阶段说明。实际交付与接受范围以各自的任务及 PR 记录为准。
+
+[SPE 插件准入适配（SPD）](../plans/SPD-plugin-contract/INTENT.md) V0.2 沿用现有初始化流程与专属制品留存方式。按[独立交付计划](../plans/SPD-plugin-contract/PLAN.md)和[验收清单](../plans/SPD-plugin-contract/ACCEPTANCE.md)核对唯一显式入口、包级许可、展示资源和同提交取件依据。源端在隔离环境复核了客户端实际传入的技能正文和必读流程。市场登记、发行、安装和真实调用由 [Marketplace #310](https://github.com/MJ-AgentLab/mj-agentlab-marketplace/issues/310) 跟踪。
 
 [发布与制品自适配（PSA）](../plans/PSA-publishing-self-adoption/INTENT.md) V0.1 采用 Local 根级风险接受和 GitHub Release 规范。[任务 #50](https://github.com/MJ-AgentLab/spe-framework/issues/50) 的 0.2.0 制品、回执和[验收清单](../plans/PSA-publishing-self-adoption/ACCEPTANCE.md)按原版保留。
 
@@ -46,20 +68,6 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 本阶段纳入[项目初始化优化及试用修订](project-bootstrap/INTENT.md)，[对话启动指南](../supporting-library/skills/bootstrap-project/SKILL.md)从项目定义延伸到工作空间关联与目标项目接续。替代链路的实际验收和旧向导退役条件见[实施计划](project-bootstrap/PLAN.md)。
 
-### 现有能力
-
-| 领域 | 可复用的结果 |
-|---|---|
-| 工程资产 | [位置选择](../supporting-library/skills/bootstrap-project/SKILL.md#工程资产中心)与[正式资产规范](../standards/documentation/engineering-assets.md)衔接执行批次。用本地合成材料验证两种位置、证据读回与恢复点保留。 |
-| 文档管理 | 从阅读入口找到正本，首次填写和渐进维护 PROJECT，核对相对链接与锚点。[对话入口](../supporting-library/skills/bootstrap-project/SKILL.md)可起草 PROJECT，也可接续[原网页向导](project-definition-wizard/INTENT.md)导出的草稿。交付 HTML 学习制品的项目可选用 [Site 命名规范](../standards/documentation/site-naming.md)。 |
-| 需求管理 | 保存原意与成功条件，经 Intake 判断可执行范围，关联任务和成果。 |
-| Git 工程管理 | 核对工作区与基线，在普通仓库或关联工作树中实施、同步并安全收尾。 |
-| GitHub 协作 | 关联 Issue 和 PR，按准确版本、适用规则及检查来源判断合并条件。 |
-| Agent 工程执行 | 从任务分析进入实施，遇到未决事项时只暂停受影响的步骤，中断后按真实状态恢复。采用项目可按需引用[任务总结与交接](../standards/execution/session-maintenance.md)。 |
-| 工程质量保障 | 对照范围审查成果，运行有辨识力的检查，记录独立意见、限制和接受状态。 |
-
-这六项（P0）已有规范和配套资产，可从[项目索引](INDEX.md)逐项核对。本仓库以[任务流程与文档治理](task-flow/INTENT.md)验证复杂需求的接续与验收，以[工作区初始化和任务目录](workspace-initialization/INTENT.md)管理维护入口及其正式启用边界。框架的外部验证检查点是在一个具名项目中，从项目定义走完一次真实任务交付。更广泛的工具生命周期管理、发布体系及专项技术栈扩展属于后续范围。
-
 ## 3. 工程条件与边界
 
 规范、模板和 Skill 使用 Markdown。框架提供的三个通用检查器使用 Node.js，Git 检查及相关测试还需 Git。仓库工作流选择 Windows 和 Node.js 22，其他操作系统的结果按实际运行记录判断。公开的第三方 PR 观测仅用于复验其采集时的历史状态。[检查工作流](../.github/workflows/checks.yml) · [公开观测数据](verification/github-public-observations.json)
@@ -82,15 +90,15 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 
 ### GitHub Release
 
-公开仓库 [MJ-AgentLab/spe-framework](https://github.com/MJ-AgentLab/spe-framework) 采用[发布规范](../standards/collaboration/README.md#5-github-release)。唯一源码版本来源为 `docs/PROJECT.md` 顶部的“源码版本”字段，采用 SemVer，Tag 为 `v<源码版本>`，候选对应 `v0.3.1`，尚待核准。沿用个人单主线、主线保护和 merge commit。插件按[独立字段](plugin-build.md)定版。
+公开仓库 [MJ-AgentLab/spe-framework](https://github.com/MJ-AgentLab/spe-framework) 采用[发布规范](../standards/collaboration/README.md#5-github-release)。唯一源码版本来源为 `docs/PROJECT.md` 顶部的“源码版本”字段，采用 SemVer，Tag 为 `v<源码版本>`。[v0.3.1](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.1) 已发布，本期变更另行定版。沿用个人单主线、主线保护和 merge commit。插件按[独立字段](plugin-build.md)定版。
 
 1. 从已接受并通过 CI 的 `main` 合入提交读版本，锁定完整 SHA。维护者按 [Owner 具名委托](AUTHORIZATION.md)手动执行，分别核对 Tag、草稿与正式发布授权。写前核实远端包含关系、保护与同版占用，查全草稿和预发布，冲突或结果未知即停，不覆盖旧版。
-2. 从同提交的[变更记录](../CHANGELOG.md)、实际合入范围和验收记录编写 Release Notes，注明版本、影响、限制及公开依据。SPD 先按[制品手册](plugin-build.md)独立复读正式插件，关联插件版本、来源与摘要，保留包和回执在本地。不得公开本机资料。
+2. 从同提交的[变更记录](../CHANGELOG.md)、实际合入范围和验收记录编写 Release Notes，注明版本、影响、限制及公开依据。涉及本仓库插件时，先按[制品手册](plugin-build.md)独立复读正式插件，关联插件版本、来源与摘要，保留包和回执在本地。不得公开本机资料。
 3. 回读远端 Tag 解引用结果，与接受的完整 SHA、清单及包外回执的 `sourceCommit` 逐一比对，核对同提交验收引用。正式 Release 须有发布时间且非草稿、非预发布。在任务记录仓库、版本、Tag、完整提交、Release URL 与 ID、状态、发布时间、说明及接受依据。源码发布和制品交接分别签收。
 
 ## 4. 框架维护责任
 
-维护者核对每个领域的规范、模板、Skill 和检查器是否一致。文档事实沿用各自正本，实施决定及证据留在对应任务。涉及核心模型、阶段范围、重大风险或授权的取舍，提交 Owner 决定。
+维护者按[责任域](#责任域治理者视角)核对每个领域的规范、模板、Skill 和检查器是否一致，从真实入口验证受影响的生成、接续和交付行为。文档事实沿用各自正本，实施决定及证据留在对应任务。涉及核心模型、阶段范围、重大风险或授权的取舍，提交 Owner 决定。
 
 ## 5. 里程碑与验收
 
@@ -100,7 +108,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。采用�
 | GitHub 协作可用 | 在目标仓库回读真实工作流、必需检查来源、主分支保护和一条经接受的 PR。 | 首发 push 与 PR CI 已核实，前两条主 PR 均经 Owner 接受后合并。主线保护见[治理切换记录](https://github.com/MJ-AgentLab/spe-framework/issues/40#issuecomment-8127207053)。 |
 | v0.2 经项目验证 | 一个具名外部项目完成定义、工程初始化和实际交付，接受方确认具体成果与限制。 | 具名试用项目已完成首个任务并经接受。[初始化计划](project-bootstrap/PLAN.md)对应的[对话入口](https://github.com/MJ-AgentLab/spe-framework/pull/23)已合入主线。 |
 | 本仓库接入 | [AC01–09](../plans/SAD-spe-self-adoption/PLAN.md#接受矩阵)覆盖实际交付和受影响的对外能力。 | [#40](https://github.com/MJ-AgentLab/spe-framework/issues/40) 跟踪同版审验、有效保护、切换决定和证据位置。 |
-| 插件准入 | [SPD AC01–09](../plans/SPD-plugin-contract/ACCEPTANCE.md)覆盖源端契约、离线复验、显式调用和正式交接。 | [#53](https://github.com/MJ-AgentLab/spe-framework/issues/53) 独立推进。离线结果仅适用于被测提交。 |
+| 插件准入 | [SPD AC01–09](../plans/SPD-plugin-contract/ACCEPTANCE.md)覆盖源端契约、离线复验、显式调用和正式交接。 | [源端 #53](https://github.com/MJ-AgentLab/spe-framework/issues/53) 的 [v0.3.1](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.1) 源码已发布，同提交插件已在源端核收。该版本已通过[市场安装与真实调用验收](https://github.com/MJ-AgentLab/mj-agentlab-marketplace/issues/310)。 |
 
 首发前的取舍及其依据见[首发前决策记录](prelaunch-decisions.md)。下表记录首发后的实际交付与接受范围。
 
