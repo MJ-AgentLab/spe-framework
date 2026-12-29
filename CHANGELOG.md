@@ -6,6 +6,10 @@
 
 ## 未发布
 
+- [SPD 源端候选 0.3.0](plans/SPD-plugin-contract/PLAN.md) 补齐包级 MIT 许可、使用说明、变更记录、原创图标和显式技能配置。六份文件纳入[独立核验](docs/plugin-bootstrap.md)，唯一入口与原项目初始化能力保持不变。市场安装另行验收。
+
+## 已有交付与历史记录
+
 - SPE 自身采用[根级风险决定](docs/PROJECT.md#工程资产中心eac)和[源码发布规则](docs/PROJECT.md#github-release)。[维护者手册](docs/plugin-build.md)规定插件版本、正式包和回执的留存及核对方法。插件沿用唯一入口 `bootstrap-project`，包含已交付的可选 GitHub Release 规范。构建仅供 SPE 自用。
 
 - 新增可选的 [GitHub Release 规范与操作示例](standards/collaboration/README.md#5-github-release)。[项目初始化](supporting-library/skills/bootstrap-project/SKILL.md#github-release可选)可引用已有版本来源，既有项目按差异接入并保留发布历史。

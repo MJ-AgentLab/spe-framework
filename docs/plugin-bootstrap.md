@@ -1,8 +1,8 @@
 # 在目标项目调用 SPE
 
-**插件 0.2.0 的交付状态见 [PSA #50](https://github.com/MJ-AgentLab/spe-framework/issues/50)。** 真实安装和客户端验收另行安排。有已核验的安装包和配套取件回执时，在已关联的目标项目中使用唯一公开入口 `bootstrap-project`。目标端需要 Node.js 22，采用 Git 时准备 Git。无需另取 SPE 仓库。已有源码检出的使用者可沿用[源码指南](../supporting-library/skills/bootstrap-project/SKILL.md)。
+**插件 0.3.0 为 [SPD #53](https://github.com/MJ-AgentLab/spe-framework/issues/53) 待审候选。** [市场 #310](https://github.com/MJ-AgentLab/mj-agentlab-marketplace/issues/310) 单独跟踪正式来源、安装及客户端验收。有已核验的安装包和配套取件回执时，在已关联的目标项目中使用唯一公开入口 `bootstrap-project`。目标端需要 Node.js 22，采用 Git 时准备 Git。无需另取 SPE 仓库。已有源码检出的使用者可沿用[源码指南](../supporting-library/skills/bootstrap-project/SKILL.md)。
 
-[SPC 0.1.0](https://github.com/MJ-AgentLab/spe-framework/issues/44#issuecomment-8145531635) 和 [ERA 0.1.1](https://github.com/MJ-AgentLab/spe-framework/issues/46) 及其原清单、回执和验证器按原版本保留。不得覆盖旧制品、安装副本或混用不同版本的取件依据。
+[SPC 0.1.0](https://github.com/MJ-AgentLab/spe-framework/issues/44#issuecomment-8145531635)、[ERA 0.1.1](https://github.com/MJ-AgentLab/spe-framework/issues/46) 和 [PSA 0.2.0](https://github.com/MJ-AgentLab/spe-framework/issues/50) 及其原清单、回执和验证器按原版本保留。不得覆盖旧制品、安装副本或混用不同版本的取件依据。
 
 ## 给项目负责人
 
@@ -20,13 +20,15 @@
 
 SPE 维护者按[本仓库制品手册](plugin-build.md)构建和留存。取件方先核对获准版本、来源提交与独立回执。
 
-包根的 `plugin.json` 描述插件，`skills/bootstrap-project/SKILL.md` 是唯一公开入口。内部文件在 `resources/` 下按 SPE 的相对路径组织。`spc-manifest.json` 绑定来源、插件版本和逐件摘要。打包只为入口的脚本选择安装模式。源码脚本继续核 Git 提交及生成输入，不会在 Git 失败时改用安装包。
+包根的 `plugin.json` 描述插件，`skills/bootstrap-project/SKILL.md` 是唯一公开入口。`skills/bootstrap-project/agents/openai.yaml` 声明显式调用。包级 MIT 许可、README、CHANGELOG 与两份图标均纳入完整性核验。内部文件在 `resources/` 下按 SPE 的相对路径组织。`spc-manifest.json` 绑定来源、插件版本和逐件摘要。打包只为入口的脚本选择安装模式。源码脚本继续核 Git 提交及生成输入，不会在 Git 失败时改用安装包。
 
 构建结果为 `spe-framework/` 和同级的 `spc-receipt.json`。取件方从可信渠道单独取得回执及同版的[独立验证器](../supporting-library/automation/verify-spe-plugin.mjs)。验证器只依赖 Node.js 内置模块。不要把待验目录里现算的摘要当作预期值。缺件、摘要不符或越界时停止。
 
-下例供目标端在加载包内代码之前使用。`$trustedVerifier` 和 `$trustedReceipt` 指向包外、已核准来源的文件，`$packageRoot` 指向此次实际取件或安装的目录。先对照批准的版本和源提交，再复核制品。
+下例供目标端在加载包内代码之前使用。`$trustedVerifier` 和 `$trustedReceipt` 指向包外、已核准来源的文件，`$packageRoot` 指向此次实际取件或安装的目录。先对照批准的版本和源提交，再复核制品。 从独立取件单将回执和验证器的 SHA-256 分别赋给 `$trustedReceiptSha256` 和 `$trustedVerifierSha256`。
 
 ```powershell
+if (!$trustedReceiptSha256 -or (Get-FileHash -Algorithm SHA256 -LiteralPath $trustedReceipt).Hash -ne $trustedReceiptSha256) { throw '回执摘要不符' }
+if (!$trustedVerifierSha256 -or (Get-FileHash -Algorithm SHA256 -LiteralPath $trustedVerifier).Hash -ne $trustedVerifierSha256) { throw '验证器摘要不符' }
 $receipt = Get-Content -LiteralPath $trustedReceipt -Raw | ConvertFrom-Json
 $result = node $trustedVerifier $packageRoot $receipt.manifestSha256
 if ($LASTEXITCODE -ne 0) { throw '停止，制品校验失败' }
@@ -43,13 +45,13 @@ foreach ($key in 'formatVersion','name','pluginVersion','sourceRepository','sour
 | `name`、`pluginVersion`、`sourceRepository`、`sourceCommit` | 对照获准来源、完整提交和包内版本。插件版本与 SPE 提交各自记录。 |
 | `formatVersion`、`manifestSha256` | 核对清单格式和原始字节摘要。清单列出公开入口、运行依赖与每个载荷文件的相对路径、长度和 SHA-256。 |
 | `artifactSha256` | 对照[同版验证器](../supporting-library/automation/verify-spe-plugin.mjs)返回的目录摘要。它覆盖按路径排序的全部文件记录，包含清单自身。重新压缩时须另记压缩文件摘要。 |
-| `acceptanceReference` 与外部签件 | 清单和回执均须指向来源提交的验收条件。插件 0.2.0 对应 [PSA 验收清单](../plans/PSA-publishing-self-adoption/ACCEPTANCE.md)。独立审验、真实调用和接受结论分别留证。 |
+| `acceptanceReference` 与外部签件 | 清单和回执均须指向来源提交的验收条件。0.3.0 候选对应 [SPD 验收清单](../plans/SPD-plugin-contract/ACCEPTANCE.md)，历史 0.2.0 对应 [PSA 验收清单](../plans/PSA-publishing-self-adoption/ACCEPTANCE.md)。独立审验、真实调用和接受结论分别留证。 |
 
-本地试验不授予发行许可。交接时由 SPD 核对取件授权、许可证和正式渠道要求，不从其他插件推定 SPE 的许可。
+本版的 [MIT 许可](../supporting-library/spe-plugin/LICENSE) 适用于插件包。核实回执和验证器的文件摘要、原始来源及授权范围后再交接，市场按原件逐字节复验。源码发布、市场发行和真实安装分别核准。
 
-## 获准后的独立安装
+## 获准后的临时安装验证
 
-仅在真实安装获准后使用。准备与 SPE、目标项目及正式分发仓库分离的临时本地目录。将完整插件包放到该目录的 `plugins/spe-framework/`，保持包内文件不变，回执置于包外。仅在这个临时目录的 `.agents/plugins/marketplace.json` 中写入以下取件索引。
+下列步骤仅用于另行获准的临时验证。市场正式验收从已注册的市场取件，不能用临时目录的结果代替。准备与 SPE、目标项目及正式分发仓库分离的临时本地目录。将完整插件包放到该目录的 `plugins/spe-framework/`，保持包内文件不变，回执置于包外。仅在这个临时目录的 `.agents/plugins/marketplace.json` 中写入以下取件索引。
 
 ```json
 {

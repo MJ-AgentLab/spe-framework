@@ -5,7 +5,7 @@ import { hostname, tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { verifyPlugin } from '../supporting-library/automation/verify-spe-plugin.mjs'
+import { receiptFor, verifyPlugin } from '../supporting-library/automation/verify-spe-plugin.mjs'
 
 const root = realpathSync.native(fileURLToPath(new URL('../', import.meta.url)))
 const builder = path.join(root, 'supporting-library/automation/build-spe-plugin.mjs')
@@ -23,24 +23,42 @@ test('SPC · 固定提交的包从目标目录补缺，拒绝缺失或错误的�
   mkdirSync(target)
   const options = { cwd: root, encoding: 'utf8', windowsHide: true, timeout: 60000 }
   const commit = execFileSync('git', ['rev-parse', 'HEAD'], options).trim()
-  const acceptance = 'plans/PSA-publishing-self-adoption/ACCEPTANCE.md'
+  const acceptance = 'plans/SPD-plugin-contract/ACCEPTANCE.md'
   const document = execFileSync('git', ['show', commit + ':' + acceptance], options)
-  assert.match(document, /PSA/)
-  assert.match(document, /AC09/)
+  assert.match(document, /^# SPD｜源端插件验收清单/)
+  assert.match(document, /AC07.*独立取回/)
+  assert.match(document, /AC08.*可信回执/)
   const output = path.join(dir, 'candidate')
   const receipt = JSON.parse(execFileSync(process.execPath, [builder, commit, output], options))
   const { packageRoot, manifestSha256 } = receipt
   assert.ok(realpathSync.native(packageRoot).startsWith(dir + path.sep))
   const manifest = verifyPlugin(packageRoot, manifestSha256)
   assert.equal(manifest.sourceCommit, commit)
-  assert.equal(manifest.pluginVersion, '0.2.0')
+  assert.equal(manifest.pluginVersion, '0.3.0')
   assert.equal(manifest.acceptanceReference,
     'https://github.com/MJ-AgentLab/spe-framework/blob/' + commit + '/' + acceptance)
   const external = JSON.parse(readFileSync(receipt.receiptPath, 'utf8'))
-  for (const key of ['sourceRepository', 'sourceCommit', 'pluginVersion', 'acceptanceReference']) {
-    assert.equal(external[key], manifest[key], key)
-    assert.equal(receipt[key], external[key], key)
+  assert.deepEqual(external, receiptFor(manifest))
+  assert.deepEqual(Object.keys(external).sort(), [
+    'acceptanceReference', 'artifactSha256', 'formatVersion', 'manifestSha256',
+    'name', 'pluginVersion', 'sourceCommit', 'sourceRepository',
+  ])
+  for (const key of Object.keys(external)) assert.equal(receipt[key], external[key], key)
+  // Compare the exact source blobs, independent of the packaging inventory and checkout EOLs.
+  for (const name of ['README.md', 'CHANGELOG.md', 'LICENSE', 'assets/icon.svg', 'assets/icon.png',
+    'skills/bootstrap-project/agents/openai.yaml']) {
+    const blob = execFileSync('git', ['cat-file', 'blob', commit + ':supporting-library/spe-plugin/' + name],
+      { ...options, encoding: 'buffer' })
+    assert.ok(readFileSync(path.join(packageRoot, name)).equals(blob), name)
   }
+  const changelog = readFileSync(path.join(packageRoot, 'CHANGELOG.md'), 'utf8')
+  // The marketplace reads the first nonempty section, excluding its heading.
+  const sections = changelog.split(/^## /m).slice(1)
+  assert.deepEqual(sections.map(section => section.split(/\r?\n/, 1)[0]), [
+    '[Unreleased]', '[0.2.0] - 2026-12-29',
+  ])
+  const notes = sections[0].slice(sections[0].indexOf('\n')).trim()
+  assert.ok(notes.length > 100 && notes.includes(manifest.pluginVersion))
   const entry = readFileSync(path.join(packageRoot, 'skills/bootstrap-project/SKILL.md'), 'utf8')
   assert.ok(entry.includes('`spe-framework` ' + manifest.pluginVersion + ' '))
   const resources = [

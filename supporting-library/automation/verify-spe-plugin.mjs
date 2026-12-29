@@ -8,17 +8,21 @@ export const sourceRepository = 'https://github.com/MJ-AgentLab/spe-framework';
 export const plugin = Object.freeze({
   $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
   name: 'spe-framework',
-  version: '0.2.0',
+  version: '0.3.0',
   description: '在已关联的目标项目中起草或接续 PROJECT，经审定后按所选工程配置初始化。',
   author: { name: 'MJ-AgentLab' },
   homepage: sourceRepository,
   repository: sourceRepository,
+  license: 'MIT',
   keywords: ['spe', 'project', 'bootstrap'],
   extensions: {
     'com.openai': {
       interface: {
         displayName: 'SPE Framework',
-        shortDescription: '对话起草项目定义，审定后初始化工程。',
+        shortDescription: '根据已有规划起草或接续项目定义，经你审定后再初始化工程。',
+        longDescription: '在已关联的项目中读取已有规划和项目定义，只追问缺项与冲突。先预览目标、交付范围和验收条件，经你审定并授权后，再按选定的 Git 布局和协作方式初始化或接续工程。',
+        logo: './assets/icon.png',
+        composerIcon: './assets/icon.png',
         developerName: 'MJ-AgentLab',
         category: 'Developer Tools',
         capabilities: ['Read', 'Write'],
@@ -28,6 +32,7 @@ export const plugin = Object.freeze({
   },
 });
 export const entry = 'skills/bootstrap-project/SKILL.md';
+export const acceptancePath = 'plans/SPD-plugin-contract/ACCEPTANCE.md';
 export const manifestName = 'spc-manifest.json';
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 export const json = value => Buffer.from(JSON.stringify(value, null, 2) + '\n');
@@ -73,7 +78,12 @@ export const resources = Object.freeze([
   ]),
 ]);
 
-const payload = [...Object.keys(descriptors), entry, ...under('resources', resources)].sort();
+// Package files retain their relative paths and original bytes, including the PNG.
+export const packageFiles = Object.freeze([
+  'README.md', 'CHANGELOG.md', 'LICENSE', 'assets/icon.svg', 'assets/icon.png',
+  'skills/bootstrap-project/agents/openai.yaml',
+]);
+const payload = [...Object.keys(descriptors), entry, ...packageFiles, ...under('resources', resources)].sort();
 const record = (name, bytes) => ({ path: name, size: bytes.length, sha256: sha256(bytes) });
 
 function checkEntry(bytes) {
@@ -103,8 +113,7 @@ export function createManifest(sourceCommit, read) {
     formatVersion: 1, name: plugin.name, pluginVersion: plugin.version, sourceRepository, sourceCommit,
     exposedSkills: ['bootstrap-project'],
     runtimeDependencies: { node: '22', git: '目标 Git 检查', powershell: '仅使用独立工作区脚本时需要' },
-    acceptanceReference: sourceRepository + '/blob/' + sourceCommit +
-      '/plans/PSA-publishing-self-adoption/ACCEPTANCE.md',
+    acceptanceReference: sourceRepository + '/blob/' + sourceCommit + '/' + acceptancePath,
     files,
   };
 }
