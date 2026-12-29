@@ -103,6 +103,15 @@ test('AC03 · 立项委托按操作区分，技术通过不补足缺失的授权
   assert.match(git, /私有仓库.*明确覆盖推送的工作授权/)
 })
 
+test('SPE 项目属性各有一项源码版本和当前阶段', () => {
+  const header = read('docs/PROJECT.md').split(/^## /m, 1)[0]
+  const rows = [...header.matchAll(/^\|[ \t]*(源码版本|阶段)[ \t]*\|([^\r\n|]*)\|[ \t]*$/gm)]
+  assert.deepEqual(rows.map(row => row[1]).sort(), ['源码版本', '阶段'].sort())
+  const values = Object.fromEntries(rows.map(([, key, value]) => [key, value.trim()]))
+  assert.match(values['源码版本'], /^`\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?`$/)
+  assert.ok(values['阶段'])
+})
+
 test('AC04、08 · 从共享入口定位正本，两组自用回归同时进入本地与工作流命令', () => {
   for (const source of ['README.md', 'AGENTS.md', 'docs/INDEX.md']) {
     const prefix = source === 'docs/INDEX.md' ? '' : 'docs/'

@@ -297,6 +297,29 @@ const preview = (...args) => run(root, draft, ['draft', ...args]);
 const githubFull = ['hosting=github', 'governance=full', 'workspace=bare'];
 const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
 
+test('PBG · 手填模板和两种草稿预览各有两个首次定位项，不从工程选择推定业务事实', t => {
+  const target = fixture(t);
+  const template = readFileSync(path.join(root, 'supporting-library/templates/PROJECT.md'), 'utf8');
+  const shared = generateProject(resolveChoices(presets[0].choices), head);
+  const cli = run(target, draft, ['draft', 'hosting=local', 'workspace=clone', 'governance=basic']);
+  assert.deepEqual(readdirSync(target), []);
+  for (const [text, manual] of [[template, true], [shared, false], [cli, false]]) {
+    const scope = text.split('## 项目目的与范围')[1].split('## 本阶段纳入的需求')[0];
+    const fields = scope.split(/\r?\n/).filter(line => line.startsWith('- **'));
+    for (const title of ['责任域（治理者视角）', '能力域（消费者视角）']) {
+      const label = title + (manual ? '（M）' : '');
+      const items = fields.filter(line => line.startsWith('- **' + label + '**'));
+      assert.equal(items.length, 1, title);
+      assert.match(items[0], manual ? /〈.+〉/ : /待补写/);
+    }
+    assert.match(scope, /能力域.*限制.*已验证.*计划.*依赖.*待验证/);
+    assert.doesNotMatch(text, /对外能力与边界/);
+  }
+  assert.match(template, /非目标与专项要求.*责任域/);
+  assert.match(cli, /## 项目目的与范围（M）/);
+  assert.match(continuation, /责任域.*能力域.*已验证.*计划/);
+});
+
 test('RLG AC04 · 只从显式选择登记一个来源，不把建议或旧模型当作正式线', () => {
   const base = { hosting: 'github', governance: 'basic', workspace: 'clone' };
   const enabled = resolveChoices({ ...base, githubRelease: 'yes', versionSource: 'package' });
@@ -546,12 +569,18 @@ test('a fresh invocation preserves business answers and evidence across changes 
   const initial = preview('hosting=local', 'governance=basic', 'workspace=clone', 'external=pending')
     .replace('〈待补项目名称〉', '样例计数器')
     .replace(/建设目标与用户.+/, '建设目标与用户**　为编辑统计稿件行数。')
+    .replace(/责任域（治理者视角）\*\*　.+/, '责任域（治理者视角）**　负责按行统计，不改写原稿。')
+    .replace(/能力域（消费者视角）\*\*　.+/, '能力域（消费者视角）**　编辑可统计本地文本，空行计入。导出需先确认格式，尚待验证。')
+    .replace('状态为待核对。', '仅允许读取样本。')
     .replace('目标项目事实待补证。', '样本可读，其他事实待核实。')
     .replaceAll('\n', '\r\n');
   writeFileSync(file, initial);
   const edits = ['--resume', file, 'governance=full', 'hosting=github', 'ci=no'];
+  assert.match(initial, /负责按行统计，不改写原稿。\r\n.*编辑可统计本地文本，空行计入。.*尚待验证/);
   assert.deepEqual(ask(...edits).questions, []);
   const updated = preview(...edits);
+  assert.notEqual(updated, initial);
+  assert.match(updated, /仅允许读取样本。[\s\S]*样本可读，其他事实待核实。/);
   assert.equal(updated.split('## 工程选择')[0], initial.split('## 工程选择')[0]);
   assert.equal(updated.split('### 授权依据')[1], initial.split('### 授权依据')[1]);
   assert.doesNotMatch(updated, /为谁解决什么问题|必需检查|CI Runner/);
@@ -574,7 +603,11 @@ test('a fresh invocation preserves business answers and evidence across changes 
   run(root, draft, ['draft', '--resume', file], /同一 SPE 提交/);
   writeFileSync(file, updated.replace('/tree/' + head, '/tree/' + revision));
   run(root, draft, ['draft', '--resume', file], /同一 SPE 提交/);
-  const oldDraft = updated.replaceAll(head, revision).replace(' workspace=clone', '');
+  const oldDraft = updated.replaceAll(head, revision).replace(' workspace=clone', '')
+    .replace(/^- \*\*责任域.*\r\n- \*\*能力域.*/m, '- **对外能力与边界**　编辑可统计本地文本，空行计入，不改写原稿。')
+    .split('## 在新 AI 会话中接续')[0];
+  assert.match(oldDraft, /对外能力与边界.*不改写原稿/);
+  assert.doesNotMatch(oldDraft, /责任域|能力域/);
   writeFileSync(file, oldDraft);
   run(root, draft, ['draft', '--resume', file, 'workspace=bare'], /同一 SPE 提交/);
   assert.equal(readFileSync(file, 'utf8'), oldDraft);

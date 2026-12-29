@@ -6,9 +6,11 @@
 
 ## 未发布
 
-- [SPD 0.3.1 候选](plans/SPD-plugin-contract/PLAN.md) 缩短插件的唯一入口，将授权条件前置，完整操作步骤改为包内必读文档。新增[显式调用验收](plans/SPD-plugin-contract/ACCEPTANCE.md)，检查客户端交给模型的正文。
+- [PROJECT](supporting-library/templates/PROJECT.md) 首次填写时分别说明责任域和能力域。对话初始化沿用已有回答，[存量项目](EXECUTION_HANDBOOK.md#2-已有项目接入existing-project-adoption)按需补缺。[Intake](standards/requirements/README.md#2-判断哪些范围可进入任务) 用现有任务记录说明归属及边界变化。
 
 ## 已有交付与历史记录
+
+- 源码 [0.3.1](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.1) 按 [SPD 计划](plans/SPD-plugin-contract/PLAN.md) 缩短插件的唯一入口，将授权条件前置，完整操作步骤改为包内必读文档。新增[显式调用验收](plans/SPD-plugin-contract/ACCEPTANCE.md)，检查客户端交给模型的正文。
 
 - 源码 [0.3.0](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.0) 补齐插件包级 MIT 许可、使用说明、变更记录、原创图标和显式技能配置。插件单独留存，市场安装另行验收。
 

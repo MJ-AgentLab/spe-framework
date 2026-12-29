@@ -65,13 +65,17 @@ test('SPC · 固定提交的包从目标目录补缺，拒绝缺失或错误的�
   assert.ok(entry.includes('](references/bootstrap-workflow.md)'))
   const steps = readFileSync(path.join(packageRoot, workflow), 'utf8')
   for (const text of [entry, steps]) assert.ok(text.includes('`spe-framework` ' + manifest.pluginVersion + ' '))
-  const resources = [
-    'supporting-library/skills/bootstrap-project/REFERENCE.md',
-    'standards/documentation/engineering-assets.md', 'supporting-library/templates/PROJECT.md',
-  ].map(file => readFileSync(path.join(packageRoot, 'resources', file), 'utf8'))
-  for (const text of [entry, steps, ...resources]) {
+  const resource = file => readFileSync(path.join(packageRoot, 'resources', file), 'utf8')
+  const bootstrap = resource('supporting-library/skills/bootstrap-project/REFERENCE.md')
+  const template = resource('supporting-library/templates/PROJECT.md')
+  for (const text of [entry, steps, bootstrap, template, resource('standards/documentation/engineering-assets.md')]) {
     assert.match(text, /根级风险接受/)
     assert.doesNotMatch(text, /不沿用旧例外|既往个案不能作为本次授权/)
+  }
+  for (const text of [steps, bootstrap, template, resource('standards/documentation/README.md'),
+    resource('standards/requirements/README.md'), resource('supporting-library/skills/intake-requirement/REFERENCE.md'),
+    resource('supporting-library/templates/INTAKE.md')]) {
+    assert.match(text, /责任域[\s\S]*能力域/)
   }
   const scripts = path.join(packageRoot, 'resources/supporting-library/skills/bootstrap-project/scripts')
 
@@ -98,6 +102,8 @@ test('SPC · 固定提交的包从目标目录补缺，拒绝缺失或错误的�
   const local = run(manifestSha256, 'draft.mjs', 'draft', 'hosting=local', 'workspace=bare',
     'governance=basic', 'assetStorage=local', 'rootAlias=EXISTING-A')
   assert.equal(local.status, 0, local.stderr)
+  assert.match(local.stdout, /^- \*\*责任域（治理者视角）\*\*　待补写。.+$/m)
+  assert.match(local.stdout, /^- \*\*能力域（消费者视角）\*\*　待补写。.+$/m)
   assert.match(local.stdout, /根级风险接受.*仅在适用时/)
   assert.match(local.stdout, /Work ID.*批次.*不再询问/)
   assert.ok(local.stdout.includes('spe-framework ' + manifest.pluginVersion + ' · manifest SHA-256 ' + manifestSha256))

@@ -102,7 +102,12 @@ test('SPC · 接续保留手写正文与授权，关闭登记清除类型，拒�
   const { root, ask, draft, preview } = fixture(t);
   const project = path.join(root, 'PROJECT.md');
   const text = draft(...axes, 'remoteRegistry=yes', 'remoteTypes=server')
-    .replace('〈待补项目名称〉', '手写项目名').replace('状态为待核对。', '手写授权依据。').replaceAll('\n', '\r\n');
+    .replace('〈待补项目名称〉', '手写项目名')
+    .replace(/责任域（治理者视角）\*\*　.+/, '责任域（治理者视角）**　负责计数，原稿由编辑维护。')
+    .replace(/能力域（消费者视角）\*\*　.+/, '能力域（消费者视角）**　编辑可统计本地纯文本行数，暂不支持导出。')
+    .replace('状态为待核对。', '手写授权依据。')
+    .replace('目标项目事实待补证。', '已用两行文本核对计数。').replaceAll('\n', '\r\n');
+  assert.match(text, /负责计数，原稿由编辑维护。\r\n.*编辑可统计本地纯文本行数，暂不支持导出/);
   writeFileSync(project, text);
   const args = ['--resume', project, 'remoteRegistry=no'];
   const state = ask(...args);
