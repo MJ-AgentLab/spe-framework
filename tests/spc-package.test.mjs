@@ -15,7 +15,7 @@ const verifier = 'supporting-library/automation/verify-spe-plugin.mjs';
 const bootstrap = 'supporting-library/skills/bootstrap-project/';
 const entry = bootstrap + 'plugin-entry.md';
 const publicSkill = 'skills/bootstrap-project/SKILL.md';
-const acceptance = 'plans/PAG-project-adoption-governance/ACCEPTANCE.md';
+const acceptance = 'plans/SPR-plugin-release/ACCEPTANCE.md';
 const adoption = 'supporting-library/skills/project-adoption/';
 const secondEntry = adoption + 'plugin-entry.md';
 const secondSkill = 'skills/project-adoption/SKILL.md';
@@ -158,14 +158,14 @@ test('SPC package · short entry gates execution on external trust and the compl
   const details = read(packageSource + workflow).toString();
   assert.ok(details.trimEnd().endsWith('\n**详细步骤结束。**'));
   assert.ok(details.indexOf('先用包外可信依据核验') >= 0 && details.indexOf('先用包外可信依据核验') < details.indexOf('node $verify'));
-  const stages = ['核对隔离候选的入口', '核实目标与原件', '只问会改变下一步的缺项', '预览并请负责人审定', '按授权初始化并复核'];
+  const stages = ['核对插件来源与入口', '核实目标与原件', '只问会改变下一步的缺项', '预览并请负责人审定', '按授权初始化并复核'];
   assert.deepEqual([...text.matchAll(/^\d\. \*\*(.+?)。\*\*/gm)].map(m => m[1]), stages);
   assert.deepEqual([...details.matchAll(/^## (.+)$/gm)].map(m => m[1]), stages);
   for (const doc of [text, details]) {
-    assert.match(doc, /获准的隔离目录/);
-    assert.match(doc, /无需客户端或安装/);
-    assert.doesNotMatch(doc, /已安装|安装副本|从客户端|客户端实测|实际安装/);
-    assert.ok(doc.includes('`spe-framework` 0.0.0-pag.offline '));
+    assert.match(doc, /实际加载位置/);
+    assert.match(doc, /候选仅限隔离验证/);
+    assert.match(doc, /同提交 SPR 验收引用/);
+    assert.ok(doc.includes('`spe-framework` 0.4.0 '));
     const init = doc.slice(doc.indexOf('按授权初始化并复核'));
     const steps = [...init.matchAll(/^ *(\d)\. (.+)$/gm)];
     assert.deepEqual(steps.map(m => m[1]), ['1', '2', '3', '4', '5']);
@@ -174,10 +174,10 @@ test('SPC package · short entry gates execution on external trust and the compl
   }
 });
 
-test('PAG offline handoff uses an isolated package and keeps independent target checks', () => {
+test('SPR handoff requires a trusted package and keeps independent target checks', () => {
   const readme = read(packageSource + 'README.md').toString();
-  assert.match(readme, /无需客户端或安装/);
-  assert.doesNotMatch(readme, /安装目录|安装副本/);
+  assert.ok(readme.includes(acceptance));
+  assert.match(readme, /候选仅限隔离验证，不得转作正式包/);
   const details = read(packageSource + workflow).toString();
   assert.match(details, /独立.*关联根/);
   assert.match(details, /不得使用 `--direct`/);
@@ -199,7 +199,7 @@ test('SPC package · exact Git blobs, portable metadata, internal references and
   const manifest = verifyPlugin(packageRoot, receipt.manifestSha256);
   assert.equal(manifest.sourceCommit, commit);
   assert.equal(manifest.sourceRepository, origin);
-  assert.equal(manifest.pluginVersion, '0.0.0-pag.offline');
+  assert.equal(manifest.pluginVersion, '0.4.0');
   assert.equal(manifest.acceptanceReference, origin + '/blob/' + commit + '/' + acceptance);
   const fields = ['formatVersion', 'name', 'pluginVersion', 'sourceRepository', 'sourceCommit', 'acceptanceReference'];
   assert.deepEqual(Object.keys(receipt).sort(), [...fields, 'manifestSha256', 'artifactSha256'].sort());
@@ -213,6 +213,8 @@ test('SPC package · exact Git blobs, portable metadata, internal references and
   assert.equal(metadata.license, 'MIT');
   const ui = metadata.extensions['com.openai'].interface;
   for (const key of ['displayName', 'shortDescription', 'longDescription', 'developerName']) assert.match(ui[key], /\S/);
+  assert.equal(ui.displayName, 'SPE Framework');
+  assert.doesNotMatch(JSON.stringify(metadata), /离线候选|PAG/);
   assert.equal(ui.category, 'Developer Tools');
   assert.equal(ui.logo, './assets/icon.png');
   assert.equal(ui.composerIcon, ui.logo);
@@ -236,6 +238,7 @@ test('SPC package · exact Git blobs, portable metadata, internal references and
   assert.equal(path.resolve(path.dirname(file(publicSkill)), installedLink), file(workflow));
   const installedAdoption = readFileSync(file(secondSkill), 'utf8');
   assert.equal(installedAdoption, files.get(secondEntry).toString().replace('](SKILL.md)', '](' + secondLink + ')'));
+  assert.match(installedAdoption, /spe-framework. 0\.4\.0.*同提交 SPR/);
   const trust = installedAdoption.indexOf('先用包外可信依据核验');
   assert.ok(trust > 0 && trust < installedAdoption.indexOf('先完整阅读['));
   assert.ok(Buffer.byteLength(installedAdoption) <= 5000);
@@ -337,7 +340,7 @@ test('SPC package · independently trusted SHA-256, exact tree, identity and no 
   writeFileSync(manifest, original);
   const descriptor = path.join(packageRoot, 'plugin.json');
   const metadata = readFileSync(descriptor);
-  for (const change of [{ version: '0.2.0' }, { version: '0.3.0' }, { version: '0.3.1' }, { license: 'UNLICENSED' }, { skills: [] }]) {
+  for (const change of [{ version: '0.2.0' }, { version: '0.3.0' }, { version: '0.3.1' }, { version: '0.0.0-pag.offline' }, { license: 'UNLICENSED' }, { skills: [] }]) {
     writeFileSync(descriptor, JSON.stringify({ ...JSON.parse(metadata), ...change }, null, 2) + '\n');
     assert.throws(() => verify(manifestSha256), /插件身份/);
   }

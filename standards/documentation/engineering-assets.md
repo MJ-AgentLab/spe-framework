@@ -158,7 +158,7 @@ if (checked.status !== 'confirmed') throw Error(checked.status)
 
 **Skills-only Agent Plugin。** 按 Agent Plugins 1.0.0 的便携布局核对 `<artifactId>/plugin.json` 的 `name`、`version`，以及 `skills/<名称>/SKILL.md` 和所需资源。若声明 `$schema`，须为该版插件 schema。使用默认 skills 目录，逐项核实没有其他能力入口。市场内容与发布要求由构建方和分发方负责。通用取件不要求 SPE 的 SPC 格式、MIT、LICENSE、图标、长描述、README、CHANGELOG 或 Skill UI 元数据。已经交付的文件全部计入完整性核验。源码压缩包不能充当插件目录。
 
-目录 `size` 是全部普通文件字节之和。对每个文件按键序生成 `{ path, size, sha256 }`，路径相对包根，分隔符为 `/`，按 JavaScript 字符串升序排序。对整个记录数组用 `JSON.stringify(records, null, 2) + '\n'` 的 UTF-8 字节计算 SHA-256，包含原生清单自身。目录摘要、原生清单摘要、包外回执文件摘要和 EAC 外层清单摘要分别核对。包根有 `spc-manifest.json` 或同级回执名为 `spc-receipt.json` 时，须走 `spc-v1`，不得改报便携格式。核对实际公开 Skill 集合与 `exposedSkills` 一致，SPE 只公开 `bootstrap-project`。另核对同级 `spc-receipt.json` 八字段及原字节，按原生清单逐项比对来源、验收引用和文件记录。外层不另存包内文件表。
+目录 `size` 是全部普通文件字节之和。对每个文件按键序生成 `{ path, size, sha256 }`，路径相对包根，分隔符为 `/`，按 JavaScript 字符串升序排序。对整个记录数组用 `JSON.stringify(records, null, 2) + '\n'` 的 UTF-8 字节计算 SHA-256，包含原生清单自身。目录摘要、原生清单摘要、包外回执文件摘要和 EAC 外层清单摘要分别核对。包根有 `spc-manifest.json` 或同级回执名为 `spc-receipt.json` 时，须走 `spc-v1`，不得改报便携格式。核对实际公开 Skill 集合与 `exposedSkills` 一致，SPE 插件 0.4.0 必须按序声明 `bootstrap-project`、`project-adoption` 两项，且验收引用精确指向同提交的 `plans/SPR-plugin-release/ACCEPTANCE.md`。其他版本沿用仅 `bootstrap-project` 的约束，不得借用该引用。`0.0.0-pag.offline` 禁止正式留存。另核对同级 `spc-receipt.json` 八字段及原字节，按原生清单逐项比对来源、验收引用和文件记录。外层不另存包内文件表。
 
 **Docker Image。** 接受单镜像、未压缩的 Docker save TAR，含 `manifest.json`、配置和所列各层。先核整件字节数及 SHA-256，再只读检查 USTAR 文件、目录、头校验与结束块，按配置原始字节核对镜像 ID，按配置字段核对实际平台。按路径段核对显式和隐式目录，拒绝目录大小写冲突、重名成员及文件与父目录碰撞。显式目录可先于或晚于自己的子项。扩展头、链接、多镜像及未知布局停止并保留原件。控制 JSON 单件上限 4 MiB。工具不解包、不连接 Docker。目标项目获准后隔离加载，核实镜像 ID、平台和实际运行实例，再按同版条件复测。不得从 TAR 摘要推导镜像身份或业务结果。
 

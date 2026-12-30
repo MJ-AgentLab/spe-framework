@@ -617,13 +617,18 @@ async function inspectPlugin(root, tree, records, r) {
   const manifest = parseJson(native)
   const entries = files.filter(item => /^skills\/[^/]+\/SKILL\.md$/i.test(item.path))
     .map(item => item.path.split('/')[1])
+  // Keep the single-entry contract for earlier SPC packages.
+  const spr = r.artifactVersion === '0.4.0'
+  const sprRef = repository + '/blob/' + r.sourceCommit + '/plans/SPR-plugin-release/ACCEPTANCE.md'
+  check(r.artifactVersion !== '0.0.0-pag.offline' && spr === (r.acceptanceRef === sprRef), 'spc')
+  const expectedSkills = spr ? ['bootstrap-project', 'project-adoption'] : ['bootstrap-project']
   const expected = spcReceipt(r)
   const metadata = { ...expected }
   delete metadata.manifestSha256
   delete metadata.artifactSha256
   check(record(manifest) && Object.entries(metadata).every(([key, value]) => manifest[key] === value) &&
     isDeepStrictEqual(manifest.files, files.filter(item => item.path !== 'spc-manifest.json')) &&
-    isDeepStrictEqual(manifest.exposedSkills, ['bootstrap-project']) &&
+    isDeepStrictEqual(manifest.exposedSkills, expectedSkills) &&
     isDeepStrictEqual(entries, manifest.exposedSkills) &&
     (await read(receipt.name)).equals(pretty(expected)), 'spc')
 }

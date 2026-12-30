@@ -4,11 +4,14 @@
 
 - 当时的[网页向导](https://github.com/MJ-AgentLab/spe-framework/tree/7c89d49e2cc63c9f8aa68118381d9664527e0e28/site/project-definition-wizard)支持选择工程配置、预览和下载 PROJECT.md 草稿。[需求与验收条件](docs/project-definition-wizard/INTENT.md)
 
-## 未发布
+## 0.4.0 · [SPR 验收清单](plans/SPR-plugin-release/ACCEPTANCE.md)
+
+- 插件分别提供新项目初始化与存量项目采用入口。工程资产中心按版本核对入口集合、同提交验收引用及取件回执，保留历史单入口版本。
+- 项目定义区分当前范围与建设历史，Agent 指令保留各层适用导航。仓库移除 GitHub Pages 迁移公告与部署工作流。
 
 - 个人单主线已公开仓库的[首次公开推送](standards/version-control/README.md#3-同步与共享写入)可复用明确的工作委托。须核对全部新增历史和拟 PR 的去标识独审、同版候选及实际写入条件。合并和关单仍分别核对授权。
 
-- 已有个人项目可从 [project-adoption](supporting-library/skills/project-adoption/SKILL.md) 按证据预览首次接入或增量升级。SPE 在[能力采用清单](docs/ADOPTION.md)中区分已生效来源和本地试用。双入口包仅作离线验证，正式插件仍为 0.3.1。
+- 已有个人项目可从 [project-adoption](supporting-library/skills/project-adoption/SKILL.md) 按证据预览首次接入或增量升级。SPE 在[能力采用清单](docs/ADOPTION.md)中区分已生效来源和本地试用。历史 0.3.1 仅提供初始化入口。
 
 - 个人单主线项目可以单独选择是否构建插件或镜像。[执行任务](supporting-library/skills/execute-task/SKILL.md)时先核对正式版本来源、接受提交和目标制品，再按[载体要求](standards/execution/README.md#构建与制品交接)验证和交接。
 

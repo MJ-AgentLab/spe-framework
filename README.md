@@ -19,7 +19,9 @@ Software Project Engineering Framework（SPE）为工程师和 Coding Agent 提�
 
 ## 用对话开始
 
-使用插件前，按[取件说明](docs/plugin-bootstrap.md)从包外核对获准版本、同版验证器与回执。在已关联的目标项目中显式调用 `$spe-framework:bootstrap-project`，审定前只预览项目定义和验收条件。[市场接入与真实安装](https://github.com/MJ-AgentLab/mj-agentlab-marketplace/issues/310)另行验收。
+[SPR 0.4.0](plans/SPR-plugin-release/ACCEPTANCE.md) 增加显式入口 `$spe-framework:project-adoption`，供已有项目预览首次接入或增量升级的差异。候选仅供隔离验证。正式取件须核对对应版本和独立回执。
+
+使用插件前，按[取件说明](docs/plugin-bootstrap.md)从包外核对获准版本、同版验证器与回执。新项目在已关联的目标项目中显式调用 `$spe-framework:bootstrap-project`，审定前只预览项目定义和验收条件。[市场接入与真实安装](https://github.com/MJ-AgentLab/mj-agentlab-marketplace/issues/310)另行验收。
 
 已有网页向导导出的草稿时，保留原稿与来源版本，按原文接续已答内容，单独确认仍属建议的选项。无需重新下载或填写。
 
