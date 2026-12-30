@@ -37,8 +37,8 @@ test('SPC · 固定提交的包从目标目录补缺，拒绝缺失或错误的�
   assert.match(historical, /AC07.*独立取回/)
   assert.match(historical, /AC08.*可信回执/)
   assert.match(historical, /AC09.*完整入口.*初始化五步/)
-  const output = path.join(dir, 'candidate')
-  const receipt = JSON.parse(execFileSync(process.execPath, [builder, commit, output], options))
+  const destination = path.join(dir, 'candidate')
+  const receipt = JSON.parse(execFileSync(process.execPath, [builder, commit, destination], options))
   const { packageRoot, manifestSha256 } = receipt
   assert.ok(realpathSync.native(packageRoot).startsWith(dir + path.sep))
   const manifest = verifyPlugin(packageRoot, manifestSha256)
@@ -182,8 +182,8 @@ test('SPC · 固定提交的包从目标目录补缺，拒绝缺失或错误的�
   // Isolated example with a handwritten equivalent register. Check both real paths.
   const setup = path.join(dir, 'navigation')
   mkdirSync(setup)
-  const template = resource('standards/documentation/README.md')
-  const header = template.split(/\r?\n/).find(line => line.startsWith('| 能力域与稳定能力名'))
+  const standard = resource('standards/documentation/README.md')
+  const header = standard.split(/\r?\n/).find(line => line.startsWith('| 能力域与稳定能力名'))
   assert.match(header, /计划目标.*当前有效来源.*实际状态.*验证与接受依据/)
   const register = header + '\n|---|---|---|---|---|\n| 文档管理/项目定义 | 待核 | MJ-AgentLab/spe-framework ' +
     docs.commit + ' | 已采用，限项目模板 | [同版接受](work.md) |\n'
