@@ -5,7 +5,7 @@
 | 项目 | Software Project Engineering Framework（SPE Framework），面向工程师与 Coding Agent 的软件工程框架。 |
 | 目标 | 让采用项目能够定义范围、建立工程基线，并完成一次可复验的实际任务交付。 |
 | 源码版本 | `0.3.1` |
-| 阶段 | 已发布 [v0.3.1](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.1)。主线已完成 Agent 指令文档治理，后续源码变更尚未发布。见[当前建设范围](#2-当前建设范围与需求)。 |
+| 阶段 | 已发布 [v0.3.1](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.1)。主线已接入项目能力采用清单，后续源码变更尚未发布。见[当前建设范围](#2-当前建设范围与需求)。 |
 | 责任人 | Owner 担任本项目唯一的人类维护者，作出项目决定及最终接受。Codex 承担技术实施和验证。见[维护约定](../AGENTS.md)。 |
 
 ## 1. 项目定位与范围
@@ -36,7 +36,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。维护�
 
 本仓库已采用能力的实际来源、验证依据和适用限制见[能力采用清单](ADOPTION.md)。已接受的建设结果见[建设历史](#7-建设历史)。
 
-Agent 工程执行正在推进[项目能力采用治理（PAG）](../plans/PAG-project-adoption-governance/PLAN.md)。本阶段在本地工作树试用存量接入流程，复核清单与实际导航。主线接受、正式留存兼容及其他项目的采用另行核定。
+[任务 #68](https://github.com/MJ-AgentLab/spe-framework/issues/68) 尚待交接和最终收尾。其他项目的实际采用另行安排。
 
 ## 3. 工程条件与边界
 
@@ -169,6 +169,7 @@ SPE 仓库从任务的主要交付目的选一种类型，主 Issue、任务分�
 | 工作与依据 | 已接受的结果与限制 | 交付记录 |
 |---|---|---|
 | [Agent 指令文档治理（AGD）](../plans/AGD-agent-guidance-documentation/PLAN.md) V0.2 · [验收清单](../plans/AGD-agent-guidance-documentation/ACCEPTANCE.md) | SPE 自身已验证阅读入口、执行指令、局部限制、五类导航及临时指令退出。未覆盖下游采用。 | [#67 合入](https://github.com/MJ-AgentLab/spe-framework/pull/67) · [验收](https://github.com/MJ-AgentLab/spe-framework/issues/66#issuecomment-8214039367) · [收尾](https://github.com/MJ-AgentLab/spe-framework/issues/66#issuecomment-8214071379) |
+| [项目能力采用治理（PAG）](../plans/PAG-project-adoption-governance/PLAN.md) V0.3 · [验收清单](../plans/PAG-project-adoption-governance/ACCEPTANCE.md) | SPE 已采用统一清单和存量项目增量核对流程，从主线维护入口复读分项来源。双入口仅经离线验证，未验证其他项目采用。 | [#69 合入](https://github.com/MJ-AgentLab/spe-framework/pull/69) · [主线核验与采用范围](../plans/PAG-project-adoption-governance/ACCEPTANCE.md#主线核验与采用范围) |
 | [项目定义与建设记录分层（PDS）](../plans/PDS-project-definition-separation/DESIGN.md) V0.2 · [实施计划](../plans/PDS-project-definition-separation/PLAN.md) · [验收清单](../plans/PDS-project-definition-separation/ACCEPTANCE.md) | SPE 已按[填写与维护规则](../standards/documentation/README.md#区分项目定义与建设记录)区分长期定义、当前建设与历史。已验证草稿生成和存量接续，未验证跨项目迁移或市场客户端。 | [#64 合入](https://github.com/MJ-AgentLab/spe-framework/pull/64) · [任务 #63](https://github.com/MJ-AgentLab/spe-framework/issues/63) |
 | [构建治理（BLD）](../plans/BLD-build-governance/DESIGN.md) V0.3 · [计划](../plans/BLD-build-governance/PLAN.md) · [验收清单](../plans/BLD-build-governance/ACCEPTANCE.md) | 分开选择构建与留存，构建前核定正式版本和交接依据。插件与镜像复用原版本实物证据，未为新提交重新构建。 | [#62 合入](https://github.com/MJ-AgentLab/spe-framework/pull/62) · [任务 #61](https://github.com/MJ-AgentLab/spe-framework/issues/61) · [验收](https://github.com/MJ-AgentLab/spe-framework/issues/61#issuecomment-8210463582) |
 | [工程资产归集与落地补强（EAF）](../plans/EAF-asset-flow/DESIGN.md) V0.2 · [计划](../plans/EAF-asset-flow/PLAN.md) · [验收清单](../plans/EAF-asset-flow/ACCEPTANCE.md) | SPE 和一个采用项目均验证了工作批次分配、证据封存及独立读回。当次迁移公告部署失败，线上内容核对一致，该偏差已获接受。 | [#60 合入](https://github.com/MJ-AgentLab/spe-framework/pull/60) · [#59 验收](https://github.com/MJ-AgentLab/spe-framework/issues/59#issuecomment-8209060036) |
