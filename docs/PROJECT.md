@@ -5,7 +5,7 @@
 | 项目 | Software Project Engineering Framework（SPE Framework），面向工程师与 Coding Agent 的软件工程框架。 |
 | 目标 | 让采用项目能够定义范围、建立工程基线，并完成一次可复验的实际任务交付。 |
 | 源码版本 | `0.3.1` |
-| 阶段 | 以已发布的 [v0.3.1](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.1) 为基线，推进[项目责任与能力边界治理 #56](https://github.com/MJ-AgentLab/spe-framework/issues/56)与[工程制品治理 #52](https://github.com/MJ-AgentLab/spe-framework/issues/52)。本期变更待验证，尚未发布。 |
+| 阶段 | 已发布 [v0.3.1](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.1)。在[工程制品治理 #52](https://github.com/MJ-AgentLab/spe-framework/issues/52) 合入后，推进[工程资产归集 #59](https://github.com/MJ-AgentLab/spe-framework/issues/59)。本期变更尚未发布。 |
 | 责任人 | Owner 担任本项目唯一的人类维护者，作出项目决定及最终接受。Codex 承担技术实施和验证。见[维护约定](../AGENTS.md)。 |
 
 ## 1. 项目定位与范围
@@ -22,7 +22,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。维护�
 
 | 领域 | 可复用的结果与适用条件 |
 |---|---|
-| 工程资产 | [位置选择](../supporting-library/skills/bootstrap-project/SKILL.md#工程资产中心)与[正式资产规范](../standards/documentation/engineering-assets.md)衔接执行批次。用本地合成材料验证两种位置、证据读回与恢复点保留。个人单主线项目可[按版本留存和取回制品](../standards/documentation/engineering-assets.md#工程制品)。 |
+| 工程资产 | 从[位置选择](../supporting-library/skills/bootstrap-project/SKILL.md#工程资产中心)和[执行入口](../supporting-library/skills/execute-task/SKILL.md)按需分配工作批次，按[正式资产规范](../standards/documentation/engineering-assets.md)封存并独立读回证据。远端位置仅以本地独立根模拟。个人单主线项目可[按版本留存和取回制品](../standards/documentation/engineering-assets.md#工程制品)。 |
 | 文档管理 | 从阅读入口找到正本，首次填写和渐进维护 PROJECT，核对相对链接与锚点。[对话入口](../supporting-library/skills/bootstrap-project/SKILL.md)可起草 PROJECT，也可接续[原网页向导](project-definition-wizard/INTENT.md)导出的草稿。交付 HTML 学习制品的项目可选用 [Site 命名规范](../standards/documentation/site-naming.md)。 |
 | 需求管理 | 保存原意与成功条件，经 [Intake](../standards/requirements/README.md) 判断可执行范围，关联任务和成果。 |
 | Git 工程管理 | [核对工作区与基线](../standards/version-control/README.md)，在普通仓库或关联工作树中实施、同步并安全收尾。 |
@@ -35,6 +35,8 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。维护�
 本仓库以[任务流程与文档治理](task-flow/INTENT.md)验证复杂需求的接续与验收，以[工作区初始化和任务目录](workspace-initialization/INTENT.md)管理维护入口及其正式启用边界。从项目定义到首个真实任务的验证范围见[里程碑与验收](#5-里程碑与验收)。更广泛的工具生命周期管理、发布体系及专项技术栈扩展属于后续范围。
 
 ## 2. 当前建设范围与需求
+
+[工程资产归集与落地补强（EAF）](../plans/EAF-asset-flow/DESIGN.md) V0.2 在现有工程资产能力内，衔接项目启动、运行输出与正式证据读回。按[计划](../plans/EAF-asset-flow/PLAN.md)和[验收清单](../plans/EAF-asset-flow/ACCEPTANCE.md)分别核对本仓库自用和一个采用项目的真实工作。
 
 [工程制品治理（ARG）](../plans/ARG-release-artifacts/INTENT.md) V0.2 按[方案](../plans/ARG-release-artifacts/DESIGN.md)、[计划](../plans/ARG-release-artifacts/PLAN.md)和[验收清单](../plans/ARG-release-artifacts/ACCEPTANCE.md)为个人单主线项目提供可选的插件和镜像留存。本仓库只选插件。旧包按[原回执取件](ENGINEERING_ASSETS.md#spe-正式插件)，新版须单独审定，正式留存和发行分别核权。
 
@@ -81,6 +83,8 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。维护�
 身份、权限来源、适用环境与撤回方式统一见[无值授权依据](AUTHORIZATION.md)。核实此次工作委托后，再按实际操作复核权限。
 
 ### 工程资产中心（EAC）
+
+本仓库 Windows 本机工程任务的执行环境为 `local`。从当前计划或任务取得 Work ID，按[工作批次](ENGINEERING_ASSETS.md#工作批次)分配唯一批次号。按用途核定新写权限，工作输出与正式资产共用下列配额，先留足正式封存、验证和保留所需空间。
 
 位置选择 `{"assetStorage":"local","rootAlias":"SPE-LOCAL","confirmed":true}`。沿用本机项目容器内已有的专属树外根。项目配额为 64 MiB（67,108,864 字节），磁盘保留 10 GiB（10,737,418,240 字节）。维护者按[本地工程资产](ENGINEERING_ASSETS.md)串行写入、复核容量并保存回执。Owner 决定授权与处置。
 

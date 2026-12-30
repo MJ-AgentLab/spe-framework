@@ -7,7 +7,8 @@ import { relativeAssetPath, resolveAssetTarget } from '../supporting-library/aut
 
 const evidence = { kind: 'evidence', environment: 'dev', workId: 'EAC-01', runId: 'run-01' }
 const backup = { kind: 'backups', environment: 'dev', assetType: 'database', assetId: 'DB-A', restorePointId: 'rp-01' }
-const cases = [[evidence, 'evidence/dev/EAC-01/run-01'], [backup, 'backups/dev/database/DB-A/rp-01']]
+const cases = [[evidence, 'evidence/dev/EAC-01/run-01'], [backup, 'backups/dev/database/DB-A/rp-01'],
+  [{ ...evidence, kind: 'runs' }, 'runs/dev/EAC-01/run-01']]
 
 async function fixture(t) {
   const temp = await realpath(tmpdir())
@@ -24,7 +25,7 @@ async function fixture(t) {
   return { home, root, remote, excludedRoots, resolve }
 }
 
-test('AC02 · 两类身份逐字可复现，不接受混用、缺项或位置参数', () => {
+test('AC02 · 批次与恢复点身份逐字可复现，不接受混用、缺项或位置参数', () => {
   for (const [identity, expected] of cases) {
     assert.equal(relativeAssetPath(Object.freeze(identity)), expected)
     for (const key of Object.keys(identity)) {

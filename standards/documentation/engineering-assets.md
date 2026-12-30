@@ -1,6 +1,6 @@
 # 工程资产中心（EAC）
 
-个人与团队项目从 PROJECT 查存储选择、批准根别名、配置来源和责任人。从[执行批次索引](local-assets.md#将证据保存在工作树外)取回执，或按环境与资产别名查找恢复点。本规则管理正式证据、按需备份和个人单主线项目可选的[工程制品](#工程制品)。执行过程、失败现场、临时日志和脚本留在原批次。无需另建中心索引、数据库或定时任务。
+个人与团队项目从 PROJECT 查实际环境、存储选择、批准根别名、配置来源、预算和责任人。从[执行批次索引与原任务](local-assets.md#将证据保存在工作树外)取回执，或按环境与资产别名查找恢复点。本规则管理工作批次、正式证据、按需备份和个人单主线项目可选的[工程制品](#工程制品)。执行过程、失败现场、临时日志和脚本留在原批次。无需另建中心索引、数据库或定时任务。
 
 ## 1. 选择位置与材料
 
@@ -15,11 +15,12 @@
 
 | 用途 | 两种位置共用的相对目录 | 保留内容 |
 |---|---|---|
+| [工作批次](#工作批次与同批封存) | `runs/<environment>/<work-id>/<run-id>` | 唯一索引及按需产生的过程材料。按原任务定位，不参加正式资产查询与保留预览。 |
 | Evidence | `evidence/<environment>/<work-id>/<run-id>` | 必要验收报告、审查结论、唯一证明和不可重建原件。沿用执行身份。 |
 | Backup | `backups/<environment>/<asset-type>/<asset-id>/<restore-point-id>` | 有恢复价值的资产或受控引用。恢复点可独立于工作批次，记录依赖和恢复方法。 |
 | Release | `releases/<artifact-id>/<artifact-version>` | 可信来源的插件目录或镜像 TAR 及适用的包外回执。 |
 
-环境沿用统一小写标识。每段只用一个安全标识，保留合法大小写。缺项、混用、点段、分隔符、设备名、绝对路径和混淆碰撞均停止。用 `eac-paths.mjs` 的 `relativeAssetPath(identity)` 预览，例如 `evidence/dev/EAC-01/run-01` 与 `backups/dev/database/DB-A/rp-01`。每批只有一份 `manifest.json` 及必要材料。切换位置、增加环境或资产时复核受影响的绑定、权限、预算和恢复责任。新批次用新根，旧回执及旧 DMG 的 `evidence/` 沿原根、原路径读回，不迁移或替换前缀。
+环境沿用实际执行或验收环境的小写标识，不从存储主机或 Git 分支推断。每段只用一个安全标识，保留合法大小写。缺项、混用、点段、分隔符、设备名、绝对路径和混淆碰撞均停止。用 `eac-paths.mjs` 的 `relativeAssetPath(identity)` 预览，例如 `evidence/dev/EAC-01/run-01` 与 `backups/dev/database/DB-A/rp-01`。每批正式资产只有一份 `manifest.json` 及必要材料。切换位置、增加环境或资产时复核受影响的绑定、权限、预算和恢复责任。新批次用新根，旧回执及旧 DMG 的 `evidence/` 沿原根、原路径读回，不迁移或替换前缀。
 
 - 可重建制品优先核实精确版本、摘要及可取回引用。配置只留必要无值模板或受控引用。仅传入获准的无敏感材料。不得读取或保存真实凭据、秘密值摘要、私有拓扑或未授权业务数据。授权判断与内容审查由项目负责。
 - Remote 沿用项目已有资源登记和[授权依据](../execution/secrets-management.md)。登记、获权、可用和操作成功分别判断。缺项时待配置。框架仅以第二个独立本地根模拟传交，不发现主机、不处理凭据、不连接服务器。实例自行负责真实配置与恢复验证。
@@ -27,7 +28,7 @@
 
 ### 首次封存前核定 Local 根
 
-首次有获准材料时由项目负责人核定。此后每次新写前，执行者从当前有效的项目依据复核以下条件，适用于证据、备份和制品。无材料或只预览时不征求风险接受。
+首次有获准材料时由项目负责人核定。此后每次新写前，执行者从当前有效的项目依据复核以下条件，适用于工作批次、证据、备份和制品。无材料或只预览时不征求风险接受。
 
 1. **核对边界。** 对照独立的项目记录和[工作树登记](local-assets.md#将证据保存在工作树外)，核实项目容器或仓库根、实际工作树和公共 Git 目录。候选根不得与 Git 管理区、任何工作树、待回收区或其他项目互相包含。拒绝歧义路径、链接、联接点和网络位置。
 2. **分别核实有效权限。** 查根本身允许哪些主体读写，再查父目录是否允许未获授权的主体删除或替换该根。仅限制根的访问无法排除父级风险。任一处权限未知时暂停新写，不自动修改权限。
@@ -54,10 +55,11 @@
 
 ## 2. 从工具封存和读回
 
-用 Node.js 22 和 Git 运行[资产工具](../../supporting-library/automation/eac.mjs)。模块导出下表五个函数。命令行用同名动作，从标准输入接收一个 UTF-8 JSON 对象。结果为 JSON，完成返回 0，未确认、部分失败或受阻返回 1，调用格式错误返回 2。只将安全回执和结果写回任务。勿提交机器绑定或传入秘密。
+用 Node.js 22 和 Git 运行[资产工具](../../supporting-library/automation/eac.mjs)。模块导出下表函数。命令行用同名动作，从标准输入接收一个 UTF-8 JSON 对象。结果为 JSON，完成返回 0，未确认、部分失败或受阻返回 1，调用格式错误返回 2。只将安全回执和结果写回任务。勿提交机器绑定或传入秘密。
 
 | 动作 | 输入和观察 |
 |---|---|
+| `createRun` | 用 `kind: 'runs'`、批准的绑定、源版本、子目录和输出预算独占建批，返回 `created` 和索引定位信息。无产物返回 `no-assets`。 |
 | `archive` | 批准绑定、完整 `identity`、元数据及 `materials`，制品改用获准的 `source`。证据或备份的空列表返回 `no-assets`。新写先预检并独占创建，逐项写入并核对，最后封存清单。 |
 | `readAsset` | 同一绑定和身份。持有回执时传 `expectedSha256` 校对清单，再逐件取回核实。可从同一仓库的另一工作树调用。 |
 | `queryAssets` | 将 `identity` 换为去掉 `runId`、`restorePointId` 或 `artifactVersion` 的 `group`。只查该组的实际目录和清单。逐项返回 `entries`，缺件或不符时报告 `partial`。 |
@@ -97,6 +99,46 @@ const list = await queryAssets({ ...base, group })
 - 从来源封存用 `{ name, source: 'report' }`，在 `binding.sources.report` 提供 `{ approved: true, path }`，指向目标根外的获准普通文件。模拟 Remote 将两处 `assetStorage` 设为 `remote`，使用对应别名和独立的 `binding.root`，在绑定中另给 `simulated: true` 和已存在的本地根绝对路径 `localRoot`。保留本地来源。
 - 受控引用用 `{ name, reference: 'build', version, sha256 }`，在 `binding.sources.build` 提供 `{ approved: true, path, version, sha256 }`。每次都实际打开本地材料，核对版本和 SHA-256，只保存引用。不可用或不符时停止。持久引用的真实路径在 `pendingRemoval` 内时，新封存在建批前以 `reference-pending-removal` 拒绝。普通 `source` 可从待回收区复制出独立原件。
 - 备份身份示例为 `{ kind: 'backups', environment: 'dev', assetType: 'database', assetId: 'DB-A', restorePointId: 'rp-01' }`。另传 `backup: { dependencies: ['demo-v1'], method: 'restore-demo', recovery: 'unknown' }`。有独立恢复证据时用 `passed` 或 `failed`，并给 `proof` 引用。
+
+### 工作批次与同批封存
+
+**启动。** 从项目已核准的绑定准备上例的 `base`。用实际小写环境、稳定 Work ID 和唯一批次号，传当前工作树完整 HEAD 作为 `version`，未提交差异和可恢复版本另记原任务。按[空间预检](#3-空间预检与滚动保留)准备 `binding.space`。建批和同批新封存都须明确剩余配额 `quotaRemaining`。另给正整数 `binding.formalReserve` 保护正式证据、备份和制品的保留空间。`outputBytes` 是本批输出的预计最大分配字节数，包含后续增长。无产物传 `directories: []` 和 `outputBytes: 0`，不建目录。
+
+以下示例使用已核实的 `base`、`version`、责任角色 `owner` 和本批预算。先核实操作及材料确已获准。模块导入路径相对固定版本的 SPE 根，采用项目传自己的工作树。
+
+```js
+import { createRun, archive, readAsset } from './supporting-library/automation/eac.mjs'
+
+const identity = { kind: 'runs', environment, workId, runId }
+const run = await createRun({
+  ...base, identity, version, owner, approvedMaterials: true,
+  directories: ['logs', 'outputs'], outputBytes,
+  binding: { ...base.binding, space, formalReserve },
+})
+if (run.status !== 'created') throw Error(run.status)
+```
+
+**实施。** 把 `rootAlias`、`indexRef`、`indexSha256` 留在根外可信任务记录。索引固定项目、位置、实际根和 Git 公共目录的绑定摘要、身份、源版本、执行人、时间、子目录和输出预算。索引最后写入，失败时保留现场，不接管同名目录。按批准根和 `run.relativePath` 定位批次，按需选 `scripts`、`logs`、`temp`、`outputs`，不重复请求同一目录。写入工具须核对真实路径和授权，避免覆盖已有文件。将实际命令、退出状态、必要原件相对路径与摘要、限制和去向补在原任务。
+
+**交付。** 先按已有合格回执读回，缺少回执时先查实际状态。确认尚未封存后，从根外记录取得原索引引用和摘要。由项目核定小型无敏感原件的相对路径、文件名和 SHA-256。在当前受控绑定的 `sources` 中按**正式材料名**批准每件来源，例如 `'report.json': { approved: true, runSource: 'outputs/report.json', sha256 }`。封存参数逐项与之核对。下例中 `current` 为重新核定剩余配额、绑定和来源的调用参数，`trustedRun` 来自根外。办理时只把身份的 `kind` 改为 `evidence`。
+
+```js
+const evidence = { ...identity, kind: 'evidence' }
+const saved = await archive({
+  ...current, identity: evidence, version, owner, approvedMaterials: true, limitations,
+  sourceRef: trustedRun.indexRef,
+  binding: { ...current.binding, runIndexSha256: trustedRun.indexSha256 },
+  materials: [{ name: 'report.json', runSource: 'outputs/report.json', sha256 }],
+})
+if (saved.status !== 'confirmed') throw Error(saved.status)
+// 将 saved.receipt 留在根外。独立复核者从该记录取得 trustedReceipt，在保留工作树调用。
+const checked = await readAsset({ ...reader, identity: evidence, expectedSha256: trustedReceipt.sha256 })
+if (checked.status !== 'confirmed') throw Error(checked.status)
+```
+
+`runSource` 从同项目、同绑定、同版本、同批次的 `index.json` 及其声明的子目录解析。只接受用 `/` 分隔的安全相对路径，逐段核实实际名称，拒绝越界、链接、硬链接、非普通文件或摘要失配。该方式只复制获准原件，不与 `text`、`source` 或 `reference` 混用。普通来源及持久引用仍须位于目标根外。禁止以合成正文充当真实证据。
+
+将正式回执的根别名、清单相对路径、SHA-256 和状态记在根外原任务。独立读回不依赖临时来源。核对回执、项目、准确版本、身份、索引引用与摘要、材料及限制。同批证据的 `readAsset` 和再次调用 `archive` 都须带根外可信的 `expectedSha256`。已有回执优先用 `readAsset`，再次封存请求还会复核原来源，完全相同才返回 `reused: true`。组查询只返回 `inspected` 和清单摘要，不替代可信回执。模拟 Remote 仍只作模拟。缺证或状态不明，保留原件与现场，暂停相关收尾。
 
 ### 工程制品
 
@@ -149,7 +191,7 @@ const preview = await previewRetention({ ...base, group, reviews })
 
 ### 正式引用与重试
 
-清单保留项目、位置、完整身份、版本、来源、时间、责任人、限制、材料名、大小、SHA-256、封存状态和核验方法。备份另记取回、依赖、恢复方法和验证状态。`sealed` 表示已封存，清单中的 `backup.retrieval` 只记录封存时取回材料的结果。重新打开目标清单并核对身份、目录内容和全部材料后，才返回 `receipt`。Local 为 `confirmed`，模拟 Remote 仅为 `simulated-confirmed`。把回执的根别名、清单相对路径、摘要和状态登记到原索引。仅凭目录查得的清单无法排除原件和清单被同时改写，交接时须比对独立保存的回执。后续验收结论在任务中追加引用，原件与清单保持不变。
+清单保留项目、位置、完整身份、版本、来源、时间、责任人、限制、材料名、大小、SHA-256、封存状态和核验方法。备份另记取回、依赖、恢复方法和验证状态。`sealed` 表示已封存，清单中的 `backup.retrieval` 只记录封存时取回材料的结果。重新打开目标清单并核对身份、目录内容和全部材料后，才返回 `receipt`。Local 为 `confirmed`，模拟 Remote 仅为 `simulated-confirmed`。把回执的根别名、清单相对路径、摘要和状态登记到根外原任务或其独立索引，不改写 `runs` 的建批索引。仅凭目录查得的清单无法排除原件和清单被同时改写，交接时须比对独立保存的回执。后续验收结论在任务中追加引用，原件与清单保持不变。
 
 封存后引用位置才列入待回收区时，读回仍核对清单与原件。若材料可取回且完整，返回 `at-risk` 和 `reference-pending-removal`，保留清单和核验结果供救援，不发成功回执。组查询报告 `partial`，该点不计入有效窗口，暂停释放旧点。解除冲突后按原回执重新读回，不改写清单。
 
@@ -157,7 +199,9 @@ const preview = await previewRetention({ ...base, group, reviews })
 
 ## 3. 空间预检与滚动保留
 
-每个新批次在写入前按批准根用 `statfs` 实测可用字节。实测与批准上限 `available` 取小，扣除系统及其他工作的余量 `reserve`，最低为零，再与项目剩余配额 `quotaRemaining` 取小。未设配额可省略该字段。`space` 各值均为非负安全整数。暂存 `staging` 和核验副本 `verification` 必须给出，无额外磁盘副本时均为零。峰值只计新增材料、清单及同时存在的暂存和核验副本。已占空间与受控引用的原件不重复计入。
+每个新批次在写入前按批准根用 `statfs` 实测可用字节。实测与批准上限 `available` 取小，扣除系统及其他工作的余量 `reserve`，最低为零，再与项目剩余配额 `quotaRemaining` 取小。`createRun` 和 `runSource` 新写必须提供该字段，其他入口未设配额时可省略。`space` 各值均为非负安全整数。暂存 `staging` 和核验副本 `verification` 必须给出，无额外磁盘副本时均为零。峰值计入新增材料、清单、同时存在的暂存和核验副本以及下述适用开销。已占空间与受控引用的原件不重复计入。
+
+**工作批次与同批证据。** 建批按预计输出、索引、四级目录及所选子目录核算峰值，正式资产预留同时占用磁盘与配额预算。输出按预计文件逐件向上取整填入 `outputBytes`。工具另按实测分配单位为每个子目录至少估一件输出。正式封存时重新实测，逐件向上取整并计入清单及四级目录，不重复扣建批时的正式预留。结果中的 `overhead` 含分配补量 `allocation` 与适用的 `formalReserve`。项目串行安排写入，为未完成的输出增长留足余量。预检不锁定磁盘空间，超出预算前须停写复核。
 
 **制品的分卷峰值。** 数值试算可加 `overhead`。制品用完整封存参数调用 `await preflight(input)`，只读实测。实际 `archive` 再核一次。主卷以 `binding.root` 定位，`binding.space` 除上述字段还须明确 `overhead`，填写经核实的额外文件系统开销。工具另按实测 `bsize` 逐文件向上取整，计入包外回执与外层清单，并为 releases、制品 ID、版本和载荷各级目录各预留一个分配单位，已存在的父级也保守预留。结果中 `allocation` 是这部分补量，已含在返回的 `overhead` 中。实际目录索引或元数据开销更大时，事先在输入补足。未知不填零。
 
