@@ -454,7 +454,7 @@ test('BLD AC02 · CLI 只接受适用的构建选择，明确不构建与未定�
 test('BLD AC02 · CLI 同版草稿按需加选、复用或停止，保留手写与原件', t => {
   const { file, draft, run } = fixture(t)
   const original = draft(...local, 'model=github-flow', 'container=no').replaceAll('\n', '\r\n') +
-    '构建一个供个人使用的工具。\r\n原授权不变。\r\n'
+    '## 构建用户画像\r\n构建一个供个人使用的工具。\r\n原授权不变。\r\n'
   assert.doesNotMatch(original, /buildTypes|构建与交付/)
   writeFileSync(file, original)
   const resume = ['--resume', file]
@@ -473,7 +473,8 @@ test('BLD AC02 · CLI 同版草稿按需加选、复用或停止，保留手写�
   assert.equal(draft(...resume), both)
   writeFileSync(file, both.replace('实际构建命令', '手写入口'))
   run(['draft', ...resume, 'buildTypes=no'], /工程段已有改写/)
-  for (const existing of ['### 构建与交付', '## 镜像构建', '- **构建入口**　见原手册', '已有 buildTypes=no']) {
+  for (const existing of ['### 构建与交付', '## 镜像构建', '## 构建与发布', '### Docker 镜像构建',
+    '- **构建入口**　见原手册', '- **Docker 镜像构建**　沿用旧入口', '**构建与发布**　不构建', '已有 buildTypes=no']) {
     writeFileSync(file, original + existing)
     run(['draft', ...resume, 'buildTypes=docker-image'], /工程段外已有构建决定/)
     assert.equal(read(file), original + existing)
