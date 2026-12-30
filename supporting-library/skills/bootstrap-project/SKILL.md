@@ -222,15 +222,16 @@ if ($LASTEXITCODE -ne 0) { throw '停止写入，核对目标' }
 
 1. **定位固定版本。** 从交接取得 SPE 仓库身份、完整提交和获准的检出根 `$speRoot`，按本页开头的检查核实来源。在项目认可的本地交接记录中保留根目录的定位方式，私有路径不进共享文件。从该根逐项打开下例中的规则、Skill、检查器和模板。缺失、版本不符或不可读时记录缺口，暂停依赖步骤，不改用浮动分支或其他候选。
 2. **找正本再补缺。** 从目标 README、AGENTS 和现有索引核实实际路径及手写限制。保留已确认的 PROJECT，已有正本沿原路径引用。新项目推荐 `docs/PROJECT.md`。没有长期治理正本时，在获准位置按同版模板起草一份 `CONSTITUTION.md`，优先与 PROJECT 并列，写明长期原则、决策和修订责任、适用规范入口。按[文档管理标准](../../../standards/documentation/README.md)记录接受范围和版本，未接受的草案标明状态。版本目标和工程选择留在 PROJECT。不复制 FRAMEWORK，不按九个责任域批量建文件。
-3. **补齐导航。** 在执行根从 README.md 链接两份正本，在 AGENTS.md 接入下例中的任务入口，入口文件缺失时按授权创建。按实际路径和完整提交替换示例，有等效入口就复用。重复接续逐项对照，只补缺项，不整段追加或覆盖。发现正本冲突先保留现场，暂停相关改动。已有[远程资源登记](#远程资源登记)时沿原表或原指针人工回读，核对别名、SMG 引用和授权状态未被改动。
+3. **补齐导航。** 在执行根从 README.md 链接两份正本，按[Agent 指令文档](../../../standards/documentation/README.md#agent-指令文档)从 AGENTS.md 核对适用入口。下例以 README 为索引，按实际采用范围裁剪。入口文件缺失时按授权创建。按实际路径和完整提交替换示例，有等效入口就复用。重复接续逐项对照，只补缺项，不整段追加或覆盖。发现正本冲突先保留现场，暂停相关改动。已有[远程资源登记](#远程资源登记)时沿原表或原指针人工回读，核对别名、SMG 引用和授权状态未被改动。
 
 ```markdown
 先读[长期原则](docs/CONSTITUTION.md)和[本期项目定义](docs/PROJECT.md)。
+从[项目索引](README.md)查找文档和工具，从当前任务定位计划与验收记录。复杂工作按工作标识查找 `plans/` 或已有工作目录。
 从本地交接记录定位 SPE 检出根，核对仓库及提交 `〈SPE 完整提交〉`。下列路径相对该根。
 文档按 `standards/documentation/README.md` 维护。按需选用 `supporting-library/templates/` 下的
 `CONSTITUTION.md`、`PROJECT.md`、`INTENT.md`、`DESIGN.md`、`PLAN.md`。
 配置、脚本、执行批次和运行产物按 `standards/documentation/local-assets.md` 归属。
-从 PROJECT 核对实际环境、批准根和预算，从任务核对 Work ID 和批次号。
+从 PROJECT 核对实际环境、授权依据、批准根、绑定引用和预算，从任务核对 Work ID 和批次号。
 按 `standards/documentation/engineering-assets.md` 使用 `supporting-library/automation/eac.mjs`。
 有输出才用 `createRun` 建批。交付时核对 Git 正本，按同批次封存必要证据，凭根外回执复读。恢复点和已选制品沿用各自入口。
 收到需求读 `supporting-library/skills/intake-requirement/SKILL.md`，实施和恢复读 `supporting-library/skills/execute-task/SKILL.md`。

@@ -28,6 +28,8 @@
 
 ## 维护本仓库
 
+- Agent 指令文档治理（AGD）的[方案](../plans/AGD-agent-guidance-documentation/DESIGN.md)、[计划](../plans/AGD-agent-guidance-documentation/PLAN.md)和[验收清单](../plans/AGD-agent-guidance-documentation/ACCEPTANCE.md)对应[主任务 #66](https://github.com/MJ-AgentLab/spe-framework/issues/66)。指令职责与时效见[文档管理标准](../standards/documentation/README.md#agent-指令文档)。
+
 - 工程资产归集（EAF）的[方案](../plans/EAF-asset-flow/DESIGN.md)、[计划](../plans/EAF-asset-flow/PLAN.md)和[验收清单](../plans/EAF-asset-flow/ACCEPTANCE.md)对应[主任务 #59](https://github.com/MJ-AgentLab/spe-framework/issues/59)。从[工作批次](ENGINEERING_ASSETS.md#工作批次)定位输出和正式证据。
 
 - 工程制品治理（ARG）的[需求](../plans/ARG-release-artifacts/INTENT.md)、[方案](../plans/ARG-release-artifacts/DESIGN.md)、[计划](../plans/ARG-release-artifacts/PLAN.md)与[验收清单](../plans/ARG-release-artifacts/ACCEPTANCE.md)对应[主任务 #52](https://github.com/MJ-AgentLab/spe-framework/issues/52)。
