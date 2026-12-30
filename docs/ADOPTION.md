@@ -4,7 +4,7 @@
 
 ## 已采用的基线
 
-来源均为 [MJ-AgentLab/spe-framework](https://github.com/MJ-AgentLab/spe-framework)。下表列出各项已接受的来源提交和实际使用范围。核对起点为 `main` 的 `c873be078c7af18a9562bef7082e8c9d4253b43d`。提交标识该项采用依据，后续兼容修订按当前入口读取。未列正式版本的项按提交定位，不从源码版本推定插件已交付。
+来源均为 [MJ-AgentLab/spe-framework](https://github.com/MJ-AgentLab/spe-framework)。下表列出各项已接受的来源提交和实际使用范围。原有十一项的核对起点为 `main` 的 `c873be078c7af18a9562bef7082e8c9d4253b43d`。提交标识该项采用依据，后续兼容修订按当前入口读取。未列正式版本的项按提交定位，不从源码版本推定插件已交付。
 
 | 能力域与能力 | 已接受的来源提交 | 生效范围、入口与限制 | 验证与接受依据 |
 |---|---|---|---|
@@ -17,19 +17,14 @@
 | 工程资产/正式插件留存与取回 | `6e6437188f8cf8bed94bade6b4035a4555ec17c0` | [制品规则](../standards/documentation/engineering-assets.md#工程制品)仅选插件，旧件原位取回。`spc-v1` 仍限单入口，未选镜像。 | [合入](https://github.com/MJ-AgentLab/spe-framework/pull/58) · [已接受范围](PROJECT.md#7-建设历史) |
 | 工程资产/工作批次与证据归集 | `f951376c4483fae0df54672840b02d9915e48204` | [本机工作批次](ENGINEERING_ASSETS.md#工作批次)有产物时建批，同批封存、根外依据独立读回。无产物仅保留任务记录。 | [验收及偏差](https://github.com/MJ-AgentLab/spe-framework/issues/59#issuecomment-8209060036) |
 | Agent 工程执行/构建前核定 | `cc1795ea1b375712bcafca825f9800a66cb2cbe6` | [插件构建](PROJECT.md#插件构建)单独核准源码与插件版本。复用原版证据，候选验证不能转作正式构建。 | [验收](https://github.com/MJ-AgentLab/spe-framework/issues/61#issuecomment-8210463582) |
+| Agent 工程执行/存量能力采用 | `b4dd6693f639d77d8b54ceca3f0c766590568fd8` | SPE 自用 [project-adoption](../supporting-library/skills/project-adoption/SKILL.md)，按本清单核对分项来源、范围和增量差异。 | [#69 合入](https://github.com/MJ-AgentLab/spe-framework/pull/69) · [主线核验与采用依据](../plans/PAG-project-adoption-governance/ACCEPTANCE.md#主线核验与采用范围) |
 | 文档管理/项目定义与建设记录分层 | `edb75a3cce771ecb87b32ec9c0cf7f46fe223273` | [项目定义](PROJECT.md)分开长期领域、当前建设与历史。限 SPE 自用，未验证跨项目迁移。 | [分段核收](https://github.com/MJ-AgentLab/spe-framework/issues/63#issuecomment-8212117972) |
 | 文档管理/Agent 指令导航 | `c873be078c7af18a9562bef7082e8c9d4253b43d` | [维护约定](../AGENTS.md)保留阅读入口、执行指令、局部限制，逐项核对五类适用导航和临时指令退出。 | [验收](https://github.com/MJ-AgentLab/spe-framework/issues/66#issuecomment-8214039367) |
 
 [发布规范](../standards/collaboration/README.md#5-github-release)来自 [#49](https://github.com/MJ-AgentLab/spe-framework/pull/49) 的 `8db682a99146d2dd50b42a4549ead34e7a2a0b80`，表中记录本仓库实际采用该规范的提交。项目分层的规则及自用由 [#64](https://github.com/MJ-AgentLab/spe-framework/pull/64) 的 `ba847138f3b904ed65641068c723f77a52585c50` 引入，表中采用 [#65](https://github.com/MJ-AgentLab/spe-framework/pull/65) 完成历史归位后的接受基线。
 
-## 本地试用与待核差异
+## 采用限制与后续验证
 
-| 能力 | 本次目标与范围 | 当前状态与证据 |
-|---|---|---|
-| Agent 工程执行/存量能力采用 | 用 [project-adoption](../supporting-library/skills/project-adoption/SKILL.md) 复原分项基线，为本仓库接入统一清单。本地试用来源为 `cf7a23cea140e1fabff680e61f7f97a220f69552`。 | [阶段二同版核收与阶段三验证](../plans/PAG-project-adoption-governance/ACCEPTANCE.md#本地核验记录)仅支持本次本地工作。尚未确认主线生效，未在外部项目采用。 |
-| 文档管理/项目定义与建设记录分层 | 来源不变。[项目定义](PROJECT.md)引用本清单，把已接受的指令治理移入建设历史。 | 复核当前建设、长期领域及版本字段。 |
-| 文档管理/Agent 指令导航 | 来源不变。从[维护约定](../AGENTS.md)的第五类入口直达本清单。 | 复核导航、手写限制和临时指令退出条件。 |
+本仓库已复核项目分层与 Agent 指令导航，原有十一项沿用各自的来源和范围。其他项目的实际采用由后继工作单独验证。
 
-其余九项沿用原范围，无升级计划。
-
-试用限[任务 #68](https://github.com/MJ-AgentLab/spe-framework/issues/68) 的获准阶段，撤回或结束即停。`0.0.0-pag.offline` 只用于两入口离线验证。正式留存仍受单入口约束。后续凭实际候选、独立审验及接受记录核对合入提交，从主线入口复读后再更新生效项。失败或未验时保留原值和限制，历史可从原任务及 Git 取回。
+`0.0.0-pag.offline` 的双入口仅经离线验证。正式插件 0.3.1 和 ARG 正式留存仍限单入口，双入口正式留存的兼容性待另核。
