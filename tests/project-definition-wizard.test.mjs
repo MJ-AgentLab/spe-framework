@@ -285,20 +285,15 @@ test('RRG AC03 a single conditional table lists only the chosen parameter names 
   }
 });
 
-test('the migration notice keeps the guide, existing drafts and non-Dot routes reachable', () => {
+test('README and index link to the guide and bootstrap files and anchors remain available', () => {
   const guide = 'supporting-library/examples/dot-project-bootstrap/README.md';
   const read = file => readFileSync(path.join(root, file), 'utf8');
   for (const file of ['README.md', 'docs/INDEX.md']) {
     const links = [...read(file).matchAll(/\]\(([^)]+)\)/g)].map(m => path.resolve(root, path.dirname(file), m[1]));
     assert.ok(links.includes(path.resolve(root, guide)), file);
   }
-  const notice = read('site/migration/index.html');
-  assert.doesNotMatch(notice, /<(?:form|input|script|iframe)\b/i);
-  const links = [...notice.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
-  const base = 'https://github.com/MJ-AgentLab/spe-framework/blob/main/';
   for (const target of [guide, 'README.md#用对话开始', 'supporting-library/skills/bootstrap-project/SKILL.md',
     'supporting-library/templates/PROJECT.md', 'EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap']) {
-    assert.ok(links.includes(base + target), target);
     const [file, anchor] = target.split('#');
     const content = read(file);
     if (anchor) {

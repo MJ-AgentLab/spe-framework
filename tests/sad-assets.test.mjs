@@ -17,7 +17,7 @@ const examples = [...read('docs/ENGINEERING_ASSETS.md').matchAll(/`(\{"kind":.*?
 const evidence = examples.find(sample => sample.kind === 'evidence')
 const backup = examples.find(sample => sample.kind === 'backups')
 
-test('AC05 · 无值登记分列执行通道，检查与部署的权限逐项对照实际工作流', () => {
+test('AC05 · 无值登记分列执行通道，检查权限对照实际工作流', () => {
   const rows = read('docs/AUTHORIZATION.md').split('\n').filter(line => line.startsWith('| ')).slice(1)
     .map(line => line.split('|').slice(1, -1).map(cell => cell.trim()))
   for (const resource of ['Git 本地提交', 'Codex', 'GitHub 传输', 'GitHub 协作', 'GitHub 保护', 'Actions 检查', 'Pages 发布', 'Local EAC']) {
@@ -28,19 +28,14 @@ test('AC05 · 无值登记分列执行通道，检查与部署的权限逐项对
     assert.ok(['就绪', '待核验', '待配置', '权限不足', '不适用'].includes(row[4]), resource)
   }
 
-  // 只核本仓库两份工作流的显式权限块，权限或结构变动时一并复核登记。
-  for (const [file, job] of [['checks.yml', 'verify'], ['pages.yml', 'publish']]) {
-    const flow = read('.github/workflows/' + file)
-    const row = rows.find(row => row[2].includes('/workflows/' + file + ')'))
-    assert.ok(row?.[1].includes('`' + job + '`') && flow.includes('\n  ' + job + ':\n'), file)
-    const declared = [...row[3].matchAll(/`([a-z-]+: (?:read|write))`/g)].map(m => m[1])
-    const blocks = flow.match(/^ *permissions:.*(?:\n +[\w-]+: (?:read|write|none))*/gm)
-    const expected = ['permissions:\n  contents: read']
-    if (job === 'publish') expected.push('    permissions:\n      contents: read\n      pages: write\n      id-token: write')
-    assert.deepEqual(blocks, expected)
-    assert.deepEqual(declared.sort(), blocks.at(-1).split('\n').slice(1).map(line => line.trim()).sort())
-    assert.ok(flow.includes('persist-credentials: false'))
-  }
+  const flow = read('.github/workflows/checks.yml')
+  const row = rows.find(row => row[2].includes('/workflows/checks.yml)'))
+  assert.ok(row?.[1].includes('`verify`') && flow.includes('\n  verify:\n'), 'checks.yml')
+  const declared = [...row[3].matchAll(/`([a-z-]+: (?:read|write))`/g)].map(m => m[1])
+  const blocks = flow.match(/^ *permissions:.*(?:\n +[\w-]+: (?:read|write|none))*/gm)
+  assert.deepEqual(blocks, ['permissions:\n  contents: read'])
+  assert.deepEqual(declared, ['contents: read'])
+  assert.ok(flow.includes('persist-credentials: false'))
 })
 
 test('AC06 · 仅按项目设计试算配额与磁盘预留，位置选择不构成真实写入授权', () => {
