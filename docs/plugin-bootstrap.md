@@ -1,6 +1,6 @@
 # 在目标项目调用 SPE
 
-**插件 0.3.1 为 [SPD #53](https://github.com/MJ-AgentLab/spe-framework/issues/53) 待审候选。** [市场 #310](https://github.com/MJ-AgentLab/mj-agentlab-marketplace/issues/310) 单独跟踪正式来源、安装及客户端验收。有已核验的安装包和配套取件回执时，在已关联的目标项目中使用唯一公开入口 `bootstrap-project`。目标端需要 Node.js 22，采用 Git 时准备 Git。无需另取 SPE 仓库。已有源码检出的使用者可沿用[源码指南](../supporting-library/skills/bootstrap-project/SKILL.md)。
+**插件 0.3.1 已在 [SPD 源端 #53](https://github.com/MJ-AgentLab/spe-framework/issues/53) 核收，并通过[市场 #310 的安装与真实调用验收](https://github.com/MJ-AgentLab/mj-agentlab-marketplace/issues/310)。** 有已核验的安装包和配套取件回执时，在已关联的目标项目中使用唯一公开入口 `bootstrap-project`。目标端需要 Node.js 22，采用 Git 时准备 Git。无需另取 SPE 仓库。已有源码检出的使用者可沿用[源码指南](../supporting-library/skills/bootstrap-project/SKILL.md)。
 
 [SPC 0.1.0](https://github.com/MJ-AgentLab/spe-framework/issues/44#issuecomment-8145531635)、[ERA 0.1.1](https://github.com/MJ-AgentLab/spe-framework/issues/46)、[PSA 0.2.0](https://github.com/MJ-AgentLab/spe-framework/issues/50) 和 SPD [0.3.0](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.0) 及其原清单、回执和验证器按原版本保留。不得覆盖旧制品、安装副本或混用不同版本的取件依据。
 
@@ -14,11 +14,11 @@
 
 ## 已有项目定向采用
 
-从目标 README、AGENTS 和 PROJECT 回读当前采用的 SPE 版本、局部约定及根别名。先预览差异，经授权后只调整 EAC 指引、固定来源及[根级风险接受](../standards/documentation/engineering-assets.md#local-根级风险接受)记录或引用。使用源码时固定准确提交，使用插件时核对新包版本、来源提交和包外回执。写明适用范围，保留其他原文。不得对旧稿强制续写、重建项目、迁移旧批次或修改权限。再次进入项目时从目标入口核对决定仍可定位，无变化不写。
+从目标 README、AGENTS 和 PROJECT 回读当前采用的 SPE 版本、局部约定及根别名。先预览差异，经授权后只调整 EAC 指引、固定来源及[根级风险接受](../standards/documentation/engineering-assets.md#local-根级风险接受)记录或引用。个人单主线项目需留存工程制品时，先确认采用的版本包含[可选制品入口](../supporting-library/skills/bootstrap-project/SKILL.md#工程制品可选)。已交付的 PSA 0.2.0 和 SPD 0.3.1 均不含此扩展。使用源码时固定准确提交，使用插件时核对新包版本、来源提交和包外回执。写明适用范围，保留其他原文。不得对旧稿强制续写、重建项目、迁移旧批次或修改权限。再次进入项目时从目标入口核对决定仍可定位，无变化不写。
 
 ## 维护者构建与交接
 
-SPE 维护者按[本仓库制品手册](plugin-build.md)构建和留存。取件方先核对获准版本、来源提交与独立回执。
+SPE 维护者按[本仓库制品手册](plugin-build.md)构建和留存。取件方先核对获准版本、来源提交与独立回执。从 SPE 存储取件时，维护者按[版本与回执](ENGINEERING_ASSETS.md#spe-正式插件)区分 PSA 原位取件、SPD 专属取件和以后带外层回执的通用封存。EAC 外层摘要只核对封存记录，以下包验证始终使用原生清单摘要。
 
 包根的 `plugin.json` 描述插件，`skills/bootstrap-project/SKILL.md` 是唯一公开入口。`skills/bootstrap-project/agents/openai.yaml` 声明显式调用。[必读操作步骤](../supporting-library/spe-plugin/skills/bootstrap-project/references/bootstrap-workflow.md)位于技能目录的 `references/bootstrap-workflow.md`。验证器将该文件、包级 MIT 许可、README、CHANGELOG 与两份图标一并纳入完整性核验。其余运行资料在 `resources/` 下按 SPE 的相对路径组织。`spc-manifest.json` 绑定来源、插件版本和逐件摘要。打包时将入口的必读链接改为安装目录内的相对路径，并为入口的脚本选择安装模式。源码脚本继续核 Git 提交及生成输入，不会在 Git 失败时改用安装包。
 
@@ -45,7 +45,7 @@ foreach ($key in 'formatVersion','name','pluginVersion','sourceRepository','sour
 | `name`、`pluginVersion`、`sourceRepository`、`sourceCommit` | 对照获准来源、完整提交和包内版本。插件版本与 SPE 提交各自记录。 |
 | `formatVersion`、`manifestSha256` | 核对清单格式和原始字节摘要。清单列出公开入口、运行依赖与每个载荷文件的相对路径、长度和 SHA-256。 |
 | `artifactSha256` | 对照[同版验证器](../supporting-library/automation/verify-spe-plugin.mjs)返回的目录摘要。它覆盖按路径排序的全部文件记录，包含清单自身。重新压缩时须另记压缩文件摘要。 |
-| `acceptanceReference` 与外部签件 | 清单和回执均须指向来源提交的验收条件。0.3.1 候选和 0.3.0 分别在各自源提交中对应 [SPD 验收清单](../plans/SPD-plugin-contract/ACCEPTANCE.md)，历史 0.2.0 对应 [PSA 验收清单](../plans/PSA-publishing-self-adoption/ACCEPTANCE.md)。独立审验、真实调用和接受结论分别留证。 |
+| `acceptanceReference` 与外部签件 | 清单和回执均须指向来源提交的验收条件。0.3.1 和 0.3.0 分别在各自源提交中对应 [SPD 验收清单](../plans/SPD-plugin-contract/ACCEPTANCE.md)，历史 0.2.0 对应 [PSA 验收清单](../plans/PSA-publishing-self-adoption/ACCEPTANCE.md)。独立审验、真实调用和接受结论分别留证。 |
 
 本版的 [MIT 许可](../supporting-library/spe-plugin/LICENSE) 适用于插件包。核实回执和验证器的文件摘要、原始来源及授权范围后再交接，市场按原件逐字节复验。源码发布、市场发行和真实安装分别核准。
 

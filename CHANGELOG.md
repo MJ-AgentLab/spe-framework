@@ -6,6 +6,8 @@
 
 ## 未发布
 
+- 个人单主线项目可以[按需选择制品](supporting-library/skills/bootstrap-project/SKILL.md#工程制品可选)。[工程资产中心](standards/documentation/engineering-assets.md#工程制品)支持按版本封存和核对插件目录或镜像 TAR、逐卷预检与保留预览。[SPE 的 PSA 0.2.0 插件](docs/ENGINEERING_ASSETS.md#spe-正式插件)按旧回执只读取件。
+
 - [PROJECT](supporting-library/templates/PROJECT.md) 首次填写时分别说明责任域和能力域。对话初始化沿用已有回答，[存量项目](EXECUTION_HANDBOOK.md#2-已有项目接入existing-project-adoption)按需补缺。[Intake](standards/requirements/README.md#2-判断哪些范围可进入任务) 用现有任务记录说明归属及边界变化。
 
 ## 已有交付与历史记录

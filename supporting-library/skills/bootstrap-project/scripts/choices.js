@@ -188,6 +188,12 @@ export const fields = [
     ['local', 'Local（本地）', '建议复用项目专属的树外根，先确认位置、预算和余量。'],
     ['remote', 'Remote（远程）', '沿用已有资源登记和授权依据，另核容量。框架只用独立本地根模拟。'],
   ]),
+  field('artifactTypes', 4, '个人单主线是否留存工程制品？', 'C', [
+    ['no', '不留存', '保持现有 EAC 选择。'],
+    ['agent-plugin', 'Skills-only Agent Plugin', '保留插件目录及适用的包外回执。'],
+    ['docker-image', 'Docker Image', '保留镜像 TAR、镜像 ID 与实际平台依据。'],
+    pending,
+  ], { multiple: true }),
   field('remoteRegistry', 4, '远程资源登记', 'C', [
     ['no', '不采用', '省略登记章节。'],
     ['yes', '采用', '选择资源类型，在 PROJECT 中按需登记。实际配置由用户自行完成。'],
@@ -200,6 +206,7 @@ export const fields = [
 ];
 
 export function isApplicable(field, choices) {
+  if (field.id === 'artifactTypes' && (choices.model === 'git-flow' || choices.branches === 'stable')) return false;
   return Object.entries(field.when).every(([key, value]) => choices[key] === value);
 }
 
@@ -241,7 +248,8 @@ export function resolveChoices(previous) {
   if (['basic', 'full', 'pending', 'ai'].includes(previous.governance)) choices.governance = previous.governance;
   previous = { ...previous, model: selectedModel(previous) };
   for (const field of fields) {
-    if (!isApplicable(field, choices)) continue;
+    if (!isApplicable(field, choices) || (field.id === 'artifactTypes' && previous.branches === 'stable' &&
+        !['github-flow', 'git-flow'].includes(previous.model))) continue;
     // A legacy Web export can be passed back as explicit answers. Keep suggestions out of it.
     if (field.id === 'assetStorage') {
       const placement = assetPlacement(previous);

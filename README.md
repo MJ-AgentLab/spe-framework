@@ -35,7 +35,7 @@ Software Project Engineering Framework（SPE）为工程师和 Coding Agent 提�
 
 ## 找回工程资产
 
-在 PROJECT 中确认[工程资产中心的位置](supporting-library/skills/bootstrap-project/SKILL.md#工程资产中心)，再按[正式资产规范](standards/documentation/engineering-assets.md)从任务回执读回证据，或按资产查找恢复点。默认建议 Local，Remote 仅在第二个本地根模拟。无资产时不建空目录或备份作业。回收只预览。
+在 PROJECT 中确认[工程资产中心的位置](supporting-library/skills/bootstrap-project/SKILL.md#工程资产中心)，再按[正式资产规范](standards/documentation/engineering-assets.md)从任务回执读回证据，或按资产查找恢复点。个人单主线项目可[选择工程制品](supporting-library/skills/bootstrap-project/SKILL.md#工程制品可选)，按[制品与版本](standards/documentation/engineering-assets.md#工程制品)取回插件目录或镜像 TAR。默认建议 Local，Remote 仅在第二个本地根模拟。无资产时不建空目录或备份作业。回收只预览。
 
 ## 在本地验证
 
@@ -48,7 +48,7 @@ node supporting-library/automation/check-docs.mjs . @docs
 ```
 
 ```powershell
-node --test tests/check-docs.test.mjs tests/git-workflow.test.mjs tests/pr-readiness.test.mjs tests/project-definition-wizard.test.mjs tests/smg-bootstrap.test.mjs tests/smg-lifecycle.test.mjs tests/dmg-bootstrap.test.mjs tests/dmg-doc-lifecycle.test.mjs tests/dmg-local-assets.test.mjs tests/eac-bootstrap.test.mjs tests/eac-paths.test.mjs tests/eac-lifecycle.test.mjs tests/eac-retention.test.mjs tests/eac-integration.test.mjs tests/sad-governance.test.mjs tests/sad-assets.test.mjs tests/spc-entry.test.mjs tests/spc-package.test.mjs tests/spc-handoff.test.mjs
+node --test tests/check-docs.test.mjs tests/git-workflow.test.mjs tests/pr-readiness.test.mjs tests/project-definition-wizard.test.mjs tests/smg-bootstrap.test.mjs tests/smg-lifecycle.test.mjs tests/dmg-bootstrap.test.mjs tests/dmg-doc-lifecycle.test.mjs tests/dmg-local-assets.test.mjs tests/eac-bootstrap.test.mjs tests/eac-paths.test.mjs tests/eac-lifecycle.test.mjs tests/eac-retention.test.mjs tests/eac-integration.test.mjs tests/eac-releases.test.mjs tests/sad-governance.test.mjs tests/sad-assets.test.mjs tests/spc-entry.test.mjs tests/spc-package.test.mjs tests/spc-handoff.test.mjs
 ```
 
 文档检查会报告找不到的本地目标和锚点，外部 URL 会被跳过。Git 用例在隔离仓库内运行。[项目启动回归](tests/project-definition-wizard.test.mjs)核对共享生成函数与原有预设，用临时目录和合成的客户端读数检查交接。PR 用例使用固定输入检验合并条件与命名检查。线上 PR 工作流用事件中的标题和来源分支检查命名，实际 Issue、提交、独立试用和 Owner 决定在审查与任务记录中核对。[工作流](.github/workflows/checks.yml) · [PR 判定样例](supporting-library/examples/github-review/README.md)

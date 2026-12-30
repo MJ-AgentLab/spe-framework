@@ -56,7 +56,7 @@ const {
   accessHints, assetPlacement, describeChoices, exclusiveChoices, fields, isApplicable, legacyFields, optionsFor, presets,
   resolveChoices, selectedModel,
 } = await import('./choices.js');
-const { generateProject, roles } = await import('./project.js');
+const { artifactLine, generateProject, roles } = await import('./project.js');
 
 const axes = [
   {
@@ -203,16 +203,60 @@ function resume(file, commit) {
   const outside = text.slice(0, from) + text.slice(to);
   // A retained heading or PROJECT template entry must not get a second registration.
   const hasReleaseSection = /^ {0,3}(?:#{1,6}[ \t]+|[-*][ \t]+\*\*)GitHub[ \t]+Release(?:$|[ \t（(：:]|\*\*)/im.test(outside);
-  return { args, hasReleaseSection, update: markdown => text.slice(0, from) +
+  const hasArtifacts = /工程制品|artifactTypes/.test(outside);
+  return { args, hasReleaseSection, hasArtifacts, update: markdown => text.slice(0, from) +
     markdown.slice(markdown.indexOf(start), markdown.indexOf(end)).replaceAll('\n', text.includes('\r\n') ? '\r\n' : '\n') +
     text.slice(to) };
 }
 
+// Preview a single insertion into an adopted PROJECT. Never regenerate its draft,
+// infer project decisions from presets, or overwrite hand-maintained settings.
+function adoptArtifacts(file, edits) {
+  if (!file || edits.length !== 1 || !/^artifactTypes=/.test(edits[0])) {
+    throw Error('Usage: node draft.mjs adopt PROJECT.md artifactTypes=TYPE[,TYPE]');
+  }
+  const project = path.resolve(file);
+  if (installedPlugin) target.checkProjectPath(realpathSync.native(process.cwd()), project);
+  const text = readFileSync(project, 'utf8');
+  const types = edits[0].slice('artifactTypes='.length).split(',');
+  const options = fields.find(field => field.id === 'artifactTypes').options;
+  if (new Set(types).size !== types.length || types.some(type => !options.some(([key]) => key === type) ||
+      (types.length > 1 && exclusiveChoices.includes(type)))) throw Error('请核对制品类型');
+  if (['no', 'pending'].includes(types[0])) return text;
+  const markers = [...text.matchAll(/^### 工程资产中心（EAC）[ \t]*\r?$/gm)];
+  const multiBranch = /"model"\s*:\s*"git-flow"|"branches"\s*:\s*"stable"/.test(text) ||
+    [...text.matchAll(/^ {0,3}\*\*续写参数\*\*\s*`([^`\r\n]+)`/gm)].some(([, args]) =>
+      args.split(/\s+/).some(arg => arg === 'branches=stable' || arg === 'model=git-flow'));
+  if (markers.length !== 1 || (text.includes(sourceLabel) && text.includes(start)) || multiBranch) {
+    throw Error('请核对个人单主线项目的唯一 EAC 正本，草稿按原入口接续');
+  }
+  const section = text.slice(markers[0].index + markers[0][0].length).split(/^#{1,3} /m)[0];
+  const params = [...section.matchAll(/^\*\*EAC 位置参数\*\*　`([^\r\n`]+)`[ \t]*\r?$/gm)];
+  if (params.length !== 1 || !section.includes('**配置来源引用**')) throw Error('请先核对 EAC 位置与配置来源引用');
+  let placement;
+  try { placement = JSON.parse(params[0][1]); } catch { throw Error('请核对已有位置参数'); }
+  if (placement?.confirmed !== true || !assetPlacement(placement).rootAlias) throw Error('请先核对已有位置与批准根别名');
+  const line = artifactLine(types, placement);
+  if (/工程制品|artifactTypes/.test(text)) {
+    if (section.split(/\r?\n/).includes(line) && text.split('**工程制品**').length === 2) return text;
+    throw Error('已有制品决定，请保留手写内容并核对差异');
+  }
+  const newline = text.includes('\r\n') ? '\r\n' : '\n';
+  const at = markers[0].index + markers[0][0].length + params[0].index + params[0][0].trimEnd().length;
+  return text.slice(0, at) + newline + newline + line + text.slice(at);
+}
+
 try {
   const [mode, ...edits] = process.argv.slice(2);
-  if (!['questions', 'draft'].includes(mode)) {
-    throw Error('Usage: node draft.mjs (questions|draft) [--resume PROJECT.md] [FIELD=VALUE[,VALUE] ...]');
-  }
+  if (mode === 'adopt') process.stdout.write(adoptArtifacts(edits.shift(), edits));
+  else if (['questions', 'draft'].includes(mode)) run(mode, edits);
+  else throw Error('Usage: node draft.mjs (questions|draft) [--resume PROJECT.md] [FIELD=VALUE[,VALUE] ...] or adopt PROJECT.md artifactTypes=TYPE');
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}
+
+function run(mode, edits) {
   let prior;
   if (edits[0] === '--resume') {
     if (!edits[1]) throw Error('请指定要接续的 PROJECT.md');
@@ -222,6 +266,9 @@ try {
     edits.splice(0, 2);
   }
   const state = select([...(prior?.args ?? []), ...edits]);
+  if (prior?.hasArtifacts && artifactLine(state.answers.artifactTypes, assetPlacement(state.answers))) {
+    throw Error('工程段外已有制品决定，请按原文核对唯一登记');
+  }
   if (prior?.hasReleaseSection && state.answers.githubRelease === 'yes') {
     throw Error('工程段外已有 GitHub Release 章节，请按原文核对唯一登记');
   }
@@ -238,7 +285,4 @@ try {
     process.stdout.write(prior ? prior.update(markdown) :
       markdown.replace(/^\*\*状态：草稿\*\* · 生成依据.*$/m, '$&' + pluginEvidence));
   }
-} catch (error) {
-  console.error(error.message);
-  process.exitCode = 1;
 }

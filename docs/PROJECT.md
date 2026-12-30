@@ -5,7 +5,7 @@
 | 项目 | Software Project Engineering Framework（SPE Framework），面向工程师与 Coding Agent 的软件工程框架。 |
 | 目标 | 让采用项目能够定义范围、建立工程基线，并完成一次可复验的实际任务交付。 |
 | 源码版本 | `0.3.1` |
-| 阶段 | 以已发布的 [v0.3.1](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.1) 为基线，推进[项目责任与能力边界治理 #56](https://github.com/MJ-AgentLab/spe-framework/issues/56)。本期变更待验证，尚未发布。 |
+| 阶段 | 以已发布的 [v0.3.1](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.1) 为基线，推进[项目责任与能力边界治理 #56](https://github.com/MJ-AgentLab/spe-framework/issues/56)与[工程制品治理 #52](https://github.com/MJ-AgentLab/spe-framework/issues/52)。本期变更待验证，尚未发布。 |
 | 责任人 | Owner 担任本项目唯一的人类维护者，作出项目决定及最终接受。Codex 承担技术实施和验证。见[维护约定](../AGENTS.md)。 |
 
 ## 1. 项目定位与范围
@@ -22,7 +22,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。维护�
 
 | 领域 | 可复用的结果与适用条件 |
 |---|---|
-| 工程资产 | [位置选择](../supporting-library/skills/bootstrap-project/SKILL.md#工程资产中心)与[正式资产规范](../standards/documentation/engineering-assets.md)衔接执行批次。用本地合成材料验证两种位置、证据读回与恢复点保留。 |
+| 工程资产 | [位置选择](../supporting-library/skills/bootstrap-project/SKILL.md#工程资产中心)与[正式资产规范](../standards/documentation/engineering-assets.md)衔接执行批次。用本地合成材料验证两种位置、证据读回与恢复点保留。个人单主线项目可[按版本留存和取回制品](../standards/documentation/engineering-assets.md#工程制品)。 |
 | 文档管理 | 从阅读入口找到正本，首次填写和渐进维护 PROJECT，核对相对链接与锚点。[对话入口](../supporting-library/skills/bootstrap-project/SKILL.md)可起草 PROJECT，也可接续[原网页向导](project-definition-wizard/INTENT.md)导出的草稿。交付 HTML 学习制品的项目可选用 [Site 命名规范](../standards/documentation/site-naming.md)。 |
 | 需求管理 | 保存原意与成功条件，经 [Intake](../standards/requirements/README.md) 判断可执行范围，关联任务和成果。 |
 | Git 工程管理 | [核对工作区与基线](../standards/version-control/README.md)，在普通仓库或关联工作树中实施、同步并安全收尾。 |
@@ -35,6 +35,8 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。维护�
 本仓库以[任务流程与文档治理](task-flow/INTENT.md)验证复杂需求的接续与验收，以[工作区初始化和任务目录](workspace-initialization/INTENT.md)管理维护入口及其正式启用边界。从项目定义到首个真实任务的验证范围见[里程碑与验收](#5-里程碑与验收)。更广泛的工具生命周期管理、发布体系及专项技术栈扩展属于后续范围。
 
 ## 2. 当前建设范围与需求
+
+[工程制品治理（ARG）](../plans/ARG-release-artifacts/INTENT.md) V0.2 按[方案](../plans/ARG-release-artifacts/DESIGN.md)、[计划](../plans/ARG-release-artifacts/PLAN.md)和[验收清单](../plans/ARG-release-artifacts/ACCEPTANCE.md)为个人单主线项目提供可选的插件和镜像留存。本仓库只选插件。旧包按[原回执取件](ENGINEERING_ASSETS.md#spe-正式插件)，新版须单独审定，正式留存和发行分别核权。
 
 [项目责任与能力边界治理（PBG）](../plans/PBG-project-boundaries/INTENT.md) V0.1 纳入文档管理、项目初始化与需求管理的现有范围。计划让采用项目分别写清治理责任和可依赖能力，并在 Intake 判断归属与变化。按 [#56](https://github.com/MJ-AgentLab/spe-framework/issues/56) 核对新建、旧稿接续和任务判断，保留原授权边界。
 
@@ -81,6 +83,8 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。维护�
 ### 工程资产中心（EAC）
 
 位置选择 `{"assetStorage":"local","rootAlias":"SPE-LOCAL","confirmed":true}`。沿用本机项目容器内已有的专属树外根。项目配额为 64 MiB（67,108,864 字节），磁盘保留 10 GiB（10,737,418,240 字节）。维护者按[本地工程资产](ENGINEERING_ASSETS.md)串行写入、复核容量并保存回执。Owner 决定授权与处置。
+
+**工程制品**　`{"artifactTypes":["agent-plugin"]}`。项目 `SPE-Framework` 沿用本节 Local 根别名。维护者从根外受控的制品绑定与取件单核对来源和授权。Owner 决定保留与处置。保留现用、正式验收和历史交接版本，缺证继续保留。按[插件取件](ENGINEERING_ASSETS.md#spe-正式插件)核对同版验证器和根外摘要。镜像由各自项目独立核定。
 
 **Local 根级风险接受 · PSA V0.1（有效）。** 2026-12-29，SPE Framework 的实际责任人 Owner 在 #50 阶段二决定中接受现有 `SPE-LOCAL` 同一根和父目录的删除及替换风险，适用于后续在该本机保留的非敏感正式制品与对应回执。按[根级规则](../standards/documentation/engineering-assets.md#local-根级风险接受)核对本节最新决定与根外受控的本机绑定核验记录、阶段决定及 Windows 有效权限依据。主机、卷、根和父目录的对象身份、真实路径与主体明细仅留在受控环境。
 
