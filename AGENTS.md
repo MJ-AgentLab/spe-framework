@@ -6,6 +6,8 @@
 
 ## Owner 与 Codex 如何推进任务
 
+涉及插件交付时，先读[本仓库构建选择](docs/PROJECT.md#插件构建)。按[构建与制品交接](standards/execution/README.md#构建与制品交接)核定复用或构建，再按[插件手册](docs/plugin-build.md#锁定输入)核实接受提交、源码版本、插件版本及目标。缺少定版依据时停在构建前。
+
 开始或恢复工作时，先从[项目定义的 EAC 节](docs/PROJECT.md#工程资产中心eac)和原任务核对环境、Work ID、版本、批准根与预算。需要留存产物时，按[本仓库批次步骤](docs/ENGINEERING_ASSETS.md#工作批次)取得唯一索引，再将批次引用交给执行者。交付时按[执行任务第 5 步](supporting-library/skills/execute-task/SKILL.md)分别签回技术结果与资产归集状态。
 
 1. **明确任务。** Owner 决定目标、范围、目标环境、权限、不可逆影响和最终接受。Codex 先核实现场，列出要交付的核心成果、可延期部分和验收方式，自主选定实现、取得日志、执行验证并修复失败。

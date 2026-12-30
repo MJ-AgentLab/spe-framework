@@ -108,6 +108,15 @@ test('SPC · 固定提交的包从目标目录补缺，拒绝缺失或错误的�
   assert.match(local.stdout, /Work ID.*批次.*不再询问/)
   assert.ok(local.stdout.includes('spe-framework ' + manifest.pluginVersion + ' · manifest SHA-256 ' + manifestSha256))
 
+  // 在同一次离线交接中核对包内入口，构建选择不隐式开启留存或发布。
+  const planned = run(manifestSha256, 'draft.mjs', 'draft', 'hosting=local', 'workspace=bare',
+    'governance=basic', 'model=github-flow', 'buildTypes=agent-plugin')
+  assert.equal(planned.status, 0, planned.stderr)
+  assert.ok(planned.stdout.includes('/blob/' + commit + '/standards/execution/README.md#构建与制品交接'))
+  assert.match(planned.stdout, /Skills-only Agent Plugin/)
+  assert.doesNotMatch(planned.stdout, /"artifactTypes":|### GitHub Release/)
+  assert.match(resource('standards/execution/README.md'), /^### 构建与制品交接\r?$/m)
+
   function refused(result) {
     assert.equal(result.status, 1)
     assert.equal(result.stdout, '')

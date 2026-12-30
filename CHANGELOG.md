@@ -6,6 +6,8 @@
 
 ## 未发布
 
+- 个人单主线项目可以单独选择是否构建插件或镜像。[执行任务](supporting-library/skills/execute-task/SKILL.md)时先核对正式版本来源、接受提交和目标制品，再按[载体要求](standards/execution/README.md#构建与制品交接)验证和交接。
+
 - [执行任务](supporting-library/skills/execute-task/SKILL.md)时可按环境、工作标识和批次保存过程材料，从同批获准输出封存必要证据。交付时凭独立保存的摘要读回，分别记录技术结果和[资产归集状态](plans/EAF-asset-flow/ACCEPTANCE.md)。
 
 - 个人单主线项目可以[按需选择制品](supporting-library/skills/bootstrap-project/SKILL.md#工程制品可选)。[工程资产中心](standards/documentation/engineering-assets.md#工程制品)支持按版本封存和核对插件目录或镜像 TAR、逐卷预检与保留预览。[SPE 的 PSA 0.2.0 插件](docs/ENGINEERING_ASSETS.md#spe-正式插件)按旧回执只读取件。

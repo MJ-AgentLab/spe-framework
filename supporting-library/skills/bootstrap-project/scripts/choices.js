@@ -188,6 +188,12 @@ export const fields = [
     ['local', 'Local（本地）', '建议复用项目专属的树外根，先确认位置、预算和余量。'],
     ['remote', 'Remote（远程）', '沿用已有资源登记和授权依据，另核容量。框架只用独立本地根模拟。'],
   ]),
+  field('buildTypes', 4, '个人单主线项目需要构建什么？', 'C', [
+    ['no', '不构建', '本期无需生成制品。'],
+    ['agent-plugin', 'Skills-only Agent Plugin', '登记插件构建入口、包边界和验证方式。'],
+    ['docker-image', 'Docker Image', '登记镜像构建入口、目标平台和启动约定。'],
+    pending,
+  ], { multiple: true }),
   field('artifactTypes', 4, '个人单主线是否留存工程制品？', 'C', [
     ['no', '不留存', '保持现有 EAC 选择。'],
     ['agent-plugin', 'Skills-only Agent Plugin', '保留插件目录及适用的包外回执。'],
@@ -205,8 +211,10 @@ export const fields = [
   ], { multiple: true, when: { remoteRegistry: 'yes' } }),
 ];
 
+const singleMainFields = ['buildTypes', 'artifactTypes'];
+
 export function isApplicable(field, choices) {
-  if (field.id === 'artifactTypes' && (choices.model === 'git-flow' || choices.branches === 'stable')) return false;
+  if (singleMainFields.includes(field.id) && (choices.model === 'git-flow' || choices.branches === 'stable')) return false;
   return Object.entries(field.when).every(([key, value]) => choices[key] === value);
 }
 
@@ -248,7 +256,7 @@ export function resolveChoices(previous) {
   if (['basic', 'full', 'pending', 'ai'].includes(previous.governance)) choices.governance = previous.governance;
   previous = { ...previous, model: selectedModel(previous) };
   for (const field of fields) {
-    if (!isApplicable(field, choices) || (field.id === 'artifactTypes' && previous.branches === 'stable' &&
+    if (!isApplicable(field, choices) || (singleMainFields.includes(field.id) && previous.branches === 'stable' &&
         !['github-flow', 'git-flow'].includes(previous.model))) continue;
     // A legacy Web export can be passed back as explicit answers. Keep suggestions out of it.
     if (field.id === 'assetStorage') {
@@ -280,7 +288,7 @@ export function changeChoice(choices, field, value) {
     return resolveChoices(next);
   }
   if (!field.multiple) return resolveChoices({ ...choices, [field.id]: value });
-  const previous = choices[field.id];
+  const previous = choices[field.id] ?? [];
   let selected = [value];
   if (previous.includes(value)) {
     selected = previous.filter((item) => item !== value);
@@ -305,6 +313,8 @@ export function describeChoices(choices, answers = choices) {
       if (choices.governance === 'basic') value = 'pending';
       else if (!personal) value = 'human';
     }
+    // A saved wizard state may predate a multi-select field.
+    if (field.multiple && value === undefined) value = ['pending'];
     const selected = field.multiple ? value : [value];
     const status = { no: '当前方案不采用', pending: '待决定', ai: '交给 AI 补充' };
     return {

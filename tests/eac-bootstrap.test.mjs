@@ -399,3 +399,84 @@ test('ARG AC02 · 既有项目只预览一处登记，保留原配置、手写�
     assert.deepEqual(readdirSync(cwd), ['PROJECT.md'])
   }
 })
+
+test('BLD AC02 · 向导兼容旧答卷，构建独立于留存、容器和发布', () => {
+  const build = fields.find(field => field.id === 'buildTypes')
+  const old = resolveChoices({ ...presets[2].choices, container: 'yes', githubRelease: 'yes',
+    versionSource: 'package', artifactTypes: ['docker-image'] })
+  delete old.buildTypes
+  assert.equal(describeChoices(old).find(field => field.id === build.id).status, '待决定')
+  const plugin = changeChoice(old, build, 'agent-plugin')
+  assert.equal(generateProject(plugin, head, old), generateProject(old, head))
+  assert.doesNotMatch(generateProject(old, head), /构建与交付|buildTypes/)
+  const md = generateProject(plugin, head)
+  assert.match(md, /Skills-only Agent Plugin.*实际构建命令/)
+  assert.doesNotMatch(md, /Docker Image/)
+  assert.match(section(md), /"artifactTypes":\["docker-image"\]/)
+  assert.equal(md.match(/唯一版本来源/g)?.length, 1)
+  const both = changeChoice(plugin, build, 'docker-image')
+  assert.deepEqual(both.buildTypes, ['agent-plugin', 'docker-image'])
+  const combined = generateProject(both, head)
+  assert.match(combined, /Docker Image.*Dockerfile.*目标平台.*启动约定/)
+  assert.ok(combined.includes('/blob/' + head + '/standards/execution/README.md#构建与制品交接'))
+  assert.equal(combined.match(/^### 构建与交付$/gm)?.length, 1)
+  assert.deepEqual(changeChoice(both, build, 'no').buildTypes, ['no'])
+  assert.deepEqual(changeChoice(both, build, 'pending').buildTypes, ['pending'])
+  for (const policy of [{ model: 'git-flow' }, { model: 'existing', branches: 'stable' }]) {
+    const switched = resolveChoices({ ...both, ...policy })
+    assert.equal(switched.buildTypes, undefined)
+    assert.doesNotMatch(generateProject(switched, head), /构建与交付|buildTypes/)
+    assert.deepEqual(resolveChoices({ ...switched, model: 'github-flow' }).buildTypes, ['pending'])
+  }
+})
+
+test('BLD AC02 · CLI 只接受适用的构建选择，明确不构建与未定分开', t => {
+  const { cwd, ask, draft, run } = fixture(t)
+  const args = [...local, 'model=github-flow']
+  const initial = ask(...args)
+  assert.equal(initial.answers.buildTypes, undefined)
+  assert.deepEqual(initial.fields.find(f => f.id === 'buildTypes').selected, ['pending'])
+  assert.doesNotMatch(draft(...args, 'buildTypes=pending'), /构建与交付/)
+  assert.match(draft(...args, 'buildTypes=no'), /构建与交付.*本期不构建/)
+  for (const value of ['no,agent-plugin', 'docker-image,pending', 'docker-image,docker-image']) {
+    run(['draft', ...args, 'buildTypes=' + value], /不可组合/)
+  }
+  run(['draft', ...args, 'buildTypes=jar'], /可选值/)
+  for (const policy of ['model=git-flow', 'branches=stable']) {
+    run(['draft', ...local, policy, 'buildTypes=agent-plugin'], /不适用/)
+  }
+  const switched = ask(...args, 'buildTypes=docker-image', 'model=git-flow')
+  assert.ok(switched.cleared.includes('buildTypes'))
+  assert.equal(switched.answers.buildTypes, undefined)
+  assert.deepEqual(readdirSync(cwd), [])
+})
+
+test('BLD AC02 · CLI 同版草稿按需加选、复用或停止，保留手写与原件', t => {
+  const { file, draft, run } = fixture(t)
+  const original = draft(...local, 'model=github-flow', 'container=no').replaceAll('\n', '\r\n') +
+    '## 构建用户画像\r\n构建一个供个人使用的工具。\r\n原授权不变。\r\n'
+  assert.doesNotMatch(original, /buildTypes|构建与交付/)
+  writeFileSync(file, original)
+  const resume = ['--resume', file]
+  const image = draft(...resume, 'buildTypes=docker-image')
+  assert.match(image, /Docker Image.*Dockerfile.*目标平台.*启动约定/)
+  assert.doesNotMatch(image, /Skills-only Agent Plugin|artifactTypes|### GitHub Release/)
+  assert.match(image, /版本正本.*已接受的完整提交.*停止/)
+  assert.match(image, /独立核验方法.*制品交接/)
+  assert.ok(image.endsWith('原授权不变。\r\n'))
+  assert.equal(read(file), original)
+  writeFileSync(file, image)
+  const both = draft(...resume, 'buildTypes=agent-plugin,docker-image')
+  assert.match(both, /Skills-only Agent Plugin.*独立验证/)
+  assert.equal(both.match(/^### 构建与交付$/gm)?.length, 1)
+  writeFileSync(file, both)
+  assert.equal(draft(...resume), both)
+  writeFileSync(file, both.replace('实际构建命令', '手写入口'))
+  run(['draft', ...resume, 'buildTypes=no'], /工程段已有改写/)
+  for (const existing of ['### 构建与交付', '## 镜像构建', '## 构建与发布', '### Docker 镜像构建',
+    '- **构建入口**　见原手册', '- **Docker 镜像构建**　沿用旧入口', '**构建与发布**　不构建', '已有 buildTypes=no']) {
+    writeFileSync(file, original + existing)
+    run(['draft', ...resume, 'buildTypes=docker-image'], /工程段外已有构建决定/)
+    assert.equal(read(file), original + existing)
+  }
+})

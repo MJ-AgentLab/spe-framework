@@ -204,7 +204,11 @@ function resume(file, commit) {
   // A retained heading or PROJECT template entry must not get a second registration.
   const hasReleaseSection = /^ {0,3}(?:#{1,6}[ \t]+|[-*][ \t]+\*\*)GitHub[ \t]+Release(?:$|[ \t（(：:]|\*\*)/im.test(outside);
   const hasArtifacts = /工程制品|artifactTypes/.test(outside);
-  return { args, hasReleaseSection, hasArtifacts, update: markdown => text.slice(0, from) +
+  const hasBuild = outside.includes('buildTypes') || outside.split(/\r?\n/).some(line => {
+    const label = line.replace(/^ {0,3}(?:(?:#{1,6}|[-*+])[ \t]+)?(?:\*\*|__)?/, '');
+    return /^(?:(?:Docker\s*)?镜像|插件|项目)?构建(?:$|[\s（(：:]|\*\*|__|与(?:交付|制品交接|发布)|入口|命令|配置|选择|类型)/i.test(label);
+  });
+  return { args, hasReleaseSection, hasArtifacts, hasBuild, update: markdown => text.slice(0, from) +
     markdown.slice(markdown.indexOf(start), markdown.indexOf(end)).replaceAll('\n', text.includes('\r\n') ? '\r\n' : '\n') +
     text.slice(to) };
 }
@@ -266,6 +270,9 @@ function run(mode, edits) {
     edits.splice(0, 2);
   }
   const state = select([...(prior?.args ?? []), ...edits]);
+  if (prior?.hasBuild && state.answers.buildTypes && !state.answers.buildTypes.includes('pending')) {
+    throw Error('工程段外已有构建决定，请按原文核对唯一登记');
+  }
   if (prior?.hasArtifacts && artifactLine(state.answers.artifactTypes, assetPlacement(state.answers))) {
     throw Error('工程段外已有制品决定，请按原文核对唯一登记');
   }

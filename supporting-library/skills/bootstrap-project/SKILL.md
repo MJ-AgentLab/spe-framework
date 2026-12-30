@@ -55,6 +55,18 @@ node supporting-library/skills/bootstrap-project/scripts/draft.mjs draft hosting
 
 在目标 PROJECT 保留一处位置参数、无值配置来源引用、责任人及状态。核对项目实际执行环境、容量预算、工作批次上限与正式资产预留依据。实际路径与访问配置留在本机受控位置。旧稿按原文补缺，已有手写配置沿用[维护步骤](../maintain-docs/SKILL.md#工程资产中心)。Remote 缺登记或授权时标待配置，复用下表及原授权依据。未确认根、预算与权限前不写入。无材料不创建空目录或作业。
 
+### 构建（可选）
+
+先从项目归属、分支策略和交付需求确认适用范围。个人单主线项目在“资源与环境”按需选 `buildTypes`。仅交源码可选 `no`。插件选 `agent-plugin`，镜像选 `docker-image`，也可合选。未答或 `pending` 保持未定。容器、制品留存和 GitHub Release 分别决定。
+
+```powershell
+node supporting-library/skills/bootstrap-project/scripts/draft.mjs draft hosting=local workspace=clone governance=basic model=github-flow buildTypes=agent-plugin,docker-image
+```
+
+按[构建与制品交接](../../../standards/execution/README.md#构建与制品交接)逐类补齐 PROJECT 的“构建与交付”。引用实际构建入口、产品版本正本、输入配置、依赖与工具、目标平台、独立验证及证据与制品交接方式。已有发布规则时复用版本来源和映射。正式构建前须从已接受的完整提交核准版本与目标制品的对应关系。初始化只登记计划。
+
+同版完整草稿用 `draft --resume PROJECT.md buildTypes=docker-image` 预览。旧版、手写稿或存量项目先查原有构建约定和指针，经确认后沿原文人工补缺，在 AGENTS 引用所选入口。重访无差异就不写入，有冲突先核对。不要重建项目或用制品留存的 `adopt` 命令登记构建。
+
 ### 工程制品（可选）
 
 确认个人单主线项目确有留存需要后，在“资源与环境”单独核对制品类型和 EAC 位置。插件选 `artifactTypes=agent-plugin`，镜像选 `artifactTypes=docker-image`，也可合选。未答、`pending` 或 `no` 不登记制品配置。GitHub Release、容器和市场选择不代替制品决定。不要从托管或治理预设推断项目归属。
