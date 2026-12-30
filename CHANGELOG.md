@@ -6,6 +6,8 @@
 
 ## 未发布
 
+- 已有个人项目可从 [project-adoption](supporting-library/skills/project-adoption/SKILL.md) 按证据预览首次接入或增量升级。SPE 在[能力采用清单](docs/ADOPTION.md)中区分已生效来源和本地试用。双入口包仅作离线验证，正式插件仍为 0.3.1。
+
 - 个人单主线项目可以单独选择是否构建插件或镜像。[执行任务](supporting-library/skills/execute-task/SKILL.md)时先核对正式版本来源、接受提交和目标制品，再按[载体要求](standards/execution/README.md#构建与制品交接)验证和交接。
 
 - [执行任务](supporting-library/skills/execute-task/SKILL.md)时可按环境、工作标识和批次保存过程材料，从同批获准输出封存必要证据。交付时凭独立保存的摘要读回，分别记录技术结果和[资产归集状态](plans/EAF-asset-flow/ACCEPTANCE.md)。

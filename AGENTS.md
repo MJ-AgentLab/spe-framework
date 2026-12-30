@@ -4,6 +4,8 @@
 
 维护根目录和子目录的指令时，按[Agent 指令文档](standards/documentation/README.md#agent-指令文档)保留各层有效的手写限制。接手时从原任务核对临时指引的对象、范围和期限，失效或撤回即停止相关动作。收尾时核实历史依据可取回且无在途依赖，再移除失效指令。缺证或冲突时保留指路，暂停受影响的动作。
 
+已采用的规范与 Skill 见[能力采用清单](docs/ADOPTION.md)。按能力核对适用范围、固定来源和接受依据，另查本地试用的限制。
+
 ## Owner 与 Codex 如何推进任务
 
 [SAD 实施计划](plans/SAD-spe-self-adoption/PLAN.md)的治理切换已完成。同版独立审查和独立验收通过、主线实际生效并[记录切换点](https://github.com/MJ-AgentLab/spe-framework/issues/40#issuecomment-8127207053)后，新工作按个人单主线协作约定判断委托范围。#40 及切换前已在途的工作沿用原约定。
