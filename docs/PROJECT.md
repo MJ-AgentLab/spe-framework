@@ -5,7 +5,7 @@
 | 项目 | Software Project Engineering Framework（SPE Framework），面向工程师与 Coding Agent 的软件工程框架。 |
 | 目标 | 让采用项目能够定义范围、建立工程基线，并完成一次可复验的实际任务交付。 |
 | 源码版本 | `0.3.1` |
-| 阶段 | 已发布 [v0.3.1](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.1)。沿用已合入的制品留存与证据归集规则，推进[构建治理 #61](https://github.com/MJ-AgentLab/spe-framework/issues/61)。本期变更尚未发布。 |
+| 阶段 | 已发布 [v0.3.1](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.1)。正在本仓库验证[项目定义与建设记录分层](#2-当前建设范围与需求)，本期变更尚未发布。 |
 | 责任人 | Owner 担任本项目唯一的人类维护者，作出项目决定及最终接受。Codex 承担技术实施和验证。见[维护约定](../AGENTS.md)。 |
 
 ## 1. 项目定位与范围
@@ -23,56 +23,20 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。维护�
 | 领域 | 可复用的结果与适用条件 |
 |---|---|
 | 工程资产 | 从[位置选择](../supporting-library/skills/bootstrap-project/SKILL.md#工程资产中心)和[执行入口](../supporting-library/skills/execute-task/SKILL.md)按需分配工作批次，按[正式资产规范](../standards/documentation/engineering-assets.md)封存并独立读回证据。远端位置仅以本地独立根模拟。个人单主线项目可[按版本留存和取回制品](../standards/documentation/engineering-assets.md#工程制品)。 |
-| 文档管理 | 从阅读入口找到正本，首次填写和渐进维护 PROJECT，核对相对链接与锚点。[对话入口](../supporting-library/skills/bootstrap-project/SKILL.md)可起草 PROJECT，也可接续[原网页向导](project-definition-wizard/INTENT.md)导出的草稿。交付 HTML 学习制品的项目可选用 [Site 命名规范](../standards/documentation/site-naming.md)。 |
+| 文档管理 | 从阅读入口找到正本，按[填写规则](../standards/documentation/README.md#5-project-的填写与维护)首次填写和渐进维护 PROJECT，核对相对链接与锚点。[对话入口](../supporting-library/skills/bootstrap-project/SKILL.md)可起草 PROJECT，也可沿原文接续[原网页向导](project-definition-wizard/INTENT.md)导出的草稿。交付 HTML 学习制品的项目可选用 [Site 命名规范](../standards/documentation/site-naming.md)。 |
 | 需求管理 | 保存原意与成功条件，经 [Intake](../standards/requirements/README.md) 判断可执行范围，关联任务和成果。 |
 | Git 工程管理 | [核对工作区与基线](../standards/version-control/README.md)，在普通仓库或关联工作树中实施、同步并安全收尾。 |
 | GitHub 协作 | 关联 Issue 和 PR，按准确版本、适用规则及检查来源判断合并条件。采用 GitHub Release 的项目可按[发布规范](../standards/collaboration/README.md#5-github-release)核对版本、Tag、提交与发布记录，发布另核授权。 |
-| Agent 工程执行 | 从任务分析进入实施，遇到未决事项时只暂停受影响的步骤，中断后按真实状态恢复。采用项目可按需引用[任务总结与交接](../standards/execution/session-maintenance.md)。 |
+| Agent 工程执行 | 从任务分析进入实施，遇到未决事项时只暂停受影响的步骤，中断后按真实状态恢复。个人单主线项目可按[构建与制品交接](../standards/execution/README.md#构建与制品交接)核对插件或镜像的输入与结果。采用项目可按需引用[任务总结与交接](../standards/execution/session-maintenance.md)。 |
 | 工程质量保障 | 按[质量保障标准](../standards/quality/README.md)对照范围审查成果，运行有辨识力的检查，记录独立意见、限制和接受状态。 |
 
-[GitHub 版本发布治理（RLG）](../plans/RLG-github-release/INTENT.md)提供上表中的通用发布规范。SPE 通过[发布与制品自适配（PSA）](../plans/PSA-publishing-self-adoption/INTENT.md)采用该规范，配套的[插件构建与留存](plugin-build.md)仅供本仓库使用。采用项目自行确定构建方式和制品管理流程。个人单主线项目可按[构建与制品交接](../standards/execution/README.md#构建与制品交接)核对插件或镜像的输入与结果，真实采用范围见[验收清单](../plans/BLD-build-governance/ACCEPTANCE.md)。
-
-本仓库以[任务流程与文档治理](task-flow/INTENT.md)验证复杂需求的接续与验收，以[工作区初始化和任务目录](workspace-initialization/INTENT.md)管理维护入口及其正式启用边界。从项目定义到首个真实任务的验证范围见[里程碑与验收](#5-里程碑与验收)。更广泛的工具生命周期管理、发布体系及专项技术栈扩展属于后续范围。
+采用项目自行确定构建方式和制品管理流程。[插件构建与留存](plugin-build.md)仅供本仓库使用。从项目定义到首个真实任务的验证范围见[里程碑与验收](#5-里程碑与验收)。更广泛的工具生命周期管理、发布体系及专项技术栈扩展属于后续范围。
 
 ## 2. 当前建设范围与需求
 
-[构建治理（BLD）](../plans/BLD-build-governance/DESIGN.md) V0.3 在现有工程交付范围内补齐构建选择、正式版本核定和制品交接。按[实施计划](../plans/BLD-build-governance/PLAN.md)分开核验入口变化与真实制品，后续采用和交付另行核准。
+[项目定义与建设记录分层（PDS）](../plans/PDS-project-definition-separation/DESIGN.md) V0.2 属于文档管理，涉及需求接收和任务收尾。本期在 SPE 自身的 PROJECT 中验证[填写与维护规则](../standards/documentation/README.md#区分项目定义与建设记录)，分别说明项目长期负责什么、目前在做什么、哪些结果已经验收。其他项目的采用范围另行审定。
 
-[工程资产归集与落地补强（EAF）](../plans/EAF-asset-flow/DESIGN.md) V0.2 在现有工程资产能力内，衔接项目启动、运行输出与正式证据读回。按[计划](../plans/EAF-asset-flow/PLAN.md)和[验收清单](../plans/EAF-asset-flow/ACCEPTANCE.md)分别核对本仓库自用和一个采用项目的真实工作。
-
-[工程制品治理（ARG）](../plans/ARG-release-artifacts/INTENT.md) V0.2 按[方案](../plans/ARG-release-artifacts/DESIGN.md)、[计划](../plans/ARG-release-artifacts/PLAN.md)和[验收清单](../plans/ARG-release-artifacts/ACCEPTANCE.md)为个人单主线项目提供可选的插件和镜像留存。本仓库只选插件。旧包按[原回执取件](ENGINEERING_ASSETS.md#spe-正式插件)，新版须单独审定，正式留存和发行分别核权。
-
-[项目责任与能力边界治理（PBG）](../plans/PBG-project-boundaries/INTENT.md) V0.1 纳入文档管理、项目初始化与需求管理的现有范围。计划让采用项目分别写清治理责任和可依赖能力，并在 Intake 判断归属与变化。按 [#56](https://github.com/MJ-AgentLab/spe-framework/issues/56) 核对新建、旧稿接续和任务判断，保留原授权边界。
-
-### 历次纳入的需求
-
-下列记录保留各期采用范围和当时的阶段说明。实际交付与接受范围以各自的任务及 PR 记录为准。
-
-[SPE 插件准入适配（SPD）](../plans/SPD-plugin-contract/INTENT.md) V0.2 沿用现有初始化流程与专属制品留存方式。按[独立交付计划](../plans/SPD-plugin-contract/PLAN.md)和[验收清单](../plans/SPD-plugin-contract/ACCEPTANCE.md)核对唯一显式入口、包级许可、展示资源和同提交取件依据。源端在隔离环境复核了客户端实际传入的技能正文和必读流程。市场登记、发行、安装和真实调用由 [Marketplace #310](https://github.com/MJ-AgentLab/mj-agentlab-marketplace/issues/310) 跟踪。
-
-[发布与制品自适配（PSA）](../plans/PSA-publishing-self-adoption/INTENT.md) V0.1 采用 Local 根级风险接受和 GitHub Release 规范。[任务 #50](https://github.com/MJ-AgentLab/spe-framework/issues/50) 的 0.2.0 制品、回执和[验收清单](../plans/PSA-publishing-self-adoption/ACCEPTANCE.md)按原版保留。
-
-[GitHub 版本发布治理（RLG）](../plans/RLG-github-release/INTENT.md) V0.3 将[发布规范](../standards/collaboration/README.md#5-github-release)接入工程执行、初始化与既有项目适配。采用项目可以沿用已有的版本来源和 Tag 命名。见[验收清单](../plans/RLG-github-release/ACCEPTANCE.md)与[主任务 #48](https://github.com/MJ-AgentLab/spe-framework/issues/48)。
-
-本阶段纳入 [SPE 初始化插件化适配（SPC）](../plans/SPC-spe-plugin-compatibility/INTENT.md) V0.2。按[总控方案](../plans/SPC-spe-plugin-compatibility/DESIGN.md)和[计划](../plans/SPC-spe-plugin-compatibility/PLAN.md)适配唯一公开入口与独立制品。[候选使用说明](plugin-bootstrap.md)区分离线检查和真实客户端验收。进度见[主任务 #44](https://github.com/MJ-AgentLab/spe-framework/issues/44)。
-
-[Local EAC 默认路径优化（EAP）](../plans/EAP-local-eac-placement/INTENT.md) V0.1 按[方案](../plans/EAP-local-eac-placement/DESIGN.md)和[计划](../plans/EAP-local-eac-placement/PLAN.md)验证两种布局的初始化建议、首次封存准备及存量兼容性。见[主任务 #42](https://github.com/MJ-AgentLab/spe-framework/issues/42)与[合并记录 #43](https://github.com/MJ-AgentLab/spe-framework/pull/43)。
-
-[SPE 自用能力对齐（SAD）](../plans/SAD-spe-self-adoption/INTENT.md) V0.4 按[总体方案](../plans/SAD-spe-self-adoption/DESIGN.md)和[实施计划](../plans/SAD-spe-self-adoption/PLAN.md)验证仓库自身接入及受影响的对外行为。[主任务 #40](https://github.com/MJ-AgentLab/spe-framework/issues/40)已关闭，后续新工作按[治理切换记录](https://github.com/MJ-AgentLab/spe-framework/issues/40#issuecomment-8127207053)接续。
-
-本阶段纳入[工程资产中心（EAC）](../plans/EAC-engineering-asset-center/INTENT.md) V0.3。按[总体方案](../plans/EAC-engineering-asset-center/DESIGN.md)与[实施计划](../plans/EAC-engineering-asset-center/PLAN.md)核验正式证据、按需备份及两种存储位置的一致性。进度和接受决定见[主任务 #38](https://github.com/MJ-AgentLab/spe-framework/issues/38)。
-
-本阶段纳入[文档与本地工程资产治理（DMG）](../plans/DMG-document-asset-governance/INTENT.md) V0.2。个人和团队项目共用[目标侧初始化步骤](../supporting-library/skills/bootstrap-project/SKILL.md#在目标项目接入文档和本地工程资产)。按[总体方案](../plans/DMG-document-asset-governance/DESIGN.md)和[实施计划](../plans/DMG-document-asset-governance/PLAN.md)核验正本维护、工程资产归属及证据保全。进度与各阶段决定见[主任务 #34](https://github.com/MJ-AgentLab/spe-framework/issues/34)。
-
-本阶段纳入[远程资源登记与配置指引（RRG）](remote-resource-registry/INTENT.md) V0.1。初始化按选择生成 PROJECT 登记表，后续按同一正本维护。实际配置和可用性判断由用户负责。见[验证记录与接续限制](remote-resource-registry/VERIFICATION.md)及[主任务 #33](https://github.com/MJ-AgentLab/spe-framework/issues/33)。
-
-本阶段纳入[个人项目身份、凭证与授权治理（SMG）](secrets-management-governance/INTENT.md)的个人模式 V2。按[个人项目规则](../standards/execution/secrets-management.md)提供初始化适配、演进提醒和无值项目说明，依据[总控方案](secrets-management-governance/DESIGN.md)及[实施与验收计划](secrets-management-governance/PLAN.md)验证。进度与交付决定见[主任务 #30](https://github.com/MJ-AgentLab/spe-framework/issues/30)。
-
-本阶段纳入[仓库治理模型与规范完善（RGC）](repository-governance-comparison/INTENT.md)。阶段一建立[总体方案](repository-governance-comparison/DESIGN.md)和[实施与验收计划](repository-governance-comparison/PLAN.md)，后续为采用项目完善分支模型与提交约定。SPE 继续采用单主线和 merge commit，现行规则见第 6 节。进度见[主任务 #28](https://github.com/MJ-AgentLab/spe-framework/issues/28)。
-
-本阶段纳入[工程执行入口验证（EEV）](execution-entry-verification/INTENT.md)于 2026-12-24 确认的范围。通过同一个具名项目，分别验证五类工程对象的操作入口与项目初始化、会话交接流程。见[实施与验收计划](execution-entry-verification/PLAN.md)和[主任务 #26](https://github.com/MJ-AgentLab/spe-framework/issues/26)。
-
-本阶段纳入[项目初始化优化及试用修订](project-bootstrap/INTENT.md)，[对话启动指南](../supporting-library/skills/bootstrap-project/SKILL.md)从项目定义延伸到工作空间关联与目标项目接续。替代链路的实际验收和旧向导退役条件见[实施计划](project-bootstrap/PLAN.md)。
+[任务 #63](https://github.com/MJ-AgentLab/spe-framework/issues/63) · [实施计划](../plans/PDS-project-definition-separation/PLAN.md) · [验收清单](../plans/PDS-project-definition-separation/ACCEPTANCE.md) · [建设历史](#7-建设历史)
 
 ## 3. 工程条件与边界
 
@@ -197,3 +161,44 @@ SPE 仓库从任务的主要交付目的选一种类型，主 Issue、任务分�
 分支描述由小写英文字母或数字组成的字段构成，字段间用单个连字符分隔。一个 PR 涉及多个 Issue 时，分支和标题使用承接本次交付的主 Issue 编号，其他关联及覆盖范围写在 PR 正文。GitHub 合并提交和同步 `main` 的 merge commit 使用各自的默认标题。
 
 建 Issue 后使用平台分配的实际编号来命名分支和 PR。送审候选须按本节命名，PR 审查核对关联 Issue 的标题、分支及 PR 标题中的类型与编号，以及本次任务提交。现有 [SPE checks](../.github/workflows/checks.yml) 用 PR 事件自动检查分支和 PR 标题的格式，以及两者的类型和 Issue 编号是否一致。关联 Issue 的实际存在、标题和提交标题由审查核对。已关闭的 Issue、已合并的 PR 和已结束的任务分支保留原名。
+
+## 7. 建设历史
+
+下表六项工作已按各自的验收范围收尾。首列列出工作方案版本。源码发布、制品取件和客户端验证分别以对应版本的记录为准。
+
+| 工作与依据 | 已接受的结果与限制 | 交付记录 |
+|---|---|---|
+| [构建治理（BLD）](../plans/BLD-build-governance/DESIGN.md) V0.3 · [计划](../plans/BLD-build-governance/PLAN.md) · [验收清单](../plans/BLD-build-governance/ACCEPTANCE.md) | 分开选择构建与留存，构建前核定正式版本和交接依据。插件与镜像复用原版本实物证据，未为新提交重新构建。 | [#62 合入](https://github.com/MJ-AgentLab/spe-framework/pull/62) · [任务 #61](https://github.com/MJ-AgentLab/spe-framework/issues/61) · [验收](https://github.com/MJ-AgentLab/spe-framework/issues/61#issuecomment-8210463582) |
+| [工程资产归集与落地补强（EAF）](../plans/EAF-asset-flow/DESIGN.md) V0.2 · [计划](../plans/EAF-asset-flow/PLAN.md) · [验收清单](../plans/EAF-asset-flow/ACCEPTANCE.md) | SPE 和一个采用项目均验证了工作批次分配、证据封存及独立读回。当次迁移公告部署失败，线上内容核对一致，该偏差已获接受。 | [#60 合入](https://github.com/MJ-AgentLab/spe-framework/pull/60) · [#59 验收](https://github.com/MJ-AgentLab/spe-framework/issues/59#issuecomment-8209060036) |
+| [工程制品治理（ARG）](../plans/ARG-release-artifacts/INTENT.md) V0.2 · [方案](../plans/ARG-release-artifacts/DESIGN.md) · [计划](../plans/ARG-release-artifacts/PLAN.md) · [验收清单](../plans/ARG-release-artifacts/ACCEPTANCE.md) | 已验证插件与镜像的留存和取回。镜像恢复验证不涵盖完整业务运行。SPE 只选插件，旧包按[原回执取件](ENGINEERING_ASSETS.md#spe-正式插件)。新版另行审定，正式留存与发行分别核权。 | [#58 合入](https://github.com/MJ-AgentLab/spe-framework/pull/58) · [任务 #52](https://github.com/MJ-AgentLab/spe-framework/issues/52) |
+| [项目责任与能力边界治理（PBG）](../plans/PBG-project-boundaries/INTENT.md) V0.1 | 在项目定义、初始化和需求接收中区分治理责任与可依赖能力。已验证存量接续和真实需求判断。该次验收未覆盖新版插件的真实客户端加载与调用，范围判断不授予实施权限。 | [#57 合入](https://github.com/MJ-AgentLab/spe-framework/pull/57) · [任务 #56](https://github.com/MJ-AgentLab/spe-framework/issues/56) · [验收范围](https://github.com/MJ-AgentLab/spe-framework/issues/56#issuecomment-8191820876) |
+| [发布与制品自适配（PSA）](../plans/PSA-publishing-self-adoption/INTENT.md) V0.1 · [验收清单](../plans/PSA-publishing-self-adoption/ACCEPTANCE.md) | SPE 采用 Local 根级风险接受和 GitHub Release 规范，发布 [v0.2.0](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.2.0) 源码。对应插件在本地留存并完成取件交接，原制品和回执保留。 | [#51 合入](https://github.com/MJ-AgentLab/spe-framework/pull/51) · [任务 #50](https://github.com/MJ-AgentLab/spe-framework/issues/50) |
+| [GitHub 版本发布治理（RLG）](../plans/RLG-github-release/INTENT.md) V0.3 · [验收清单](../plans/RLG-github-release/ACCEPTANCE.md) | 将[发布规范](../standards/collaboration/README.md#5-github-release)接入工程执行、初始化与既有项目适配。采用项目可沿用已有的版本来源和 Tag 命名。 | [#49 合入](https://github.com/MJ-AgentLab/spe-framework/pull/49) · [任务 #48](https://github.com/MJ-AgentLab/spe-framework/issues/48) |
+
+### 历次纳入的需求
+
+以下保留各期选择与原始入口。实际交付和接受范围见原任务及 PR。
+
+[SPE 插件准入适配（SPD）](../plans/SPD-plugin-contract/INTENT.md) V0.2 沿用现有初始化流程与专属制品留存方式。按[独立交付计划](../plans/SPD-plugin-contract/PLAN.md)和[验收清单](../plans/SPD-plugin-contract/ACCEPTANCE.md)核对唯一显式入口、包级许可、展示资源和同提交取件依据。源端在隔离环境复核了客户端实际传入的技能正文和必读流程。市场登记、发行、安装和真实调用由 [Marketplace #310](https://github.com/MJ-AgentLab/mj-agentlab-marketplace/issues/310) 跟踪。
+
+[SPE 初始化插件化适配（SPC）](../plans/SPC-spe-plugin-compatibility/INTENT.md) V0.2。按[总控方案](../plans/SPC-spe-plugin-compatibility/DESIGN.md)和[计划](../plans/SPC-spe-plugin-compatibility/PLAN.md)适配唯一公开入口与独立制品。[候选使用说明](plugin-bootstrap.md)区分离线检查和真实客户端验收。进度见[主任务 #44](https://github.com/MJ-AgentLab/spe-framework/issues/44)。
+
+[Local EAC 默认路径优化（EAP）](../plans/EAP-local-eac-placement/INTENT.md) V0.1 按[方案](../plans/EAP-local-eac-placement/DESIGN.md)和[计划](../plans/EAP-local-eac-placement/PLAN.md)验证两种布局的初始化建议、首次封存准备及存量兼容性。见[主任务 #42](https://github.com/MJ-AgentLab/spe-framework/issues/42)与[合并记录 #43](https://github.com/MJ-AgentLab/spe-framework/pull/43)。
+
+[SPE 自用能力对齐（SAD）](../plans/SAD-spe-self-adoption/INTENT.md) V0.4 按[总体方案](../plans/SAD-spe-self-adoption/DESIGN.md)和[实施计划](../plans/SAD-spe-self-adoption/PLAN.md)验证仓库自身接入及受影响的对外行为。[主任务 #40](https://github.com/MJ-AgentLab/spe-framework/issues/40)已关闭，后续新工作按[治理切换记录](https://github.com/MJ-AgentLab/spe-framework/issues/40#issuecomment-8127207053)接续。
+
+[工程资产中心（EAC）](../plans/EAC-engineering-asset-center/INTENT.md) V0.3。按[总体方案](../plans/EAC-engineering-asset-center/DESIGN.md)与[实施计划](../plans/EAC-engineering-asset-center/PLAN.md)核验正式证据、按需备份及两种存储位置的一致性。进度和接受决定见[主任务 #38](https://github.com/MJ-AgentLab/spe-framework/issues/38)。
+
+[文档与本地工程资产治理（DMG）](../plans/DMG-document-asset-governance/INTENT.md) V0.2。个人和团队项目共用[目标侧初始化步骤](../supporting-library/skills/bootstrap-project/SKILL.md#在目标项目接入文档和本地工程资产)。按[总体方案](../plans/DMG-document-asset-governance/DESIGN.md)和[实施计划](../plans/DMG-document-asset-governance/PLAN.md)核验正本维护、工程资产归属及证据保全。进度与各阶段决定见[主任务 #34](https://github.com/MJ-AgentLab/spe-framework/issues/34)。
+
+[远程资源登记与配置指引（RRG）](remote-resource-registry/INTENT.md) V0.1。初始化按选择生成 PROJECT 登记表，后续按同一正本维护。实际配置和可用性判断由用户负责。见[验证记录与接续限制](remote-resource-registry/VERIFICATION.md)及[主任务 #33](https://github.com/MJ-AgentLab/spe-framework/issues/33)。
+
+[个人项目身份、凭证与授权治理（SMG）](secrets-management-governance/INTENT.md)采用个人模式 V2。按[个人项目规则](../standards/execution/secrets-management.md)提供初始化适配、演进提醒和无值项目说明，依据[总控方案](secrets-management-governance/DESIGN.md)及[实施与验收计划](secrets-management-governance/PLAN.md)验证。进度与交付决定见[主任务 #30](https://github.com/MJ-AgentLab/spe-framework/issues/30)。
+
+[仓库治理模型与规范完善（RGC）](repository-governance-comparison/INTENT.md)。[总体方案](repository-governance-comparison/DESIGN.md)和[实施与验收计划](repository-governance-comparison/PLAN.md)记录了采用项目的分支模型与提交约定。SPE 继续采用单主线和 merge commit，现行规则见第 6 节。进度见[主任务 #28](https://github.com/MJ-AgentLab/spe-framework/issues/28)。
+
+[工程执行入口验证（EEV）](execution-entry-verification/INTENT.md)的范围于 2026-12-24 确认。通过同一个具名项目，分别验证五类工程对象的操作入口与项目初始化、会话交接流程。见[实施与验收计划](execution-entry-verification/PLAN.md)和[主任务 #26](https://github.com/MJ-AgentLab/spe-framework/issues/26)。
+
+[项目初始化优化及试用修订](project-bootstrap/INTENT.md)将[对话启动指南](../supporting-library/skills/bootstrap-project/SKILL.md)从项目定义延伸到工作空间关联与目标项目接续。替代链路的实际验收和旧向导退役条件见[实施计划](project-bootstrap/PLAN.md)。
+
+本仓库以[任务流程与文档治理](task-flow/INTENT.md)验证复杂需求的接续与验收，以[工作区初始化和任务目录](workspace-initialization/INTENT.md)管理维护入口及其正式启用边界。
