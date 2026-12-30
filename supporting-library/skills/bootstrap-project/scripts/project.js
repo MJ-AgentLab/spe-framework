@@ -113,6 +113,30 @@ function assetLines(active) {
   return lines;
 }
 
+function buildLines(types, revision) {
+  if (!types?.length || types.includes('pending')) return [];
+  if (types.includes('no')) return ['- **构建与交付**　本期不构建。', ''];
+  const standard = 'standards/execution/README.md#构建与制品交接';
+  const link = /^[0-9a-f]{40}$/.test(revision)
+    ? '[构建与制品交接](https://github.com/MJ-AgentLab/spe-framework/blob/' + revision + '/' + standard + ')'
+    : '构建与制品交接（待固定 SPE 版本）';
+  const lines = [
+    '### 构建与交付', '',
+    '个人单主线项目按同版 SPE 的' + link + '逐项补齐计划。离线查阅 `standards/execution/README.md`。初始化不执行构建。', '',
+  ];
+  if (types.includes('agent-plugin')) {
+    lines.push('- **Skills-only Agent Plugin**　待填实际构建命令、目标平台、插件版本映射、入包清单与独立验证入口。');
+  }
+  if (types.includes('docker-image')) {
+    lines.push('- **Docker Image**　待填 Dockerfile 或等效入口、实际构建命令、基础镜像、目标平台、版本标签、启动约定与验证入口。');
+  }
+  lines.push(
+    '- **版本与输入**　引用产品版本正本（文件和字段）、输入配置、依赖与工具。正式构建前从已接受的完整提交核定版本值与制品标识，缺失或冲突时停止。',
+    '- **验证与交接**　待填清单与摘要的独立核验方法、工作批次证据和制品交接去向。留存与发布分别确认。', '',
+  );
+  return lines;
+}
+
 function releaseLines({ githubRelease, versionSource, model }, revision) {
   if (githubRelease !== 'yes') return [];
   const source = versionSources[versionSource] ?? (versionSource === 'manual'
@@ -154,7 +178,7 @@ function registryLines({ remoteRegistry, remoteTypes }) {
 
 export function generateProject(choices, revision, answers = choices) {
   // Render these choices only in their dedicated sections, from explicit answers.
-  const grouped = ['assetStorage', 'artifactTypes', 'remoteRegistry', 'remoteTypes', 'githubRelease', 'versionSource'];
+  const grouped = ['assetStorage', 'buildTypes', 'artifactTypes', 'remoteRegistry', 'remoteTypes', 'githubRelease', 'versionSource'];
   const items = describeChoices(choices, answers).filter(({ id }) => !grouped.includes(id));
   const linesFor = (phase) => items.filter((item) => item.phase === phase)
     .map(({ label, status, labels }) => '- **' + label + '**　' + status + '。' + labels.join('、'));
@@ -215,6 +239,7 @@ export function generateProject(choices, revision, answers = choices) {
     '',
     ...platformStatus,
     ...registryLines(active),
+    ...buildLines(active.buildTypes, revision),
     ...releaseLines(active, revision),
     '### 授权依据',
     '',

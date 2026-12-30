@@ -5,7 +5,7 @@
 | 项目 | Software Project Engineering Framework（SPE Framework），面向工程师与 Coding Agent 的软件工程框架。 |
 | 目标 | 让采用项目能够定义范围、建立工程基线，并完成一次可复验的实际任务交付。 |
 | 源码版本 | `0.3.1` |
-| 阶段 | 已发布 [v0.3.1](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.1)。在[工程制品治理 #52](https://github.com/MJ-AgentLab/spe-framework/issues/52) 合入后，推进[工程资产归集 #59](https://github.com/MJ-AgentLab/spe-framework/issues/59)。本期变更尚未发布。 |
+| 阶段 | 已发布 [v0.3.1](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.1)。沿用已合入的制品留存与证据归集规则，推进[构建治理 #61](https://github.com/MJ-AgentLab/spe-framework/issues/61)。本期变更尚未发布。 |
 | 责任人 | Owner 担任本项目唯一的人类维护者，作出项目决定及最终接受。Codex 承担技术实施和验证。见[维护约定](../AGENTS.md)。 |
 
 ## 1. 项目定位与范围
@@ -30,11 +30,13 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。维护�
 | Agent 工程执行 | 从任务分析进入实施，遇到未决事项时只暂停受影响的步骤，中断后按真实状态恢复。采用项目可按需引用[任务总结与交接](../standards/execution/session-maintenance.md)。 |
 | 工程质量保障 | 按[质量保障标准](../standards/quality/README.md)对照范围审查成果，运行有辨识力的检查，记录独立意见、限制和接受状态。 |
 
-[GitHub 版本发布治理（RLG）](../plans/RLG-github-release/INTENT.md)提供上表中的通用发布规范。SPE 通过[发布与制品自适配（PSA）](../plans/PSA-publishing-self-adoption/INTENT.md)采用该规范，配套的[插件构建与留存](plugin-build.md)仅供本仓库使用。采用项目自行确定构建方式和制品管理流程。
+[GitHub 版本发布治理（RLG）](../plans/RLG-github-release/INTENT.md)提供上表中的通用发布规范。SPE 通过[发布与制品自适配（PSA）](../plans/PSA-publishing-self-adoption/INTENT.md)采用该规范，配套的[插件构建与留存](plugin-build.md)仅供本仓库使用。采用项目自行确定构建方式和制品管理流程。个人单主线项目可按[构建与制品交接](../standards/execution/README.md#构建与制品交接)核对插件或镜像的输入与结果，真实采用范围见[验收清单](../plans/BLD-build-governance/ACCEPTANCE.md)。
 
 本仓库以[任务流程与文档治理](task-flow/INTENT.md)验证复杂需求的接续与验收，以[工作区初始化和任务目录](workspace-initialization/INTENT.md)管理维护入口及其正式启用边界。从项目定义到首个真实任务的验证范围见[里程碑与验收](#5-里程碑与验收)。更广泛的工具生命周期管理、发布体系及专项技术栈扩展属于后续范围。
 
 ## 2. 当前建设范围与需求
+
+[构建治理（BLD）](../plans/BLD-build-governance/DESIGN.md) V0.3 在现有工程交付范围内补齐构建选择、正式版本核定和制品交接。按[实施计划](../plans/BLD-build-governance/PLAN.md)分开核验入口变化与真实制品，后续采用和交付另行核准。
 
 [工程资产归集与落地补强（EAF）](../plans/EAF-asset-flow/DESIGN.md) V0.2 在现有工程资产能力内，衔接项目启动、运行输出与正式证据读回。按[计划](../plans/EAF-asset-flow/PLAN.md)和[验收清单](../plans/EAF-asset-flow/ACCEPTANCE.md)分别核对本仓库自用和一个采用项目的真实工作。
 
@@ -81,6 +83,12 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。维护�
 ### 授权依据
 
 身份、权限来源、适用环境与撤回方式统一见[无值授权依据](AUTHORIZATION.md)。核实此次工作委托后，再按实际操作复核权限。
+
+### 插件构建
+
+本仓库选择 `{"buildTypes":["agent-plugin"]}`，仅在获准交付插件时构建。维护文档或发布源码不自动打包。本仓库不构建 Docker 镜像。
+
+从[插件构建手册](plugin-build.md#锁定输入)进入。在 Windows 本机用 Git、Node.js 22 和同提交的 [build-spe-plugin.mjs](../supporting-library/automation/build-spe-plugin.mjs)生成 Skills-only Agent Plugin。输入限该提交指定的清单、技能与资源。源码版本取本页顶部字段，插件版本取[验证器](../supporting-library/automation/verify-spe-plugin.mjs)的 `plugin.version`。从已接受提交核准两者与目标包的对应关系，按手册核实树外暂存、独立验证和[正式取件](ENGINEERING_ASSETS.md#spe-正式插件)。留存按下节单独选择。
 
 ### 工程资产中心（EAC）
 

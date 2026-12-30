@@ -14,9 +14,29 @@ ARG 沿用 PSA 0.2.0 的[原位取件](ENGINEERING_ASSETS.md#spe-正式插件)�
 2. 在该提交读取 [`plugin.version`](../supporting-library/automation/verify-spe-plugin.mjs)，这是插件版本的唯一来源。源码版本另读 PROJECT。两者分别核定，已交付版本均为 0.3.1。核对历史回执、输出和正式目录均无同版占用。保留 SPC 0.1.0、ERA 0.1.1、PSA 0.2.0、SPD 0.3.0、0.3.1 及各自的验证器、回执与原验收材料。内容变化另定新版。
 3. 核对[根级决定](PROJECT.md#工程资产中心eac)和[写入条件](ENGINEERING_ASSETS.md#每次新写前)。确认适用的制品绑定及本次操作、来源和材料批准。按根内全部占用、完整包、回执、暂存、核验副本和实际分配空间计算峰值，逐卷核余量。容量未知、超配额或侵占磁盘保留量时停止。
 
+### 正式构建前核定
+
+沿用[项目的构建选择](PROJECT.md#插件构建)和[交接规则](../standards/execution/README.md#构建与制品交接)。用原任务核准的完整提交、源码版本和目标插件版本分别设置 `$commit`、`$sourceVersion`、`$pluginVersion`。预期值不能从待构建工作树反填。先核对远端包含关系、接受依据及同版占用，再在干净的同提交工作树执行下列只读核对。任何一项不符都停在构建前。
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$head = git rev-parse --verify HEAD
+if ($LASTEXITCODE -ne 0 -or $commit -cnotmatch '^[0-9a-f]{40}$' -or $head -cne $commit) { throw '提交不符' }
+$changes = git status --porcelain
+if ($LASTEXITCODE -ne 0 -or $changes) { throw '工作树未核净' }
+$project = git show "${commit}:docs/PROJECT.md"
+if ($LASTEXITCODE -ne 0) { throw '无法读取源码版本正本' }
+$rows = @($project | Where-Object { $_ -match '^\|\s*源码版本\s*\|' })
+if ($rows.Count -ne 1 -or $rows[0] -notmatch '^\|\s*源码版本\s*\|\s*`([^`]+)`\s*\|$' -or $Matches[1] -cne $sourceVersion) { throw '源码版本缺失、重复或不符' }
+$actual = node --input-type=module -e "import {plugin} from './supporting-library/automation/verify-spe-plugin.mjs'; console.log(plugin.version)"
+if ($LASTEXITCODE -ne 0 -or !$actual -or $actual -cne $pluginVersion) { throw '目标插件版本不符' }
+```
+
+在同一任务中记录两处版本来源、接受提交、目标 `spe-framework/<插件版本>` 和验收引用。只读核对通过不代表取得构建授权。切换提交、版本、输入或工作树后重新核定。
+
 ## 在树外构建一次
 
-候选检查只在独立目录使用候选 SHA，跳过正式留存与发行。正式构建另核最终版本及合入 SHA，执行前查明是否已有成功或结果不明的构建。
+候选检查只在独立目录使用候选 SHA，跳过正式留存与发行。正式构建须先完成上节核定。执行前查明是否已有成功或结果不明的构建。已覆盖本次条件的结果优先复用。
 
 在该提交的干净 SPE 工作树根使用 Git、Node.js 22 和同版[构建器](../supporting-library/automation/build-spe-plugin.mjs)。把 `$stagingParent` 设为已核准的本地暂存父目录，位于 EAC、所有仓库和工作树之外。裸仓容器的 `.git` 会被构建器识别，不能直接输出到其中的 EAC。保持原有检查。
 
@@ -35,7 +55,7 @@ if ($LASTEXITCODE -ne 0) { throw '构建失败，保留现场' }
 $built = $json | ConvertFrom-Json
 ```
 
-核实输出只有完整包 `spe-framework/` 和同级包外回执 `spc-receipt.json`。从已核准提交单独导出 `supporting-library/automation/verify-spe-plugin.mjs` 的 Git blob，保留原始字节。将回执和验证器各自的文件 SHA-256、清单和目录摘要独立保存到根外受控取件记录。仅从独立来源取得期望值，避免使用待验副本自证。
+按[工作批次](ENGINEERING_ASSETS.md#工作批次)关联输入、工具版本、暂存位置引用、退出状态和必要验证证据。构建失败或中断时保留现场，暂停交接。核实输出只有完整包 `spe-framework/` 和同级包外回执 `spc-receipt.json`。从已核准提交单独导出 `supporting-library/automation/verify-spe-plugin.mjs` 的 Git blob，保留原始字节。将回执和验证器各自的文件 SHA-256、清单和目录摘要独立保存到根外受控取件记录。仅从独立来源取得期望值，避免使用待验副本自证。
 
 ## 核验、留存与复读
 

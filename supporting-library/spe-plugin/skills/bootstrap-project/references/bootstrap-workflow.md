@@ -46,6 +46,7 @@ if ($LASTEXITCODE -ne 0) { throw '停止，核对制品与回执' }
 3. 按需确认个人或团队、分支模型、任务流程、工具、PR、CI 和权限分工。单主线、托管和完善治理互不推定。依据 `accessHints` 与 `standards/execution/secrets-management.md` 仅核实本期必要权限，本地 Git 核对提交归属与文件排除。区分个人和团队策略。授权依据只留无值说明或唯一引用。
 4. 单独确认远程资源登记 `remoteRegistry`。仅 `yes` 时询问 `remoteTypes` 的服务器或数据库选择。按原表或指针维护唯一登记，保留 SMG 引用，不读凭据、不配置、不连接、不测试。工程资产中心默认提供，单独确认 `assetStorage=local|remote`，建议 Local，只有明确选择才确认。按目标布局优先复用合格的专属树外根。裸仓建议容器内与工作树同级的 `_engineering-assets/`，普通单工作树建议仓库同级的 `<project>-assets/`。不从安装路径推导，不自动建根或改权限。
 5. 仅对有发布需求的 GitHub 项目确认 `githubRelease`。选择 `yes` 时按实际来源传 `versionSource`，例如 `pyproject`。从同版资源 `supporting-library/skills/bootstrap-project/REFERENCE.md` 的“GitHub Release（可选）”核对选项，按 `standards/collaboration/README.md` 第 5 节检查 PROJECT 唯一登记。旧项目先预览差异，保留手写段、既有版本与历史。只接入规则，不发版。
+6. 个人单主线项目按需选择 `buildTypes=no`（不构建）、`agent-plugin`、`docker-image` 或后两项合选。未答或 `pending` 保持未定。独立确认容器、制品留存 `artifactTypes` 与发布。按同版 `standards/execution/README.md` 的“构建与制品交接”逐类核对真实入口、产品版本来源、输入与依赖、目标平台、验证和交接。沿原 PROJECT 补缺，初始化不构建。
 
 ## 预览并请负责人审定
 
