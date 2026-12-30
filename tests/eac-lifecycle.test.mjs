@@ -252,6 +252,103 @@ test('EAF · 联接点、材料和索引硬链接不能用作同批来源，失�
   assert.equal(readFileSync(source, 'utf8'), text)
 })
 
+test('EAF R1 · 建批前及预检后都拒绝配对证据占用、残件和大小写碰撞', async t => {
+  const { local, root, dir } = fixture(t)
+  const run = runRequest(local)
+  const saved = await archive(local)
+  assert.equal(saved.status, 'confirmed')
+  const create = runId => createRun({ ...run, identity: { ...run.identity, runId } })
+  const parent = path.dirname(dir)
+  const partial = path.join(parent, 'run-02')
+  mkdirSync(partial)
+  writeFileSync(path.join(partial, 'partial.txt'), 'keep')
+  stopped(await create('run-01'), 'failed', 'conflict')
+  stopped(await create('run-02'), 'failed', 'conflict')
+  stopped(await create('RUN-02'), 'failed', 'boundary')
+  const statfs = fs.statfs
+  const late = path.join(parent, 'run-03')
+  t.mock.method(fs, 'statfs', async (...args) => {
+    const space = await statfs(...args)
+    mkdirSync(late)
+    return space
+  })
+  stopped(await create('run-03'), 'failed', 'conflict')
+  assert.equal(existsSync(path.join(root, 'runs')), false)
+  assert.deepEqual((await readAsset({ ...local, expectedSha256: saved.receipt.sha256 })).receipt, saved.receipt)
+  assert.equal(readFileSync(path.join(partial, 'partial.txt'), 'utf8'), 'keep')
+  assert.deepEqual(readdirSync(late), [])
+})
+
+test('EAF R2 · 基线清单的根外来源与新索引同名仍可原样复用，新批次拒绝合成正文', async t => {
+  const { local, root, dir } = fixture(t)
+  const sourceRef = 'runs/dev/EAC-01/run-01/index.json'
+  stopped(await archive({ ...local, sourceRef }), 'failed')
+  assert.deepEqual(readdirSync(root), [])
+  // 按 #59 基线 schema 1 构造已封存原件，避免由待测的 archive 自行生成历史对象。
+  const { project, rootAlias, assetStorage, version, owner, limitations } = local
+  const material = { name: 'report.txt', source: 'report' }
+  const raw = JSON.stringify({
+    schema: 1, project, rootAlias, assetStorage, simulated: false, identity, version, owner, sourceRef,
+    limitations, createdAt: '2026-01-01T00:00:00.000Z',
+    materials: [{ ...material, size: Buffer.byteLength(text), sha256: digest(text) }],
+    status: 'sealed', integrity: 'sha256', readback: 'reopen-and-compare',
+  }) + '\n'
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(path.join(dir, material.name), text)
+  const file = path.join(dir, 'manifest.json')
+  writeFileSync(file, raw)
+  const before = statSync(file).mtimeMs
+  const legacy = { ...local, sourceRef, materials: [material] }
+  for (const expectedSha256 of [undefined, digest(raw)]) {
+    const result = await archive({ ...legacy, expectedSha256 })
+    assert.equal(result.reused, true)
+    assert.equal(result.receipt.sha256, digest(raw))
+  }
+  stopped(await archive({ ...legacy, expectedSha256: '0'.repeat(64) }), 'failed', 'manifest-digest')
+  stopped(await archive({ ...local, sourceRef }), 'failed')
+  assert.equal(readFileSync(file, 'utf8'), raw)
+  assert.equal(statSync(file).mtimeMs, before)
+  assert.equal(existsSync(path.join(root, 'runs')), false)
+})
+
+test('EAF R2 · 已建批次不能改走根外复制、引用或合成正文抢占正式目录', async t => {
+  const { local, root, dir, home } = fixture(t)
+  const run = runRequest(local)
+  const created = await createRun(run)
+  const original = path.join(root, created.relativePath, 'outputs/report.txt')
+  writeFileSync(original, text)
+  const source = path.join(home, 'stable.txt')
+  writeFileSync(source, text)
+  const alias = { approved: true, path: source, version: local.version, sha256: digest(text) }
+  const binding = { ...local.binding, sources: { report: alias } }
+  for (const entry of [{ source: 'report' }, { reference: 'report', version: local.version, sha256: digest(text) }, { text }]) {
+    const materials = [{ name: 'report.txt', ...entry }]
+    stopped(await archive({ ...local, binding, materials }), 'failed', 'conflict')
+    stopped(await archive({ ...local, binding, materials, sourceRef: created.indexRef }), 'failed')
+  }
+  assert.equal(existsSync(dir), false)
+  assert.equal(readFileSync(original, 'utf8'), text)
+  assert.equal((await archive(evidenceRequest(run, created))).status, 'confirmed')
+})
+
+test('EAF R3 · 已核真实公共目录的等价写法共享同批绑定，换库仍拒绝', async t => {
+  const { local, root, other } = fixture(t)
+  const run = runRequest(local)
+  const created = await createRun(run)
+  writeFileSync(path.join(root, created.relativePath, 'outputs/report.txt'), text)
+  const input = evidenceRequest(run, created)
+  const { commonDir } = input.binding
+  const save = (commonDir, expectedSha256) => archive({
+    ...input, worktree: other, expectedSha256, binding: { ...input.binding, commonDir },
+  })
+  stopped(await save(root), 'failed', 'repository')
+  const result = await save(commonDir + path.sep)
+  assert.equal(result.status, 'confirmed')
+  const retry = await save(commonDir.replaceAll('\\', '/'), result.receipt.sha256)
+  assert.equal(retry.reused, true)
+  assert.deepEqual(retry.receipt, result.receipt)
+})
+
 test('EAF · 旧 runs 引用沿用根外来源和原回执，不按新索引解析', async t => {
   const { local, remote } = fixture(t)
   for (const site of [local, remote]) {

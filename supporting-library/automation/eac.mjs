@@ -919,10 +919,18 @@ function checkRunQuota(binding) {
 async function bindingDigest(context, binding) {
   const objects = []
   for (const dir of [context.root, binding.commonDir]) {
-    const { dev, ino } = await info(await existing(dir))
-    objects.push([dir, String(dev), String(ino)])
+    const canonical = await existing(dir)
+    const { dev, ino } = await info(canonical)
+    objects.push([canonical, String(dev), String(ino)])
   }
   return digest(JSON.stringify(objects))
+}
+
+async function checkVacant(context, ...kinds) {
+  for (const kind of kinds) {
+    const location = await target({ ...context, identity: { ...context.identity, kind } })
+    check(!await statIfPresent(location.target), 'conflict')
+  }
 }
 
 export async function createRun(input) {
@@ -938,8 +946,7 @@ export async function createRun(input) {
     checkRunQuota(binding)
     check(size(formalReserve) && formalReserve > 0, 'formal-reserve', 'pending-configuration')
     check(label(owner) && version === git(input.worktree, 'rev-parse', '--verify', 'HEAD').trim(), 'metadata')
-    const location = await target(context)
-    check(!await statIfPresent(location.target), 'conflict')
+    await checkVacant(context, 'runs', 'evidence')
     const bindingSha256 = await bindingDigest(context, binding)
     const raw = pretty({
       schema: 1, project, rootAlias, assetStorage, simulated: assetStorage === 'remote', bindingSha256,
@@ -949,6 +956,7 @@ export async function createRun(input) {
     if (capacity.status !== 'sufficient') return { status: capacity.status, reason: 'capacity', capacity, candidates: [] }
     const writer = await bind(input)
     check(await bindingDigest(writer, binding) === bindingSha256, 'changed')
+    await checkVacant(writer, 'runs', 'evidence')
     const batch = await claim(writer)
     for (const dir of directories) {
       await sameBatch(writer, batch)
@@ -1036,9 +1044,11 @@ export async function archive(input) {
     if (previous?.status === 'at-risk') return previous
     check(input.approvedMaterials === true, 'approval', 'pending-configuration')
     checkMetadata(input, input.identity)
-    const fromRun = input.identity.kind === 'evidence' &&
-      (input.sourceRef === runIndexRef(input.identity) || input.binding.runIndexSha256 !== undefined ||
-        (Array.isArray(input.materials) && input.materials.some(item => item?.runSource !== undefined)))
+    // 旧清单的根外来源也可能引用同名索引。按清单和显式来源识别，不凭路径升级旧件。
+    const evidence = input.identity.kind === 'evidence'
+    const fromRun = evidence && (previous?.manifest.runIndexSha256 !== undefined ||
+      input.binding.runIndexSha256 !== undefined ||
+      (Array.isArray(input.materials) && input.materials.some(item => item?.runSource !== undefined)))
     const { materials, files, bindingSha256 } = fromRun
       ? await prepareRun(context, input) : await prepare(context, input.materials)
     const createdAt = previous?.manifest.createdAt ?? new Date().toISOString()
@@ -1049,6 +1059,13 @@ export async function archive(input) {
       return { ...previous, reused: true }
     }
     check(input.expectedSha256 === undefined, 'absent', 'pending-archive')
+    // 普通来源先按原契约核验。已有工作批次只能走同批封存，不能用其他引用抢占。
+    if (evidence && !fromRun) {
+      await checkVacant(context, 'runs')
+      if (input.sourceRef.toLowerCase() === runIndexRef(input.identity).toLowerCase()) {
+        check(input.materials.every(item => item.text === undefined), 'run-material')
+      }
+    }
     if (fromRun) checkRunQuota(input.binding)
     const raw = Buffer.from(JSON.stringify(manifest) + '\n')
     const added = materials.reduce((sum, item) => sum + (item.reference ? 0 : item.size), 0)
@@ -1058,6 +1075,7 @@ export async function archive(input) {
     const writer = await bind(input)
     check(writer.root === context.root, 'changed')
     if (fromRun) check(await bindingDigest(writer, input.binding) === bindingSha256, 'changed')
+    else if (evidence) await checkVacant(writer, 'runs')
     const batch = await claim(writer)
     for (const [name, bytes] of files) await put(writer, batch, name, bytes)
     await put(writer, batch, 'manifest.json', raw)
