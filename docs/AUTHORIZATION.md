@@ -14,7 +14,7 @@
 | GitHub 协作（仓库） | 任务执行者 / 维护者 | 实际使用的网页、CLI 或连接各自的受控会话 | 读 Issue、PR、检查和讨论。按需分别核 Issue 更新或关单、PR 创建或更新、目标分支合并权限 | 待核验 | [#40](https://github.com/MJ-AgentLab/spe-framework/issues/40) 已立项。每项写入前核对当时的通道、授权、目标和平台条件。 |
 | GitHub 保护（仓库） | 获准的管理员 / Owner | 仓库管理通道及平台角色 | 读取规则和有效保护。仅具名调整目标规则时才需管理写权限 | 待核验 | 立项记录有管理能力。变更前重核当前权限、差异及单独授权，完成后回读实际生效范围。 |
 | Actions 检查（job） | `verify` / 维护者 | GitHub 托管的 Windows Runner，[检查工作流](../.github/workflows/checks.yml) 的 `GITHUB_TOKEN` | PR 与 main 推送触发 `SPE checks`，仅 `contents: read` | 待核验 | 基线检查通过。每个 job 独立签发，按候选提交复核新运行、来源与结果。 |
-| Pages 发布（job） | `publish` / 维护者 | GitHub 托管的 Ubuntu Runner，[站点工作流](../.github/workflows/pages.yml) 的 `GITHUB_TOKEN` 与 OIDC | main 推送时仅向 `github-pages` 发布[迁移提示](../site/migration/index.html)，需 `contents: read`、`pages: write`、`id-token: write` | 待核验 | 基线已有发布记录。授权限该部署 job，每次核对环境、提交和部署结果。 |
+| Pages 发布（job） | 原 `publish` / 维护者 | [历史工作流](https://github.com/MJ-AgentLab/spe-framework/blob/f5504a49222c65c3e913d811ee3f0781e548f609/.github/workflows/pages.yml) | 原用于发布迁移公告，随工作流移除停止使用 | 不适用 | 2026-12-30 [GPR #74](https://github.com/MJ-AgentLab/spe-framework/issues/74) 移除发布任务。站点停用结果另在该任务核验。 |
 | Local EAC（项目） | 维护者与复核人员 / Owner | [本地资产绑定](ENGINEERING_ASSETS.md)及文件系统访问控制 | 按批准范围保留、复读制品和回执，历史批次沿原绑定 | 待核验 | 引用[根级决定](PROJECT.md#工程资产中心eac)。每次核对实际主体、适用绑定、预算及操作、材料与来源授权。 |
 | GitHub Release（仓库） | 发布维护者 / Owner | 受控 Git 传输及 GitHub 发布通道 | 读取 Tag、保护与全部发布记录，按委托创建准确 Tag、草稿或正式 Release | 待核验 | 按[项目发布约定](PROJECT.md#github-release)逐项核实 Owner 对仓库、版本、完整提交和动作的明确授权，合并授权不含发布。 |
 
