@@ -62,6 +62,13 @@ function accessLines(answers) {
   ];
 }
 
+export function artifactLine(types, placement) {
+  if (!types?.length || ['no', 'pending'].includes(types[0])) return '';
+  const root = placement.confirmed && placement.rootAlias ? '沿用本节位置参数与批准根别名' : '位置或根别名待核定';
+  return '**工程制品**　`' + JSON.stringify({ artifactTypes: [...types].sort() }) + '`。' +
+    root + '。项目负责人按本节配置来源引用核定制品绑定、来源、保留条件与独立取件依据。未核准不写入。';
+}
+
 function assetLines(active) {
   const placement = assetPlacement(active);
   const remote = placement.assetStorage === 'remote';
@@ -70,6 +77,8 @@ function assetLines(active) {
     '**存储位置**　' + (placement.confirmed ? '已选择 ' + (remote ? 'Remote（远程）' : 'Local（本地）') : '建议 Local（本地），待确认') + '。',
     '**EAC 位置参数**　`' + JSON.stringify(placement) + '`', '',
   ];
+  const artifacts = artifactLine(active.artifactTypes, placement);
+  if (artifacts) lines.push(artifacts, '');
   if (remote) {
     const server = active.remoteRegistry === 'yes' && active.remoteTypes.includes('server');
     lines.push(
@@ -145,7 +154,7 @@ function registryLines({ remoteRegistry, remoteTypes }) {
 
 export function generateProject(choices, revision, answers = choices) {
   // Render these choices only in their dedicated sections, from explicit answers.
-  const grouped = ['assetStorage', 'remoteRegistry', 'remoteTypes', 'githubRelease', 'versionSource'];
+  const grouped = ['assetStorage', 'artifactTypes', 'remoteRegistry', 'remoteTypes', 'githubRelease', 'versionSource'];
   const items = describeChoices(choices, answers).filter(({ id }) => !grouped.includes(id));
   const linesFor = (phase) => items.filter((item) => item.phase === phase)
     .map(({ label, status, labels }) => '- **' + label + '**　' + status + '。' + labels.join('、'));

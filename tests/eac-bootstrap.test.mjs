@@ -328,3 +328,74 @@ test('AC01 · 手写或旧 Web 草稿沿原文补缺，已有登记、SMG 与版
   assert.match(run(['.', 'PROJECT.md'], undefined, checker), /errors=0/)
   assert.equal(read(file), filled)
 })
+
+test('ARG AC02 · 个人项目选一种或两种制品，不采用时不生成配置，位置变化清除原根别名', t => {
+  const { cwd, file, ask, draft, run } = fixture(t)
+  const args = [...local, 'model=github-flow', 'assetStorage=local', 'rootAlias=FIXTURE-A']
+  assert.equal(ask(...args).answers.artifactTypes, undefined)
+  const field = ask(...args).fields.find(item => item.id === 'artifactTypes')
+  assert.equal(field.multiple, true)
+  assert.deepEqual(field.options.map(([key]) => key), ['no', 'agent-plugin', 'docker-image', 'pending'])
+  for (const extra of [[], ['artifactTypes=no'], ['artifactTypes=pending']]) {
+    assert.doesNotMatch(section(draft(...args, ...extra)), /工程制品|artifactTypes|releases\//)
+  }
+  for (const value of ['no,agent-plugin', 'docker-image,docker-image', 'docker-image,pending']) {
+    run(['draft', ...args, 'artifactTypes=' + value], /不可组合/)
+  }
+  run(['draft', ...args, 'artifactTypes=database'], /可选值/)
+  run(['draft', ...args, 'model=git-flow', 'artifactTypes=agent-plugin'], /不适用/)
+  const first = draft(...args, 'artifactTypes=agent-plugin')
+  assert.match(section(first), /工程制品.*"artifactTypes":\["agent-plugin"\].*项目负责人.*配置来源引用/)
+  assert.deepEqual(readdirSync(cwd), [])
+  writeFileSync(file, first)
+  assert.equal(draft('--resume', file, 'artifactTypes=agent-plugin'), first)
+  const remote = draft('--resume', file, 'assetStorage=remote', 'artifactTypes=docker-image,agent-plugin')
+  assert.match(section(remote), /"artifactTypes":\["agent-plugin","docker-image"\].*位置或根别名待核定/)
+  assert.equal(placement(remote).rootAlias, null)
+  assert.match(section(remote), /独立本地根模拟/)
+  assert.equal(read(file), first)
+  assert.deepEqual(readdirSync(cwd), ['PROJECT.md'])
+})
+
+for (const policy of ['**治理参数**　`{"branches":"stable"}`', '**治理参数**　`{"model": "git-flow"}`',
+  '**续写参数**　`hosting=github branches=stable`', '**续写参数**　`model=git-flow hosting=github`',
+  '**续写参数**　`branches=main`', '**治理参数**　`{"model":"github-flow"}`']) {
+  test('ARG adopt · 已有分支选择 ' + policy, t => {
+    const { file, run } = fixture(t)
+    const original = ['# 已有项目', policy, heading,
+      '**EAC 位置参数**　`{"assetStorage":"local","rootAlias":"OLD","confirmed":true}`',
+      '**配置来源引用**　手写。'].join('\n')
+    writeFileSync(file, original)
+    const args = ['adopt', file, 'artifactTypes=agent-plugin']
+    if (/stable|git-flow/.test(policy)) run(args, /单主线/)
+    else assert.match(run(args), /工程制品.*agent-plugin/)
+    assert.equal(read(file), original)
+  })
+}
+
+test('ARG AC02 · 既有项目只预览一处登记，保留原配置、手写决定及换行，拒绝歧义', t => {
+  const { cwd, file, run } = fixture(t)
+  const adopt = (...args) => run(['adopt', file, ...args])
+  for (const assetStorage of ['local', 'remote']) {
+    const choice = { assetStorage, rootAlias: 'EXISTING', confirmed: true }
+    const original = ['# 原项目', '', heading, '', '**EAC 位置参数**　`' + JSON.stringify(choice) + '`', '',
+      '**配置来源引用**　见原登记。责任人维护甲。', '', '### 授权依据', '保留手写授权。', ''].join('\r\n')
+    writeFileSync(file, original)
+    assert.equal(adopt('artifactTypes=no'), original)
+    const arg = 'artifactTypes=docker-image'
+    const preview = adopt(arg)
+    assert.equal(preview.replace(/\r\n\r\n\*\*工程制品\*\*.*?。未核准不写入。/, ''), original)
+    assert.match(preview, /工程制品.*docker-image/)
+    assert.equal(read(file), original)
+    writeFileSync(file, preview)
+    assert.equal(adopt(arg), preview)
+    run(['adopt', file, 'artifactTypes=agent-plugin'], /已有制品决定/)
+    const handwritten = preview.replace('未核准不写入。', '原手写限制。')
+    writeFileSync(file, handwritten)
+    run(['adopt', file, arg], /已有制品决定/)
+    assert.equal(read(file), handwritten)
+    writeFileSync(file, original + original)
+    run(['adopt', file, arg], /唯一 EAC/)
+    assert.deepEqual(readdirSync(cwd), ['PROJECT.md'])
+  }
+})

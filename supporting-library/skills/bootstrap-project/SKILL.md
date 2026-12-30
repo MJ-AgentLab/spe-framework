@@ -55,6 +55,19 @@ node supporting-library/skills/bootstrap-project/scripts/draft.mjs draft hosting
 
 在目标 PROJECT 保留一处位置参数、无值配置来源引用、责任人及状态。实际路径与访问配置留在本机受控位置。旧稿按原文补缺，已有手写配置沿用[维护步骤](../maintain-docs/SKILL.md#工程资产中心)。Remote 缺登记或授权时标待配置，复用下表及原授权依据。未确认根、预算与权限前不写入。无材料不创建空目录或作业。
 
+### 工程制品（可选）
+
+确认个人单主线项目确有留存需要后，在“资源与环境”单独核对制品类型和 EAC 位置。插件选 `artifactTypes=agent-plugin`，镜像选 `artifactTypes=docker-image`，也可合选。未答、`pending` 或 `no` 不登记制品配置。GitHub Release、容器和市场选择不代替制品决定。不要从托管或治理预设推断项目归属。
+
+```sh
+node supporting-library/skills/bootstrap-project/scripts/draft.mjs draft hosting=local workspace=clone governance=basic model=github-flow assetStorage=local rootAlias=ASSETS-A artifactTypes=agent-plugin,docker-image
+node supporting-library/skills/bootstrap-project/scripts/draft.mjs adopt PROJECT.md artifactTypes=docker-image
+```
+
+新稿复用同一处 EAC 位置参数。核对批准根别名、无值来源引用、责任人、保留决定和独立取件依据。未核实前只作预览。沿用[制品规范](../../../standards/documentation/engineering-assets.md#工程制品)，不复制额外工具、不创建目录、不触发构建。项目确认后仅给已选能力补目标导航。
+
+既有项目先从目标 README、AGENTS 和 PROJECT 找到固定版本及原决定。将示例中的 PROJECT.md 换为实际正本路径。`adopt` 只向标准输出预览一处增补，要求已有唯一的 EAC 节、已确认位置、批准根别名和配置来源引用。比对原文，获准后只补缺项与采用版本，保留其他段落，重复采用无变化不写。存在手写决定、格式不同或缺项时按原处人工核对，保留历史版本与回执。仅同提交且工程段完整的对话草稿用 `draft --resume`。
+
 ### 远程资源登记
 
 在“资源与环境”中单独问“是否在 PROJECT 登记远程资源？”开发环境、运行环境和外部服务的选择均不代替回答。个人和团队项目沿用同一流程。
@@ -205,7 +218,7 @@ if ($LASTEXITCODE -ne 0) { throw '停止写入，核对目标' }
 文档按 `standards/documentation/README.md` 维护。按需选用 `supporting-library/templates/` 下的
 `CONSTITUTION.md`、`PROJECT.md`、`INTENT.md`、`DESIGN.md`、`PLAN.md`。
 配置、脚本、执行批次和运行产物按 `standards/documentation/local-assets.md` 归属。
-正式证据和恢复点按 `standards/documentation/engineering-assets.md` 定位，使用 `supporting-library/automation/eac.mjs` 读回。
+正式证据、恢复点和已选制品按 `standards/documentation/engineering-assets.md` 定位，使用 `supporting-library/automation/eac.mjs` 读回。
 收到需求读 `supporting-library/skills/intake-requirement/SKILL.md`，实施和恢复读 `supporting-library/skills/execute-task/SKILL.md`。
 文档变化读 `supporting-library/skills/maintain-docs/SKILL.md`，交付核验读 `supporting-library/skills/verify-delivery/SKILL.md`。
 在目标项目根用 Node 运行 SPE 的 `supporting-library/automation/check-docs.mjs`，传入目标根和各入口的相对路径。

@@ -34,6 +34,8 @@
 
 **EAC 位置参数**　`{"assetStorage":"local","rootAlias":null,"confirmed":false}`
 
+〈仅个人单主线项目选用工程制品时，登记 `artifactTypes` 中的 `agent-plugin` 或 `docker-image`，可多选。复用本节位置参数，明确制品来源、保留条件及独立取件记录。未选删除本行。〉
+
 **配置来源引用**　〈写明项目批准的根别名、无值配置来源、责任人和核定状态。实际路径与访问配置留在本机受控位置。由项目负责人核准根、权限、容量预算和余量，未确认前不写入。`confirmed` 只表示位置选择已确认。〉
 
 〈Local 优先复用已有合格的项目专属树外根。没有可复用的根时，裸仓库与关联工作树布局默认推荐项目容器内的 `<project-container>/_engineering-assets/`，与裸仓库和各工作树同级。普通单工作树默认推荐仓库同级的 `<repo-parent>/<project>-assets/`。也可另选经批准的合格专属根。布局或项目根待核、路径冲突时只记缺口，仅预览。〉

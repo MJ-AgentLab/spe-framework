@@ -5,7 +5,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
-import { relativeAssetPath, resolveAssetTarget } from './eac-paths.mjs'
+import { portableNames, portableSegment, relativeAssetPath, resolveAssetTarget } from './eac-paths.mjs'
 
 const digest = data => createHash('sha256').update(data).digest('hex')
 const size = n => Number.isSafeInteger(n) && n >= 0
@@ -31,7 +31,8 @@ function check(condition, reason, status) {
 function failure(error) {
   if (error instanceof AssetError) {
     const result = { status: error.status, reason: error.message }
-    if (['size', 'digest', 'source-digest', 'write-mismatch', 'manifest-digest', 'manifest-changed'].includes(error.message)) {
+    if (['size', 'digest', 'source-digest', 'write-mismatch', 'manifest-digest', 'manifest-changed',
+      'image-id', 'platform', 'spc', 'spc-format', 'plugin-identity', 'skill'].includes(error.message)) {
       result.integrity = 'failed'
     }
     return result
@@ -43,10 +44,12 @@ function failure(error) {
 }
 
 // 各项使用同一单位。配额是剩余额度，已有占用不再扣除。
-export function preflight({ available, reserve, quotaRemaining, materials, manifest, staging, verification } = {}) {
-  const peak = materials + manifest + staging + verification
+export function preflight(input = {}) {
+  if (input.identity?.kind === 'releases') return preflightRelease(input)
+  const { available, reserve, quotaRemaining, materials, manifest, staging, verification, overhead } = input
+  const peak = materials + manifest + staging + verification + (overhead === undefined ? 0 : overhead)
   if (![available, reserve, materials, manifest, staging, verification, peak].every(size) ||
-      (quotaRemaining !== undefined && !size(quotaRemaining))) {
+      (quotaRemaining !== undefined && !size(quotaRemaining)) || (overhead !== undefined && !size(overhead))) {
     return { status: 'unknown', reason: 'capacity', candidates: [] }
   }
   const budget = Math.min(Math.max(0, available - reserve), quotaRemaining ?? available)
@@ -54,7 +57,7 @@ export function preflight({ available, reserve, quotaRemaining, materials, manif
   return {
     status: gap ? 'insufficient' : 'sufficient',
     available, reserve, quotaRemaining, materials, manifest, staging, verification, budget, peak, gap,
-    ...(gap ? { candidates: [] } : {}),
+    ...(overhead !== undefined && { overhead }), ...(gap ? { candidates: [] } : {}),
   }
 }
 
@@ -73,7 +76,7 @@ function checkNames(items) {
 function checkMetadata({ version, owner, sourceRef, limitations, backup }, kind, sealed = false) {
   check(label(version) && label(owner) && typeof sourceRef === 'string' &&
     sourceRef.split('/').every(label) && Array.isArray(limitations) && limitations.every(label), 'metadata')
-  if (kind === 'evidence') return check(backup === undefined, 'backup')
+  if (kind !== 'backups') return check(backup === undefined, 'backup')
   check(record(backup) && ['passed', 'failed', 'unknown'].includes(backup.recovery) &&
     exact(backup, ['dependencies', 'method', 'recovery', ...(backup.recovery === 'unknown' ? [] : ['proof']),
       ...(sealed ? ['retrieval'] : [])]) &&
@@ -196,7 +199,7 @@ function preview(identity) {
 }
 
 function sameFile(current, opened) {
-  return current.isFile() && current.nlink === 1 && current.dev === opened.dev && current.ino === opened.ino
+  return current.isFile() && Number(current.nlink) === 1 && current.dev === opened.dev && current.ino === opened.ino
 }
 
 async function openFile(file) {
@@ -339,9 +342,508 @@ async function put(context, batch, name, bytes) {
   batch.names.push(name)
 }
 
+// Releases use a closed, approved source directory. Only control JSON and path
+// records are kept in memory. File handles and the named objects must agree.
+const jsonLimit = 4 * 1024 * 1024
+const pretty = value => Buffer.from(JSON.stringify(value, null, 2) + '\n')
+const sameObject = (a, b) => a.dev === b.dev && a.ino === b.ino
+const stable = (a, b) => sameObject(a, b) && a.size === b.size &&
+  a.ctimeNs === b.ctimeNs && a.mtimeNs === b.mtimeNs && a.nlink === b.nlink
+const info = file => fs.lstat(file, { bigint: true })
+
+async function inventory(root) {
+  const tree = new Map()
+  async function visit(relative) {
+    const file = path.join(root, relative)
+    const stat = await info(file)
+    check(stat.isDirectory() || (stat.isFile() && stat.nlink === 1n && size(Number(stat.size))), 'unsafe-file')
+    tree.set(relative, stat)
+    if (!stat.isDirectory()) return
+    await existing(file)
+    const names = (await fs.readdir(file)).sort()
+    check(names.length && portableNames(names), 'inventory')
+    for (const name of names) await visit(relative ? relative + '/' + name : name)
+    check(stable(stat, await info(file)), 'changed')
+  }
+  await existing(root)
+  await visit('')
+  return tree
+}
+
+async function unchanged(root, tree) {
+  const after = await inventory(root)
+  check(tree.size === after.size, 'inventory')
+  for (const [key, stat] of after) check(tree.has(key) && stable(stat, tree.get(key)), 'changed')
+}
+
+async function withFile(file, stat, operation) {
+  await existing(file, false)
+  const handle = await fs.open(file, 'r')
+  try {
+    const verify = async () => {
+      await existing(file, false)
+      check(stat.isFile() && stat.nlink === 1n && stable(stat, await handle.stat({ bigint: true })) &&
+        stable(stat, await info(file)), 'changed')
+    }
+    await verify()
+    const result = await operation(handle)
+    await verify()
+    return result
+  } finally {
+    await handle.close()
+  }
+}
+
+async function block(handle, position, length) {
+  const buffer = Buffer.allocUnsafe(length)
+  let offset = 0
+  while (offset < length) {
+    const { bytesRead } = await handle.read(buffer, offset, length - offset, position + offset)
+    check(bytesRead > 0, 'size')
+    offset += bytesRead
+  }
+  return buffer
+}
+
+function parseJson(bytes) {
+  try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) }
+  catch { throw new AssetError('manifest') }
+}
+
+async function controlBytes(file, stat) {
+  check(stat?.isFile() && stat.size > 0n && stat.size <= BigInt(jsonLimit), 'metadata-size')
+  return withFile(file, stat, handle => block(handle, 0, Number(stat.size)))
+}
+
+async function streamDigest(file, stat, output) {
+  return withFile(file, stat, async handle => {
+    const hash = createHash('sha256')
+    const buffer = Buffer.allocUnsafe(Math.min(256 * 1024, Number(stat.size)))
+    let remaining = Number(stat.size)
+    while (remaining) {
+      const { bytesRead } = await handle.read(buffer, 0, Math.min(remaining, buffer.length))
+      check(bytesRead > 0, 'size')
+      remaining -= bytesRead
+      hash.update(buffer.subarray(0, bytesRead))
+      if (output) {
+        let offset = 0
+        while (offset < bytesRead) {
+          const { bytesWritten } = await output.write(buffer, offset, bytesRead - offset)
+          check(bytesWritten > 0, 'write-mismatch')
+          offset += bytesWritten
+        }
+      }
+    }
+    return hash.digest('hex')
+  })
+}
+
+// Register every prefix, including implicit directories. An explicit directory
+// may follow its children once. A file can never serve as a directory.
+function registerTarMember(paths, name, directory) {
+  const parts = name.split('/')
+  let prefix = ''
+  for (const [index, part] of parts.entries()) {
+    check(portableSegment(part), 'tar-name')
+    prefix = prefix ? prefix + '/' + part : part
+    const key = prefix.toUpperCase()
+    const explicit = index === parts.length - 1
+    const isDirectory = !explicit || directory
+    const previous = paths.get(key)
+    if (previous) {
+      check(previous.name === prefix && previous.directory && isDirectory && !(explicit && previous.explicit), 'tar-name')
+      if (explicit) previous.explicit = true
+    } else {
+      paths.set(key, { name: prefix, directory: isDirectory, explicit })
+    }
+  }
+}
+
+// No extraction, no daemon. Inspect one uncompressed Docker save archive.
+// Read only headers, manifest.json and the selected config at bounded offsets.
+async function inspectTar(file, stat, release) {
+  await withFile(file, stat, async handle => {
+    const length = Number(stat.size)
+    const members = new Map()
+    const paths = new Map()
+    let offset = 0
+    const octal = bytes => {
+      const text = bytes.toString('latin1').replace(/[\0 ]+$/, '').trimStart()
+      check(/^[0-7]+$/.test(text), 'tar-number')
+      return parseInt(text, 8)
+    }
+    const field = bytes => bytes.toString('utf8').split('\0')[0]
+    check(length % 512 === 0, 'tar')
+    while (offset < length) {
+      const header = await block(handle, offset, 512)
+      if (header.every(byte => byte === 0)) break
+      const checksum = octal(header.subarray(148, 156))
+      header.fill(32, 148, 156)
+      check(header.reduce((sum, byte) => sum + byte, 0) === checksum &&
+        field(header.subarray(257, 263)).trim() === 'ustar', 'tar-header')
+      const prefix = field(header.subarray(345, 500))
+      const directory = header[156] === 53
+      check(directory || [0, 48].includes(header[156]), 'tar-type')
+      const raw = (prefix ? prefix + '/' : '') + field(header.subarray(0, 100))
+      const name = directory ? raw.replace(/\/$/, '') : raw
+      registerTarMember(paths, name, directory)
+      const bytes = octal(header.subarray(124, 136))
+      offset += 512
+      check(offset + bytes <= length && (!directory || bytes === 0), 'tar-size')
+      if (!directory) members.set(name, { offset, bytes })
+      offset += Math.ceil(bytes / 512) * 512
+    }
+    check(length - offset >= 1024, 'tar-end')
+    while (offset < length) {
+      const tail = await block(handle, offset, Math.min(256 * 1024, length - offset))
+      check(tail.every(byte => byte === 0), 'tar-end')
+      offset += tail.length
+    }
+    const read = name => {
+      const entry = members.get(name)
+      check(entry?.bytes > 0 && entry.bytes <= jsonLimit, 'tar-metadata')
+      return block(handle, entry.offset, entry.bytes)
+    }
+    const manifest = parseJson(await read('manifest.json'))
+    check(Array.isArray(manifest) && manifest.length === 1, 'tar-manifest')
+    const { Config, Layers } = manifest[0] ?? {}
+    check(Array.isArray(Layers) && Layers.every(name => members.has(name) && name !== Config && name !== 'manifest.json'), 'tar-layer')
+    const bytes = await read(Config)
+    check('sha256:' + digest(bytes) === release.imageId, 'image-id')
+    const config = parseJson(bytes)
+    check(record(config) && label(config.os) && label(config.architecture) &&
+      (config.variant === undefined || label(config.variant)) &&
+      [config.os, config.architecture, config.variant].filter(Boolean).join('/') === release.platform, 'platform')
+  })
+}
+
+const repository = 'https://github.com/MJ-AgentLab/spe-framework'
+const reference = value => typeof value === 'string' && value.length <= 1024 &&
+  value.replace(/^https:\/\//, '').split('/').every(label)
+const imageDigest = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/.test(value)
+
+function validateRelease(identity, r) {
+  check(record(r) && r.artifactId === identity.artifactId && r.artifactVersion === identity.artifactVersion &&
+    typeof r.sourceCommit === 'string' && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(r.sourceCommit) &&
+    !/^0+$/.test(r.sourceCommit) && reference(r.acceptanceRef), 'release-identity')
+  const keys = ['artifactId', 'artifactVersion', 'sourceCommit', 'acceptanceRef', 'type', 'materials']
+  if (Object.hasOwn(r, 'sourceVersion')) {
+    check(label(r.sourceVersion), 'source-version')
+    keys.push('sourceVersion')
+  }
+  if (Object.hasOwn(r, 'releaseRef')) {
+    check(reference(r.releaseRef), 'release-reference')
+    keys.push('releaseRef')
+  }
+  checkNames(r.materials)
+  check(r.materials.length <= 2 && r.materials.every(item => exact(item, ['name', 'size', 'sha256']) &&
+    size(item.size) && item.size > 0 && hash(item.sha256)), 'material')
+  const [payload, receipt] = r.materials
+  if (r.type === 'agent-plugin') {
+    check(exact(r, [...keys, 'format', 'manifestSha256']) && hash(r.manifestSha256) &&
+      payload.name === r.artifactId && (r.format === 'portable-v1' ||
+        (r.format === 'spc-v1' && payload.name === 'spe-framework' && receipt?.name === 'spc-receipt.json')), 'plugin')
+  } else {
+    if (Object.hasOwn(r, 'repoDigest')) {
+      check(typeof r.repoDigest === 'string' && /^[a-z0-9][a-z0-9._/:-]*@sha256:[a-f0-9]{64}$/.test(r.repoDigest), 'repo-digest')
+      keys.push('repoDigest')
+    }
+    check(r.type === 'docker-image' && exact(r, [...keys, 'imageId', 'platform', 'exportRef']) &&
+      payload.name.endsWith('.tar') && imageDigest(r.imageId) && reference(r.exportRef) &&
+      typeof r.platform === 'string' && /^[a-z0-9_-]+\/[a-z0-9_-]+(?:\/[a-z0-9_-]+)?$/.test(r.platform), 'image')
+  }
+}
+
+function spcReceipt(r) {
+  return {
+    formatVersion: 1, name: r.artifactId, pluginVersion: r.artifactVersion,
+    sourceRepository: repository, sourceCommit: r.sourceCommit, acceptanceReference: r.acceptanceRef,
+    manifestSha256: r.manifestSha256, artifactSha256: r.materials[0].sha256,
+  }
+}
+
+async function inspectPlugin(root, tree, records, r) {
+  const [payload, receipt] = r.materials
+  const prefix = payload.name + '/'
+  const read = name => controlBytes(path.join(root, name), tree.get(name))
+  const files = records.filter(item => item.path.startsWith(prefix))
+    .map(item => ({ ...item, path: item.path.slice(prefix.length) }))
+    .sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0)
+  check(files.reduce((sum, item) => sum + item.size, 0) === payload.size, 'size')
+  check(digest(pretty(files)) === payload.sha256, 'digest')
+  const descriptor = await read(prefix + 'plugin.json')
+  const plugin = parseJson(descriptor)
+  check(record(plugin) && plugin.name === r.artifactId && plugin.version === r.artifactVersion &&
+    (plugin.$schema === undefined || plugin.$schema === 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json') &&
+    (plugin.skills === undefined || ['./skills', './skills/', 'skills', 'skills/'].includes(plugin.skills)) &&
+    !['mcpServers', 'hooks', 'agents', 'commands', 'apps', 'lspServers'].some(key => Object.hasOwn(plugin, key)) &&
+    (plugin.sourceCommit === undefined || plugin.sourceCommit === r.sourceCommit) &&
+    (plugin.acceptanceReference === undefined || plugin.acceptanceReference === r.acceptanceRef) &&
+    files.some(item => /^skills\/[^/]+\/SKILL\.md$/.test(item.path) && item.size > 0) &&
+    !files.some(item => /^(?:hooks|agents|commands|\.mcp\.json|\.app\.json|\.lsp\.json)(?:\/|$)/i.test(item.path)), 'plugin-identity')
+  for (const name of tree.keys()) {
+    if (name.startsWith(prefix + 'skills/') && name.split('/').length === 3) {
+      check(tree.get(name + '/SKILL.md')?.isFile() && tree.get(name + '/SKILL.md').size > 0n, 'skill')
+    }
+  }
+  if (r.format === 'portable-v1') {
+    // Neither the declared format nor a plugin.json hash can waive native provenance.
+    check(!files.some(item => /^spc-manifest\.json$/i.test(item.path)) &&
+      !/^spc-receipt\.json$/i.test(receipt?.name), 'spc-format')
+    check(digest(descriptor) === r.manifestSha256, 'manifest-digest')
+    return
+  }
+
+  // SPC's native inventory is verified in place; no second copy in the outer manifest.
+  const native = await read(prefix + 'spc-manifest.json')
+  check(digest(native) === r.manifestSha256 && r.acceptanceRef.startsWith(repository + '/blob/' + r.sourceCommit + '/'), 'manifest-digest')
+  const manifest = parseJson(native)
+  const entries = files.filter(item => /^skills\/[^/]+\/SKILL\.md$/i.test(item.path))
+    .map(item => item.path.split('/')[1])
+  const expected = spcReceipt(r)
+  const metadata = { ...expected }
+  delete metadata.manifestSha256
+  delete metadata.artifactSha256
+  check(record(manifest) && Object.entries(metadata).every(([key, value]) => manifest[key] === value) &&
+    isDeepStrictEqual(manifest.files, files.filter(item => item.path !== 'spc-manifest.json')) &&
+    isDeepStrictEqual(manifest.exposedSkills, ['bootstrap-project']) &&
+    isDeepStrictEqual(entries, manifest.exposedSkills) &&
+    (await read(receipt.name)).equals(pretty(expected)), 'spc')
+}
+
+async function inspectRelease(root, r, sealed = false) {
+  await existing(root)
+  const [payload, receipt] = r.materials
+  const names = r.materials.map(item => item.name)
+  if (sealed) names.push('manifest.json')
+  check(isDeepStrictEqual((await fs.readdir(root)).sort(), names.sort()), 'inventory')
+  const tree = await inventory(root)
+  const plugin = r.type === 'agent-plugin'
+  check(plugin ? tree.get(payload.name)?.isDirectory() : tree.get(payload.name)?.isFile(), 'type')
+  if (receipt) check(tree.get(receipt.name)?.isFile(), 'receipt')
+  const records = []
+  for (const [name, stat] of tree) {
+    if (stat.isDirectory() || name === 'manifest.json') continue
+    const sha256 = await streamDigest(path.join(root, name), stat)
+    records.push({ path: name, size: Number(stat.size), sha256 })
+  }
+  for (const item of r.materials) {
+    if (plugin && item === payload) continue
+    const actual = records.find(record => record.path === item.name)
+    check(actual?.size === item.size, 'size')
+    check(actual.sha256 === item.sha256, 'digest')
+  }
+  if (plugin) await inspectPlugin(root, tree, records, r)
+  else await inspectTar(path.join(root, payload.name), tree.get(payload.name), r)
+  await unchanged(root, tree)
+  return { tree, records }
+}
+
+function releaseManifest(context, input, release, createdAt) {
+  validateRelease(context.identity, release)
+  check(input.version === release.sourceCommit && label(input.source) && timestamp(createdAt), 'source-version')
+  const { materials, ...metadata } = release
+  return {
+    ...makeManifest(context, input, materials, createdAt), schema: 2,
+    source: input.source, release: metadata,
+    readback: release.type === 'agent-plugin' ? 'sorted-file-records-v1' : 'docker-save-tar-v1',
+  }
+}
+
+async function verifyRelease(context, expected, legacy) {
+  const batch = await target(context)
+  batch.stat = await statIfPresent(batch.target)
+  check(batch.stat, 'absent', 'pending-archive')
+  const file = path.join(batch.target, 'manifest.json')
+  const exists = await statIfPresent(file)
+  if (legacy !== undefined) {
+    // Only the known PSA release, never infer a legacy format from a missing manifest.
+    const { artifactId, artifactVersion } = context.identity
+    const commit = 'ee3a2a083c1219a238d6b269b9ee7c84d80f875d'
+    const acceptanceRef = repository + '/blob/' + commit + '/plans/PSA-publishing-self-adoption/ACCEPTANCE.md'
+    check(!exists && expected === undefined && exact(legacy, ['format', 'receipt']) &&
+      legacy.format === 'psa-0.2.0' && record(legacy.receipt) && artifactId === 'spe-framework' &&
+      artifactVersion === '0.2.0' && context.project === 'SPE-Framework' &&
+      context.assetStorage === 'local' && context.rootAlias === 'SPE-LOCAL', 'legacy')
+    const r = {
+      artifactId, artifactVersion, sourceCommit: commit, acceptanceRef, type: 'agent-plugin', format: 'spc-v1',
+      manifestSha256: legacy.receipt.manifestSha256,
+      materials: [
+        { name: artifactId, size: 541732, sha256: legacy.receipt.artifactSha256 },
+      ],
+    }
+    check(isDeepStrictEqual(legacy.receipt, spcReceipt(r)), 'legacy-receipt')
+    const receipt = pretty(spcReceipt(r))
+    r.materials.push({ name: 'spc-receipt.json', size: receipt.length, sha256: digest(receipt) })
+    validateRelease(context.identity, r)
+    await inspectRelease(batch.target, r)
+    await sameBatch(context, batch)
+    return { status: 'legacy-verified', relativePath: batch.relativePath, integrity: 'passed', retrieval: 'passed', release: r }
+  }
+  check(exists, 'incomplete', 'interrupted')
+  const stat = await info(file)
+  const raw = await controlBytes(file, stat)
+  const sha256 = digest(raw)
+  check(expected === undefined || expected === sha256, 'manifest-digest')
+  const manifest = parseJson(raw)
+  check(record(manifest) && record(manifest.release), 'manifest')
+  const release = { ...manifest.release, materials: manifest.materials }
+  check(isDeepStrictEqual(manifest, releaseManifest(context, manifest, release, manifest.createdAt)), 'manifest-context')
+  await inspectRelease(batch.target, release, true)
+  await sameBatch(context, batch)
+  check(digest(await controlBytes(file, stat)) === sha256, 'manifest-changed')
+  const verified = { manifest, integrity: 'passed', retrieval: 'passed' }
+  if (expected === undefined) return { ...verified, status: 'inspected', manifestSha256: sha256 }
+  const status = manifest.simulated ? 'simulated-confirmed' : 'confirmed'
+  return { ...verified, status, receipt: { rootAlias: context.rootAlias, relativePath: batch.relativePath + '/manifest.json', sha256, status } }
+}
+
+// One estimate per actual volume. Co-located staging/verification must be
+// included on that same row. Never lend free space across volumes.
+async function releaseCapacity(root, space, tree, manifest) {
+  const unknown = { status: 'unknown', reason: 'capacity', candidates: [] }
+  if (!record(space) || Object.hasOwn(space, 'path')) return unknown
+  const { otherVolumes = [], ...primary } = space
+  if (!Array.isArray(otherVolumes)) return unknown
+  const volumes = []
+  const seen = new Set()
+  try {
+    for (const [index, row] of [{ ...primary, path: root }, ...otherVolumes].entries()) {
+      const { path: directory, ...plan } = row
+      if (!size(plan.overhead) || Object.keys(plan).some(key =>
+        !['available', 'reserve', 'quotaRemaining', 'staging', 'verification', 'overhead'].includes(key))) return unknown
+      const volume = await existing(directory)
+      const { dev } = await info(volume)
+      if (seen.has(dev)) return unknown
+      seen.add(dev)
+      const { bavail, bsize } = await fs.statfs(volume, { bigint: true })
+      if (bavail < 0n || bsize <= 0n || !size(Number(bavail * bsize)) || !size(Number(bsize))) return unknown
+      const unit = Number(bsize)
+      let materials = 0
+      let allocation = 0
+      if (!index) {
+        // Count directory allocation conservatively, including the two parent levels.
+        allocation = unit * 2 + Math.ceil(manifest / unit) * unit - manifest
+        for (const stat of tree.values()) {
+          const bytes = Number(stat.size)
+          if (stat.isDirectory()) allocation += unit
+          else {
+            materials += bytes
+            allocation += Math.ceil(bytes / unit) * unit - bytes
+          }
+        }
+      }
+      const diskAvailable = Number(bavail * bsize)
+      if (!size(plan.available)) return unknown
+      const estimate = preflight({
+        ...plan, available: Math.min(plan.available, diskAvailable),
+        materials, manifest: index ? 0 : manifest, overhead: plan.overhead + allocation,
+      })
+      if (estimate.status === 'unknown') return unknown
+      volumes.push({ ...estimate, allocation, unit, approvedAvailable: plan.available, diskAvailable })
+    }
+  } catch { return unknown }
+  const [primaryResult, ...others] = volumes
+  return { ...primaryResult, otherVolumes: others,
+    ...(others.some(row => row.status !== 'sufficient') && { status: 'insufficient', candidates: [] }) }
+}
+
+async function copyRelease(context, batch, root, { tree, records }) {
+  const hashes = new Map(records.map(item => [item.path, item.sha256]))
+  const created = new Map([['', await info(batch.target)]])
+  for (const [name, stat] of tree) {
+    if (!name) continue
+    const file = path.join(batch.target, name)
+    const parent = path.dirname(file)
+    const relative = path.relative(batch.target, parent).split(path.sep).join('/')
+    const guard = async () => {
+      await sameBatch(context, batch)
+      await existing(parent)
+      check(sameObject(created.get(relative), await info(parent)), 'changed')
+    }
+    await guard()
+    if (stat.isDirectory()) {
+      await fs.mkdir(file, { mode: 0o700 })
+      await guard()
+      await existing(file)
+      created.set(name, await info(file))
+    } else {
+      const handle = await fs.open(file, 'wx', 0o600)
+      try {
+        const opened = await handle.stat({ bigint: true })
+        await guard()
+        check(sameFile(await info(file), opened), 'changed')
+        const actual = await streamDigest(path.join(root, name), stat, handle)
+        check(actual === hashes.get(name), 'source-digest')
+        await handle.sync()
+        await guard()
+        check(sameFile(await info(file), opened), 'changed')
+      } finally {
+        await handle.close()
+      }
+    }
+    if (!relative) batch.names.push(name)
+  }
+  await unchanged(root, tree)
+}
+
+async function preflightRelease(input) {
+  try {
+    preview(input.identity)
+    return await archiveRelease(input, await bind(input), true)
+  } catch (error) { return { ...failure(error), candidates: [] } }
+}
+
+async function archiveRelease(input, context, dryRun = false) {
+  check(input.legacy === undefined && input.materials === undefined && input.release === undefined, 'release-input')
+  check(input.approvedMaterials === true, 'approval', 'pending-configuration')
+  const { source, expectedSha256 } = input
+  const from = label(source) && record(context.sources) && Object.hasOwn(context.sources, source) && context.sources[source]
+  check(from?.approved === true && from.path && record(from.release), 'source', 'pending-configuration')
+  const root = await existing(from.path)
+  for (const [a, b] of [[root, context.root], [context.root, root]]) {
+    const rel = path.relative(a.toUpperCase(), b.toUpperCase())
+    check(rel.startsWith('..' + path.sep) || path.isAbsolute(rel), 'source-overlap')
+  }
+  const rootStat = await info(context.root)
+  const location = await target(context)
+  const occupied = await statIfPresent(location.target)
+  const previous = occupied ? await verifyRelease(context, expectedSha256) : null
+  check(occupied || expectedSha256 === undefined, 'absent', 'pending-archive')
+  const manifest = releaseManifest(context, input, from.release, previous?.manifest.createdAt ?? new Date().toISOString())
+  const raw = Buffer.from(JSON.stringify(manifest) + '\n')
+  check(raw.length <= jsonLimit, 'metadata-size')
+  if (previous) check(isDeepStrictEqual(previous.manifest, manifest), 'conflict')
+  const sourceData = await inspectRelease(root, from.release)
+  if (previous) {
+    if (dryRun) return { status: 'sufficient', peak: 0, reused: true }
+    const trusted = expectedSha256 ?? previous.manifestSha256
+    return { ...await verifyRelease(context, trusted), reused: true }
+  }
+  const capacity = await releaseCapacity(context.root, input.binding.space, sourceData.tree, raw.length)
+  if (dryRun) return capacity
+  if (capacity.status !== 'sufficient') return { status: capacity.status, reason: 'capacity', capacity, candidates: [] }
+  try {
+    const writer = await bind(input)
+    check(writer.root === context.root && sameObject(rootStat, await info(writer.root)), 'changed')
+    const batch = await claim(writer)
+    await copyRelease(writer, batch, root, sourceData)
+    await sameBatch(writer, batch)
+    await inspectRelease(batch.target, from.release)
+    await put(writer, batch, 'manifest.json', raw)
+    const fresh = await bind(input)
+    await sameBatch(fresh, batch)
+    return { ...await verifyRelease(fresh, digest(raw)), reused: false, capacity }
+  } catch (error) { return { ...failure(error), capacity } }
+}
+
 export async function readAsset(input) {
   try {
     preview(input.identity)
+    if (input.identity.kind === 'releases') {
+      check(input.legacy !== undefined || hash(input.expectedSha256), 'expected-digest')
+      return await verifyRelease(await bind(input), input.expectedSha256, input.legacy)
+    }
     return await verify(await bind(input), input.expectedSha256)
   } catch (error) { return failure(error) }
 }
@@ -370,9 +872,10 @@ async function measure(root, space, materials, manifest) {
 export async function archive(input) {
   let capacity
   try {
-    if (Array.isArray(input.materials) && !input.materials.length) return { status: 'no-assets' }
+    if (input.identity?.kind !== 'releases' && Array.isArray(input.materials) && !input.materials.length) return { status: 'no-assets' }
     preview(input.identity)
     const context = await bind(input)
+    if (input.identity.kind === 'releases') return await archiveRelease(input, context)
     const location = await target(context)
     const occupied = await statIfPresent(location.target)
     const previous = occupied ? await verify(context, input.expectedSha256) : null
@@ -408,7 +911,8 @@ export async function archive(input) {
 export async function queryAssets(input) {
   try {
     const { group } = input
-    const field = group?.kind === 'evidence' ? 'runId' : 'restorePointId'
+    const releases = group?.kind === 'releases'
+    const field = releases ? 'artifactVersion' : group?.kind === 'evidence' ? 'runId' : 'restorePointId'
     check(record(group) && !Object.hasOwn(group, field), 'group')
     const probe = { ...group, [field]: randomUUID() }
     preview(probe)
@@ -420,13 +924,14 @@ export async function queryAssets(input) {
         const identity = { ...group, [field]: id }
         try {
           preview(identity)
-          entries.push({ id, ...await verify({ ...context, identity }) })
+          const entry = { ...context, identity }
+          entries.push({ id, ...await (releases ? verifyRelease(entry) : verify(entry)) })
         } catch (error) {
           entries.push({ ...failure(error), ...(label(id) && { id }) })
         }
       }
     }
-    return { status: entries.every(entry => entry.receipt) ? 'complete' : 'partial', entries }
+    return { status: entries.every(entry => entry.receipt || entry.status === 'inspected') ? 'complete' : 'partial', entries }
   } catch (error) { return failure(error) }
 }
 
@@ -438,6 +943,7 @@ export async function previewRetention(input) {
     const query = await queryAssets(input)
     if (!query.entries) return { ...query, candidates }
     const backups = input.group.kind === 'backups'
+    const releases = input.group.kind === 'releases'
     const { reviews = [], protectedPoint, requireRecovery = true, newPointId } = input
     check(Array.isArray(reviews) && typeof requireRecovery === 'boolean', 'policy')
     const orders = new Set()
@@ -454,6 +960,8 @@ export async function previewRetention(input) {
         check(exact(review, ['id', 'sha256', 'holds', 'order', ...(updated ? ['recovery'] : [])]) &&
           size(review.order) && review.order > 0 && !orders.has(review.order), 'confirmation')
         orders.add(review.order)
+      } else if (releases && Object.hasOwn(review, 'retireRef')) {
+        check(exact(review, ['id', 'sha256', 'holds', 'retireRef']) && reference(review.retireRef), 'retirement')
       } else {
         check(exact(review, ['id', 'sha256', 'holds', 'retainUntil']) &&
           timestamp(review.retainUntil), 'expiry')
@@ -468,7 +976,7 @@ export async function previewRetention(input) {
       const { id, receipt, integrity, retrieval } = entry
       const review = byId.get(id)
       const reasons = [...(review?.holds ?? [])]
-      const confirmed = !!receipt && !!review && review.sha256 === receipt.sha256
+      const confirmed = !!review && review.sha256 === (releases ? entry.manifestSha256 : receipt?.sha256)
       if (!confirmed) reasons.push(entry.reason ?? 'unconfirmed')
       if (protectedPoint && protectedPoint.id === id) reasons.push('protected-' + protectedPoint.name)
       if (!backups && confirmed && Date.parse(review.retainUntil) > Date.now()) reasons.push('unexpired')
@@ -505,7 +1013,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     for await (const chunk of process.stdin.setEncoding('utf8')) json += chunk
     const result = await actions[action](JSON.parse(json))
     process.stdout.write(JSON.stringify(result) + '\n')
-    if (!['confirmed', 'simulated-confirmed', 'complete', 'sufficient', 'preview', 'no-assets'].includes(result.status)) {
+    if (!['confirmed', 'simulated-confirmed', 'complete', 'sufficient', 'preview', 'no-assets', 'legacy-verified'].includes(result.status)) {
       process.exitCode = 1
     }
   } catch {

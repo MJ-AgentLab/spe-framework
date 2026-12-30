@@ -1,10 +1,10 @@
 # 工程资产中心（EAC）
 
-个人与团队项目从 PROJECT 查存储选择、批准根别名、配置来源和责任人。从[执行批次索引](local-assets.md#将证据保存在工作树外)取回执，或按环境与资产别名查找恢复点。本规则管理正式证据和按需备份。执行过程、失败现场、临时日志和脚本留在原批次。无需另建中心索引、数据库或定时任务。
+个人与团队项目从 PROJECT 查存储选择、批准根别名、配置来源和责任人。从[执行批次索引](local-assets.md#将证据保存在工作树外)取回执，或按环境与资产别名查找恢复点。本规则管理正式证据、按需备份和个人单主线项目可选的[工程制品](#工程制品)。执行过程、失败现场、临时日志和脚本留在原批次。无需另建中心索引、数据库或定时任务。
 
 ## 1. 选择位置与材料
 
-默认提供 EAC，初始化只选 Local 或 Remote。未回答时建议 Local，待项目确认。个人和团队选择 Local 时，优先复用已有合格的项目专属树外根。没有可复用的根时，按核实后的布局推荐位置，便于回收工作树后仍能按原回执读回。
+默认提供 EAC，位置单选 Local 或 Remote。未回答时建议 Local，待项目确认。个人和团队选择 Local 时，优先复用已有合格的项目专属树外根。没有可复用的根时，按核实后的布局推荐位置，便于回收工作树后仍能按原回执读回。
 
 | 实际布局 | 默认推荐的 Local 根 |
 |---|---|
@@ -17,6 +17,7 @@
 |---|---|---|
 | Evidence | `evidence/<environment>/<work-id>/<run-id>` | 必要验收报告、审查结论、唯一证明和不可重建原件。沿用执行身份。 |
 | Backup | `backups/<environment>/<asset-type>/<asset-id>/<restore-point-id>` | 有恢复价值的资产或受控引用。恢复点可独立于工作批次，记录依赖和恢复方法。 |
+| Release | `releases/<artifact-id>/<artifact-version>` | 可信来源的插件目录或镜像 TAR 及适用的包外回执。 |
 
 环境沿用统一小写标识。每段只用一个安全标识，保留合法大小写。缺项、混用、点段、分隔符、设备名、绝对路径和混淆碰撞均停止。用 `eac-paths.mjs` 的 `relativeAssetPath(identity)` 预览，例如 `evidence/dev/EAC-01/run-01` 与 `backups/dev/database/DB-A/rp-01`。每批只有一份 `manifest.json` 及必要材料。切换位置、增加环境或资产时复核受影响的绑定、权限、预算和恢复责任。新批次用新根，旧回执及旧 DMG 的 `evidence/` 沿原根、原路径读回，不迁移或替换前缀。
 
@@ -26,7 +27,7 @@
 
 ### 首次封存前核定 Local 根
 
-首次有获准材料时由项目负责人核定。此后每次新写前，执行者从当前有效的项目依据复核以下条件，适用于证据和备份。无材料或只预览时不征求风险接受。
+首次有获准材料时由项目负责人核定。此后每次新写前，执行者从当前有效的项目依据复核以下条件，适用于证据、备份和制品。无材料或只预览时不征求风险接受。
 
 1. **核对边界。** 对照独立的项目记录和[工作树登记](local-assets.md#将证据保存在工作树外)，核实项目容器或仓库根、实际工作树和公共 Git 目录。候选根不得与 Git 管理区、任何工作树、待回收区或其他项目互相包含。拒绝歧义路径、链接、联接点和网络位置。
 2. **分别核实有效权限。** 查根本身允许哪些主体读写，再查父目录是否允许未获授权的主体删除或替换该根。仅限制根的访问无法排除父级风险。任一处权限未知时暂停新写，不自动修改权限。
@@ -57,9 +58,9 @@
 
 | 动作 | 输入和观察 |
 |---|---|
-| `archive` | 批准绑定、完整 `identity`、元数据及 `materials`。空列表返回 `no-assets`。新写先预检并独占创建，逐项写入并核对，最后封存清单。 |
+| `archive` | 批准绑定、完整 `identity`、元数据及 `materials`，制品改用获准的 `source`。证据或备份的空列表返回 `no-assets`。新写先预检并独占创建，逐项写入并核对，最后封存清单。 |
 | `readAsset` | 同一绑定和身份。持有回执时传 `expectedSha256` 校对清单，再逐件取回核实。可从同一仓库的另一工作树调用。 |
-| `queryAssets` | 将 `identity` 换为去掉 `runId` 或 `restorePointId` 的 `group`。只查该组的实际目录和清单。逐项返回 `entries`，缺件或不符时报告 `partial`。 |
+| `queryAssets` | 将 `identity` 换为去掉 `runId`、`restorePointId` 或 `artifactVersion` 的 `group`。只查该组的实际目录和清单。逐项返回 `entries`，缺件或不符时报告 `partial`。 |
 | `preflight` | 用同一单位试算预算、峰值与缺口。独立试算不写入，也不授予写权限。 |
 | `previewRetention` | 按组重新读回，结合复核记录列出候选与保护原因。仅预览。 |
 
@@ -92,10 +93,59 @@ const list = await queryAssets({ ...base, group })
 
 工具核对实际工作树、当前 Git 目录、公共管理区 `commonDir`、所有关联工作树和明确列出的待回收区 `pendingRemoval`。没有待回收区时传空数组。根必须已存在且与排除区互不包含。每次读写用共享解析器复核边界，拒绝链接、联接点、材料硬链接和越界。只在核实父级后按需创建子目录。
 
-- 直接生成只用于 Local。工具面向小型合成材料，在内存中核对字节。`{ name, text }` 在独占批次内生成一份 UTF-8 原件。`name` 是单个文件名，不能与清单、设备名或同批文件重名，拒绝尾点与大小写碰撞。
+- 以下证据和备份的直接生成只用于 Local。该路径面向小型合成材料，在内存中核对字节。`{ name, text }` 在独占批次内生成一份 UTF-8 原件。`name` 是单个文件名，不能与清单、设备名或同批文件重名，拒绝尾点与大小写碰撞。
 - 从来源封存用 `{ name, source: 'report' }`，在 `binding.sources.report` 提供 `{ approved: true, path }`，指向目标根外的获准普通文件。模拟 Remote 将两处 `assetStorage` 设为 `remote`，使用对应别名和独立的 `binding.root`，在绑定中另给 `simulated: true` 和已存在的本地根绝对路径 `localRoot`。保留本地来源。
 - 受控引用用 `{ name, reference: 'build', version, sha256 }`，在 `binding.sources.build` 提供 `{ approved: true, path, version, sha256 }`。每次都实际打开本地材料，核对版本和 SHA-256，只保存引用。不可用或不符时停止。持久引用的真实路径在 `pendingRemoval` 内时，新封存在建批前以 `reference-pending-removal` 拒绝。普通 `source` 可从待回收区复制出独立原件。
 - 备份身份示例为 `{ kind: 'backups', environment: 'dev', assetType: 'database', assetId: 'DB-A', restorePointId: 'rp-01' }`。另传 `backup: { dependencies: ['demo-v1'], method: 'restore-demo', recovery: 'unknown' }`。有独立恢复证据时用 `passed` 或 `failed`，并给 `proof` 引用。
+
+### 工程制品
+
+个人单主线项目按[初始化与既有项目接入](../../supporting-library/skills/bootstrap-project/SKILL.md#工程制品可选)确认要保留的类型，复用已核准的位置。没有选择时沿用原有证据和备份入口，不生成制品配置、专用工具或目录。构建方交付成品和可信来源，项目负责目标平台合规、隔离复测与接受。源码发布按 [GitHub Release](../collaboration/README.md#5-github-release) 另行处理。这里不安排通用构建、安装、分发部署、组织级治理或清理作业。数据库备份仍用恢复点。
+
+项目根、`artifactId` 和 `artifactVersion` 唯一定位交付物。独立制品或独立交付的平台变体用不同 ID，不用类型、环境或调用者区分同一路径。`identity` 恰含 `kind: 'releases'` 与上述两个字段。`group` 只含 `kind`、`artifactId`。每版独占一个目录，保存原载荷、适用的包外回执和最后封存的 `manifest.json`。项目在根外原任务索引保留取件记录和摘要，迁移或回收工作树后仍按原根取件。
+
+**可信输入。** 在原绑定的 `sources` 中批准一个专属来源目录，`path` 与目标根互不包含。来源目录只放本版载荷及适用的包外回执，禁止链接、硬链接、空目录、设备名、点段、路径别名、大小写或规范化碰撞。执行者从独立可信记录取得该目录的 `release` 参数，核对实际版本、源提交、构建与验收依据。勿用待验目录反算预期值。批准来源目录意味着允许逐件读取并保留其中全部材料，先排除敏感信息。
+
+| `release` 字段 | 取值和核对对象 |
+|---|---|
+| `artifactId`、`artifactVersion`、`type` | 前两项与路径身份逐字一致。类型为 `agent-plugin` 或 `docker-image`。 |
+| `sourceCommit`、`acceptanceRef` | 非全零的 40 或 64 位小写十六进制完整源提交，与调用参数 `version` 相同。验收引用指向同提交的条件或受控记录。可附 `sourceVersion` 和 `releaseRef`，分别记录可用的源码版本与发布依据。引用用无值标识路径或由这些标识组成的 HTTPS 地址。 |
+| `materials` | 第一项是插件目录或镜像 TAR，第二项仅在有包外回执时提供。每项恰含 `{ name, size, sha256 }`。名称为来源目录的直接子项，大小为逻辑字节数，文件摘要为原始字节 SHA-256 的 64 位小写十六进制。插件目录的计算方法见下文。 |
+| 插件另给 `format`、`manifestSha256` | `portable-v1` 对应根 `plugin.json` 原始字节，`spc-v1` 对应 SPE 的 `spc-manifest.json` 原始字节。保留同版验证器来源，独立核验插件原生格式。 |
+| 镜像另给 `imageId`、`platform`、`exportRef` | 分别为 `sha256:<64 位小写十六进制>`、`os/architecture[/variant]`、导出依据。有仓库 digest 时另给 `repoDigest`，形式为 `repository@sha256:…`，由项目核实与该次导出的关系。 |
+
+**Skills-only Agent Plugin。** 按 Agent Plugins 1.0.0 的便携布局核对 `<artifactId>/plugin.json` 的 `name`、`version`，以及 `skills/<名称>/SKILL.md` 和所需资源。若声明 `$schema`，须为该版插件 schema。使用默认 skills 目录，逐项核实没有其他能力入口。市场内容与发布要求由构建方和分发方负责。通用取件不要求 SPE 的 SPC 格式、MIT、LICENSE、图标、长描述、README、CHANGELOG 或 Skill UI 元数据。已经交付的文件全部计入完整性核验。源码压缩包不能充当插件目录。
+
+目录 `size` 是全部普通文件字节之和。对每个文件按键序生成 `{ path, size, sha256 }`，路径相对包根，分隔符为 `/`，按 JavaScript 字符串升序排序。对整个记录数组用 `JSON.stringify(records, null, 2) + '\n'` 的 UTF-8 字节计算 SHA-256，包含原生清单自身。目录摘要、原生清单摘要、包外回执文件摘要和 EAC 外层清单摘要分别核对。包根有 `spc-manifest.json` 或同级回执名为 `spc-receipt.json` 时，须走 `spc-v1`，不得改报便携格式。核对实际公开 Skill 集合与 `exposedSkills` 一致，SPE 只公开 `bootstrap-project`。另核对同级 `spc-receipt.json` 八字段及原字节，按原生清单逐项比对来源、验收引用和文件记录。外层不另存包内文件表。
+
+**Docker Image。** 接受单镜像、未压缩的 Docker save TAR，含 `manifest.json`、配置和所列各层。先核整件字节数及 SHA-256，再只读检查 USTAR 文件、目录、头校验与结束块，按配置原始字节核对镜像 ID，按配置字段核对实际平台。按路径段核对显式和隐式目录，拒绝目录大小写冲突、重名成员及文件与父目录碰撞。显式目录可先于或晚于自己的子项。扩展头、链接、多镜像及未知布局停止并保留原件。控制 JSON 单件上限 4 MiB。工具不解包、不连接 Docker。目标项目获准后隔离加载，核实镜像 ID、平台和实际运行实例，再按同版条件复测。不得从 TAR 摘要推导镜像身份或业务结果。
+
+**调用。** 沿用前例的 `base`，在单独作用域运行。下例的 `release` 由构建方的独立取件记录提供。`stagingRoot` 是已批准的专属来源目录，`space` 按下节给值。制品只用 `source` 选择整版输入，不传顶层 `materials`。可在源码检出中运行 `node --test tests/eac-releases.test.mjs` 复验两类合成材料及反例。
+
+```js
+import { archive, preflight, previewRetention, queryAssets, readAsset } from './supporting-library/automation/eac.mjs'
+
+const { artifactId, artifactVersion, sourceCommit } = release
+const group = { kind: 'releases', artifactId }
+const identity = { ...group, artifactVersion }
+const input = {
+  ...base, identity, source: 'bundle', version: sourceCommit, sourceRef: 'BUILD/run-01',
+  owner: 'Maintainer', limitations: ['synthetic'], approvedMaterials: true,
+  binding: { ...base.binding, space, sources: { bundle: { approved: true, path: stagingRoot, release } } },
+}
+const estimate = await preflight(input)
+if (estimate.status !== 'sufficient') throw Error(estimate.status)
+const saved = await archive(input)
+if (saved.status !== 'confirmed') throw Error(saved.status)
+// 保存 saved.receipt 到根外。独立取件时从该记录取得 trustedReceipt。
+const checked = await readAsset({ ...base, identity, expectedSha256: trustedReceipt.sha256 })
+const list = await queryAssets({ ...base, group })
+const preview = await previewRetention({ ...base, group, reviews })
+```
+
+工具按块复制、计算摘要并重开目标核验，核对前后对象与目录内容，最后写入 `schema: 2` 的外层清单，再从目标完整复读。外层 `release` 保存类型和来源依据，`materials` 保存材料记录，`readback` 标明核验方法。相同输入仅复核，失败保留来源和现场。`readAsset` 必须传根外可信的 `expectedSha256`，从返回的材料名和版本目录定位原件，核对原项目、绑定、身份、来源和全部摘要。`queryAssets` 仅列实际版本和检查结果，`inspected` 与 `manifestSha256` 不签发取件回执。
+
+**旧件只读。** 仅为已知 SPE PSA 0.2.0 提供显式 `readAsset` 兼容输入 `legacy: { format: 'psa-0.2.0', receipt }`，传入独立可信的八字段旧回执，另用原提交验证器核对。限定原项目、Local 根别名、路径、已知来源、验收引用和原包规模。成功为 `legacy-verified`，不写清单、不签发新回执。无外层清单时，常规取件和再次封存均报告中断，组查询报告 `partial`。新旧件共存时同组保留预览受阻，按旧依据单独复读，不能据此释放其他版本。
 
 ### 正式引用与重试
 
@@ -108,6 +158,10 @@ const list = await queryAssets({ ...base, group })
 ## 3. 空间预检与滚动保留
 
 每个新批次在写入前按批准根用 `statfs` 实测可用字节。实测与批准上限 `available` 取小，扣除系统及其他工作的余量 `reserve`，最低为零，再与项目剩余配额 `quotaRemaining` 取小。未设配额可省略该字段。`space` 各值均为非负安全整数。暂存 `staging` 和核验副本 `verification` 必须给出，无额外磁盘副本时均为零。峰值只计新增材料、清单及同时存在的暂存和核验副本。已占空间与受控引用的原件不重复计入。
+
+**制品的分卷峰值。** 数值试算可加 `overhead`。制品用完整封存参数调用 `await preflight(input)`，只读实测。实际 `archive` 再核一次。主卷以 `binding.root` 定位，`binding.space` 除上述字段还须明确 `overhead`，填写经核实的额外文件系统开销。工具另按实测 `bsize` 逐文件向上取整，计入包外回执与外层清单，并为 releases、制品 ID、版本和载荷各级目录各预留一个分配单位，已存在的父级也保守预留。结果中 `allocation` 是这部分补量，已含在返回的 `overhead` 中。实际目录索引或元数据开销更大时，事先在输入补足。未知不填零。
+
+同卷暂存与核验副本按分配字节合并到该卷。异卷用 `space.otherVolumes` 数组，每卷一项，含已存在的批准目录 `path` 及同样的预算字段。按实际卷号去重，同卷多行、不可用卷、未知、溢出或任何一卷不足均在创建目录前停止。逐卷核对 `gap`。勿跨卷相抵或预支清理空间。
 
 在框架根用 PowerShell 单独试算，下例预算 100、峰值 110、缺口 10，预期返回 `insufficient` 和退出码 1。
 
@@ -125,6 +179,8 @@ const list = await queryAssets({ ...base, group })
 3. 例如 `rp-01`、`rp-02`、`rp-03` 依次确认，只有超窗且无保护的 `rp-01` 可列入 `candidates`。给它设置具名保护或引用后，候选为空。每项判断见 `points` 和 `reasons`。
 
 **证据。** 使用项目保留期，复核项为 `{ id, sha256, retainUntil, holds }`。`retainUntil` 使用 UTC ISO 时间，如 `2030-01-01T00:00:00.000Z`。仅到期且无保护的材料可列候选。验收中、唯一、审计及法定保留分别可标 `acceptance`、`unique`、`audit`、`legal`。不套用备份窗口。
+
+**制品。** 按 `group` 和项目决定提供逐版 `reviews`，用根外回执摘要关联。每项为 `{ id, sha256, holds, retainUntil }`，或将到期时间换成明确满足项目淘汰条件的依据 `retireRef`。项目核对现用、正式验收、引用、唯一、锁定、在写、未确认及其他保护，任一项成立就记入 `holds`。只有逐项确认无保护才可传空数组。缺证时省略该项，版本留存。清单摘要不符或无独立复核的版本标为 `unconfirmed`，组内缺件或中断时冻结整组。仅到期或已有淘汰依据且无保护才列候选，逐版查看 `points[].reasons`，不套用最近两点规则。
 
 `previewRetention` 只返回预览或拒绝原因，不执行删除。回收工作树的权限不延伸到工程资产。真实处置须由项目另行确定授权、范围和复核方法。
 

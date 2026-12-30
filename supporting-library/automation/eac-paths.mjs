@@ -3,12 +3,13 @@ import path from 'node:path'
 
 const evidence = ['kind', 'environment', 'workId', 'runId']
 const backups = ['kind', 'environment', 'assetType', 'assetId', 'restorePointId']
+const releases = ['kind', 'artifactId', 'artifactVersion']
 const device = /^(?:con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]|conin\$|conout\$) *(?:\.|$)/i
 
 // Identity is independent of placement. Never slugify, trim or silently fold a supplied ID.
 export function relativeAssetPath(identity) {
   const kind = identity?.kind
-  const fields = kind === 'evidence' ? evidence : kind === 'backups' ? backups : null
+  const fields = kind === 'evidence' ? evidence : kind === 'backups' ? backups : kind === 'releases' ? releases : null
   if (!fields || typeof identity !== 'object' || Reflect.ownKeys(identity).length !== fields.length ||
       !fields.every(field => Object.hasOwn(identity, field))) {
     throw new TypeError('Expected exactly one complete EAC identity')
@@ -69,6 +70,17 @@ function contains(parent, child) {
 
 function comparisonKey(name) {
   return name.normalize('NFKC').replace(/[. ]+$/, '').toUpperCase()
+}
+
+// Never derive file paths from an unverified manifest or TAR member.
+export function portableSegment(name) {
+  return typeof name === 'string' && name.length > 0 && name.length <= 255 &&
+    !/[\x00-\x1f<>:"/\\|?*\uFFFD]|[. ]$/.test(name) && !device.test(name) &&
+    name.normalize('NFKC') === name && !/^\.git$/i.test(name)
+}
+
+export function portableNames(names) {
+  return names.every(portableSegment) && new Set(names.map(comparisonKey)).size === names.length
 }
 
 // Caller supplies the complete exclusion set and rechecks before writing and reading.
