@@ -53,7 +53,7 @@ node supporting-library/skills/bootstrap-project/scripts/draft.mjs questions hos
 node supporting-library/skills/bootstrap-project/scripts/draft.mjs draft hosting=github workspace=bare governance=full assetStorage=remote remoteRegistry=yes remoteTypes=server
 ```
 
-在目标 PROJECT 保留一处位置参数、无值配置来源引用、责任人及状态。实际路径与访问配置留在本机受控位置。旧稿按原文补缺，已有手写配置沿用[维护步骤](../maintain-docs/SKILL.md#工程资产中心)。Remote 缺登记或授权时标待配置，复用下表及原授权依据。未确认根、预算与权限前不写入。无材料不创建空目录或作业。
+在目标 PROJECT 保留一处位置参数、无值配置来源引用、责任人及状态。核对项目实际执行环境、容量预算、工作批次上限与正式资产预留依据。实际路径与访问配置留在本机受控位置。旧稿按原文补缺，已有手写配置沿用[维护步骤](../maintain-docs/SKILL.md#工程资产中心)。Remote 缺登记或授权时标待配置，复用下表及原授权依据。未确认根、预算与权限前不写入。无材料不创建空目录或作业。
 
 ### 工程制品（可选）
 
@@ -218,7 +218,9 @@ if ($LASTEXITCODE -ne 0) { throw '停止写入，核对目标' }
 文档按 `standards/documentation/README.md` 维护。按需选用 `supporting-library/templates/` 下的
 `CONSTITUTION.md`、`PROJECT.md`、`INTENT.md`、`DESIGN.md`、`PLAN.md`。
 配置、脚本、执行批次和运行产物按 `standards/documentation/local-assets.md` 归属。
-正式证据、恢复点和已选制品按 `standards/documentation/engineering-assets.md` 定位，使用 `supporting-library/automation/eac.mjs` 读回。
+从 PROJECT 核对实际环境、批准根和预算，从任务核对 Work ID 和批次号。
+按 `standards/documentation/engineering-assets.md` 使用 `supporting-library/automation/eac.mjs`。
+有输出才用 `createRun` 建批。交付时核对 Git 正本，按同批次封存必要证据，凭根外回执复读。恢复点和已选制品沿用各自入口。
 收到需求读 `supporting-library/skills/intake-requirement/SKILL.md`，实施和恢复读 `supporting-library/skills/execute-task/SKILL.md`。
 文档变化读 `supporting-library/skills/maintain-docs/SKILL.md`，交付核验读 `supporting-library/skills/verify-delivery/SKILL.md`。
 在目标项目根用 Node 运行 SPE 的 `supporting-library/automation/check-docs.mjs`，传入目标根和各入口的相对路径。

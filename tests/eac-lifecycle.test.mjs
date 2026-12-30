@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { archive, queryAssets, readAsset } from '../supporting-library/automation/eac.mjs'
+import { archive, createRun, previewRetention, queryAssets, readAsset } from '../supporting-library/automation/eac.mjs'
 
 const tool = fileURLToPath(new URL('../supporting-library/automation/eac.mjs', import.meta.url))
 const group = { kind: 'evidence', environment: 'dev', workId: 'EAC-01' }
@@ -85,6 +85,284 @@ function stopped(result, status, reason) {
   if (reason) assert.equal(result.reason, reason)
   assert.equal(result.receipt, undefined)
 }
+
+function runRequest({ binding, project, confirmed, rootAlias, assetStorage, worktree, version, owner }) {
+  return {
+    project, confirmed, rootAlias, assetStorage, worktree, version, owner, approvedMaterials: true,
+    identity: { ...identity, kind: 'runs' }, directories: ['logs', 'outputs'], outputBytes: 65536,
+    binding: { ...binding, formalReserve: 100000, space: { ...binding.space, available: 500000, quotaRemaining: 400000 } },
+  }
+}
+
+function evidenceRequest(run, created, runSource = 'outputs/report.txt', sha256 = digest(text)) {
+  const material = { name: 'report.txt', runSource, sha256 }
+  return {
+    ...run, identity, sourceRef: created.indexRef, limitations: ['synthetic'], materials: [material],
+    binding: { ...run.binding, runIndexSha256: created.indexSha256,
+      sources: { [material.name]: { approved: true, runSource, sha256 } } },
+  }
+}
+
+test('EAF · 从按需批次复制获准原件，按根外回执跨树复读，原批次不参与正式查询和保留', async t => {
+  const { local, root, other, dir } = fixture(t)
+  const run = runRequest(local)
+  const absent = cli(run.worktree, 'createRun', { ...run, directories: [], outputBytes: 0 })
+  assert.deepEqual(absent, { status: 'no-assets' })
+  assert.deepEqual(readdirSync(root), [])
+  const created = cli(run.worktree, 'createRun', run)
+  assert.equal(created.status, 'created')
+  assert.equal(created.relativePath, 'runs/dev/EAC-01/run-01')
+  assert.equal(created.indexRef, created.relativePath + '/index.json')
+  assert.equal(created.capacity.formalReserve, run.binding.formalReserve)
+  assert.ok(created.capacity.peak > run.outputBytes + run.binding.formalReserve)
+  const batch = path.join(root, created.relativePath)
+  const index = readFileSync(path.join(root, created.indexRef))
+  assert.equal(digest(index), created.indexSha256)
+  assert.equal(index.includes(root), false)
+  assert.deepEqual(JSON.parse(index).identity, run.identity)
+  assert.deepEqual(readdirSync(batch).sort(), ['index.json', 'logs', 'outputs'])
+  writeFileSync(path.join(batch, 'logs/step.log'), 'step 1')
+  writeFileSync(path.join(batch, 'outputs/report.txt'), text)
+  stopped(await createRun(run), 'failed', 'conflict')
+  stopped(await archive({ ...run, materials: [] }), 'failed', 'identity')
+  stopped(await readAsset(run), 'failed', 'identity')
+  const query = { ...run, group: { ...group, kind: 'runs' } }
+  stopped(await queryAssets(query), 'failed', 'identity')
+  assert.deepEqual((await previewRetention(query)).candidates, [])
+  const request = evidenceRequest(run, created)
+  const saved = cli(other, 'archive', request)
+  assert.equal(saved.status, 'confirmed')
+  const { unit, peak, manifest } = saved.capacity
+  assert.equal(peak, (5 + Math.ceil(manifest / unit)) * unit)
+  assert.equal(saved.manifest.runIndexSha256, created.indexSha256)
+  assert.deepEqual(saved.manifest.materials, [{ ...request.materials[0], size: Buffer.byteLength(text) }])
+  assert.deepEqual(readdirSync(dir).sort(), ['manifest.json', 'report.txt'])
+  assert.equal(readFileSync(path.join(dir, 'report.txt'), 'utf8'), text)
+  assert.deepEqual(readFileSync(path.join(root, created.indexRef)), index)
+  stopped(await readAsset(request), 'failed', 'expected-digest')
+  stopped(await archive(request), 'failed', 'expected-digest')
+  const expectedSha256 = saved.receipt.sha256
+  assert.equal((await archive({ ...request, expectedSha256 })).reused, true)
+  const lookup = { ...local, worktree: other, expectedSha256 }
+  renameSync(batch, batch + '-retained')
+  assert.deepEqual(cli(other, 'readAsset', lookup).receipt, saved.receipt)
+  stopped(await readAsset({ ...lookup, expectedSha256: '0'.repeat(64) }), 'failed', 'manifest-digest')
+  const list = await queryAssets({ ...lookup, group })
+  assert.equal(list.status, 'complete')
+  assert.equal(list.entries[0].status, 'inspected')
+  assert.equal(list.entries[0].receipt, undefined)
+  const reviews = [{ id: identity.runId, sha256: expectedSha256, retainUntil: '2000-01-01T00:00:00.000Z', holds: [] }]
+  assert.deepEqual((await previewRetention({ ...lookup, group, reviews })).candidates, [identity.runId])
+})
+
+test('EAF · 批次核准根、授权、目录与预算，保留正式空间，缺额或中断不接管现场', async t => {
+  const { local, root } = fixture(t)
+  const run = runRequest(local)
+  const { binding } = run
+  for (const directories of [['scripts', 'scripts'], ['../out'], ['Logs'], ['evidence'], [], null]) {
+    stopped(await createRun({ ...run, directories }), 'failed', 'outputs')
+  }
+  stopped(await createRun({ ...run, approvedMaterials: false }), 'pending-configuration')
+  stopped(await createRun({ ...run, version: '0'.repeat(40) }), 'failed', 'metadata')
+  const create = changes => createRun({ ...run, binding: { ...binding, ...changes } })
+  stopped(await create({ root: local.worktree }), 'failed', 'boundary')
+  stopped(await create({ approved: false }), 'pending-configuration')
+  stopped(await create({ space: local.binding.space }), 'pending-configuration', 'quota')
+  stopped(await create({ formalReserve: undefined }), 'pending-configuration', 'formal-reserve')
+  for (const key of ['available', 'quotaRemaining']) {
+    const { capacity, status } = await create({ space: { ...binding.space, [key]: binding.formalReserve + run.outputBytes } })
+    assert.equal(status, 'insufficient')
+    assert.ok(capacity.gap > 0)
+  }
+  assert.deepEqual(readdirSync(root), [])
+  const open = fs.open
+  const fault = t.mock.method(fs, 'open', async (file, ...args) => {
+    if (path.basename(file) === 'index.json' && args[0] === 'wx') throw Object.assign(Error(), { code: 'EINTR' })
+    return open(file, ...args)
+  })
+  stopped(await createRun(run), 'interrupted')
+  fault.mock.restore()
+  stopped(await createRun(run), 'failed', 'conflict')
+  assert.deepEqual(readdirSync(path.join(root, 'runs/dev/EAC-01/run-01')).sort(), ['logs', 'outputs'])
+})
+
+test('EAF · 只接受本项目原绑定和同批索引，拒绝改来源、改摘要、跨批和冒充原件', async t => {
+  const { local, root, second, dir } = fixture(t)
+  const run = runRequest(local)
+  const created = await createRun(run)
+  const request = evidenceRequest(run, created)
+  const { binding } = request
+  const index = path.join(root, created.indexRef)
+  const source = path.join(root, created.relativePath, 'outputs/report.txt')
+  writeFileSync(source, text)
+  writeFileSync(path.join(root, created.relativePath, 'logs/report.txt'), text)
+  const save = change => archive({ ...request, ...change })
+  stopped(await save({ binding: { ...binding, space: local.binding.space } }), 'pending-configuration', 'quota')
+  const quotaRemaining = 4 * created.capacity.unit
+  const limited = await save({ binding: { ...binding, space: { ...binding.space, quotaRemaining } } })
+  stopped(limited, 'insufficient')
+  assert.ok(limited.capacity.materials + limited.capacity.manifest < quotaRemaining && limited.capacity.gap > 0)
+  stopped(await save({ binding: { ...binding, sources: {} } }), 'pending-configuration', 'source')
+  stopped(await save({ binding: { ...binding, runIndexSha256: undefined } }), 'failed', 'run-index')
+  stopped(await save({ version: '0'.repeat(40) }), 'failed', 'run-context')
+  for (const change of [{ project: 'Other' }, { rootAlias: 'OTHER' }]) {
+    stopped(await save({ ...change, binding: { ...binding, ...change } }), 'failed', 'run-context')
+  }
+  stopped(await save({ identity: { ...identity, runId: 'run-02' } }), 'failed', 'run-index')
+  stopped(await save({ sourceRef: 'DMG/old' }), 'failed', 'run-index')
+  stopped(await save({ materials: local.materials }), 'failed', 'run-material')
+  const changed = evidenceRequest(run, created, 'logs/report.txt')
+  stopped(await save({ materials: changed.materials }), 'pending-configuration', 'source')
+  stopped(await archive(evidenceRequest(run, created, 'outputs/report.txt', digest('wrong'))), 'failed', 'source-digest')
+  for (const file of ['outputs/../logs/report.txt', 'outputs//report.txt', 'outputs/./report.txt',
+    'outputs/../../run-02/report.txt', 'outputs/file:stream', 'logs\\report.txt', 'outputs/CON', 'index.json',
+    'outputs/NUL.txt', 'temp/report.txt', '/tmp/report.txt', 'C:/report.txt']) {
+    stopped(await archive(evidenceRequest(run, created, file)), 'failed', 'run-material')
+  }
+  stopped(await archive(evidenceRequest(run, created, 'outputs/Report.txt')), 'failed', 'run-path')
+  const alias = { approved: true, path: source, version: local.version, sha256: digest(text) }
+  for (const entry of [{ source: 'report' }, { reference: 'report', version: local.version, sha256: digest(text) }]) {
+    stopped(await archive({ ...local, binding: { ...local.binding, sources: { report: alias } },
+      materials: [{ name: 'report.txt', ...entry }] }), 'failed', 'source-overlap')
+  }
+  const copy = path.join(second, created.relativePath)
+  mkdirSync(path.join(copy, 'outputs'), { recursive: true })
+  writeFileSync(path.join(copy, 'index.json'), readFileSync(index))
+  writeFileSync(path.join(copy, 'outputs/report.txt'), text)
+  stopped(await save({ binding: { ...binding, root: second } }), 'failed', 'run-context')
+  assert.equal(existsSync(path.join(second, 'evidence')), false)
+  writeFileSync(index, readFileSync(index, 'utf8') + ' ')
+  stopped(await archive(request), 'failed', 'run-index')
+  assert.equal(existsSync(dir), false)
+  assert.equal(readFileSync(source, 'utf8'), text)
+})
+
+test('EAF · 联接点、材料和索引硬链接不能用作同批来源，失败不写正式目录', async t => {
+  const { local, root, dir, source, pending } = fixture(t)
+  const run = runRequest(local)
+  const created = await createRun(run)
+  const batch = path.join(root, created.relativePath)
+  symlinkSync(pending, path.join(batch, 'outputs/alias'), 'junction')
+  stopped(await archive(evidenceRequest(run, created, 'outputs/alias/report.txt')), 'failed', 'unsafe-path')
+  linkSync(source, path.join(batch, 'outputs/report.txt'))
+  stopped(await archive(evidenceRequest(run, created)), 'failed', 'unsafe-path')
+  linkSync(path.join(root, created.indexRef), path.join(batch, 'logs/copied-index'))
+  stopped(await archive(evidenceRequest(run, created)), 'failed', 'unsafe-path')
+  assert.equal(existsSync(dir), false)
+  assert.equal(readFileSync(source, 'utf8'), text)
+})
+
+test('EAF R1 · 建批前及预检后都拒绝配对证据占用、残件和大小写碰撞', async t => {
+  const { local, root, dir } = fixture(t)
+  const run = runRequest(local)
+  const saved = await archive(local)
+  assert.equal(saved.status, 'confirmed')
+  const create = runId => createRun({ ...run, identity: { ...run.identity, runId } })
+  const parent = path.dirname(dir)
+  const partial = path.join(parent, 'run-02')
+  mkdirSync(partial)
+  writeFileSync(path.join(partial, 'partial.txt'), 'keep')
+  stopped(await create('run-01'), 'failed', 'conflict')
+  stopped(await create('run-02'), 'failed', 'conflict')
+  stopped(await create('RUN-02'), 'failed', 'boundary')
+  const statfs = fs.statfs
+  const late = path.join(parent, 'run-03')
+  t.mock.method(fs, 'statfs', async (...args) => {
+    const space = await statfs(...args)
+    mkdirSync(late)
+    return space
+  })
+  stopped(await create('run-03'), 'failed', 'conflict')
+  assert.equal(existsSync(path.join(root, 'runs')), false)
+  assert.deepEqual((await readAsset({ ...local, expectedSha256: saved.receipt.sha256 })).receipt, saved.receipt)
+  assert.equal(readFileSync(path.join(partial, 'partial.txt'), 'utf8'), 'keep')
+  assert.deepEqual(readdirSync(late), [])
+})
+
+test('EAF R2 · 基线清单的根外来源与新索引同名仍可原样复用，新批次拒绝合成正文', async t => {
+  const { local, root, dir } = fixture(t)
+  const sourceRef = 'runs/dev/EAC-01/run-01/index.json'
+  stopped(await archive({ ...local, sourceRef }), 'failed')
+  assert.deepEqual(readdirSync(root), [])
+  // 按 #59 基线 schema 1 构造已封存原件，避免由待测的 archive 自行生成历史对象。
+  const { project, rootAlias, assetStorage, version, owner, limitations } = local
+  const material = { name: 'report.txt', source: 'report' }
+  const raw = JSON.stringify({
+    schema: 1, project, rootAlias, assetStorage, simulated: false, identity, version, owner, sourceRef,
+    limitations, createdAt: '2026-01-01T00:00:00.000Z',
+    materials: [{ ...material, size: Buffer.byteLength(text), sha256: digest(text) }],
+    status: 'sealed', integrity: 'sha256', readback: 'reopen-and-compare',
+  }) + '\n'
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(path.join(dir, material.name), text)
+  const file = path.join(dir, 'manifest.json')
+  writeFileSync(file, raw)
+  const before = statSync(file).mtimeMs
+  const legacy = { ...local, sourceRef, materials: [material] }
+  for (const expectedSha256 of [undefined, digest(raw)]) {
+    const result = await archive({ ...legacy, expectedSha256 })
+    assert.equal(result.reused, true)
+    assert.equal(result.receipt.sha256, digest(raw))
+  }
+  stopped(await archive({ ...legacy, expectedSha256: '0'.repeat(64) }), 'failed', 'manifest-digest')
+  stopped(await archive({ ...local, sourceRef }), 'failed')
+  assert.equal(readFileSync(file, 'utf8'), raw)
+  assert.equal(statSync(file).mtimeMs, before)
+  assert.equal(existsSync(path.join(root, 'runs')), false)
+})
+
+test('EAF R2 · 已建批次不能改走根外复制、引用或合成正文抢占正式目录', async t => {
+  const { local, root, dir, home } = fixture(t)
+  const run = runRequest(local)
+  const created = await createRun(run)
+  const original = path.join(root, created.relativePath, 'outputs/report.txt')
+  writeFileSync(original, text)
+  const source = path.join(home, 'stable.txt')
+  writeFileSync(source, text)
+  const alias = { approved: true, path: source, version: local.version, sha256: digest(text) }
+  const binding = { ...local.binding, sources: { report: alias } }
+  for (const entry of [{ source: 'report' }, { reference: 'report', version: local.version, sha256: digest(text) }, { text }]) {
+    const materials = [{ name: 'report.txt', ...entry }]
+    stopped(await archive({ ...local, binding, materials }), 'failed', 'conflict')
+    stopped(await archive({ ...local, binding, materials, sourceRef: created.indexRef }), 'failed')
+  }
+  assert.equal(existsSync(dir), false)
+  assert.equal(readFileSync(original, 'utf8'), text)
+  assert.equal((await archive(evidenceRequest(run, created))).status, 'confirmed')
+})
+
+test('EAF R3 · 已核真实公共目录的等价写法共享同批绑定，换库仍拒绝', async t => {
+  const { local, root, other } = fixture(t)
+  const run = runRequest(local)
+  const created = await createRun(run)
+  writeFileSync(path.join(root, created.relativePath, 'outputs/report.txt'), text)
+  const input = evidenceRequest(run, created)
+  const { commonDir } = input.binding
+  const save = (commonDir, expectedSha256) => archive({
+    ...input, worktree: other, expectedSha256, binding: { ...input.binding, commonDir },
+  })
+  stopped(await save(root), 'failed', 'repository')
+  const result = await save(commonDir + path.sep)
+  assert.equal(result.status, 'confirmed')
+  const retry = await save(commonDir.replaceAll('\\', '/'), result.receipt.sha256)
+  assert.equal(retry.reused, true)
+  assert.deepEqual(retry.receipt, result.receipt)
+})
+
+test('EAF · 旧 runs 引用沿用根外来源和原回执，不按新索引解析', async t => {
+  const { local, remote } = fixture(t)
+  for (const site of [local, remote]) {
+    const legacy = { ...site, sourceRef: 'runs/EAC-01/dev/run-01/index.json',
+      materials: [{ name: 'report.txt', source: 'report' }] }
+    const result = await archive(legacy)
+    assert.equal(result.status, site === local ? 'confirmed' : 'simulated-confirmed')
+    assert.equal(result.manifest.sourceRef, legacy.sourceRef)
+    assert.equal(result.manifest.runIndexSha256, undefined)
+    assert.equal((await archive(legacy)).reused, true)
+    assert.deepEqual((await readAsset(legacy)).receipt, result.receipt)
+    assert.equal(existsSync(path.join(site.binding.root, 'runs')), false)
+  }
+})
 
 test('AC03 · CLI 直接生成，DMG 只留回执，换工作树按身份与摘要核对，组查询从清单派生', t => {
   const { local, dir, other, home, git, root } = fixture(t)

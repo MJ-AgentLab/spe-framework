@@ -73,10 +73,11 @@ function checkNames(items) {
   }
 }
 
-function checkMetadata({ version, owner, sourceRef, limitations, backup }, kind, sealed = false) {
+function checkMetadata({ version, owner, sourceRef, limitations, backup }, identity, sealed = false) {
   check(label(version) && label(owner) && typeof sourceRef === 'string' &&
-    sourceRef.split('/').every(label) && Array.isArray(limitations) && limitations.every(label), 'metadata')
-  if (kind !== 'backups') return check(backup === undefined, 'backup')
+    (sourceRef.split('/').every(label) || (identity.kind === 'evidence' && sourceRef === runIndexRef(identity))) &&
+    Array.isArray(limitations) && limitations.every(label), 'metadata')
+  if (identity.kind !== 'backups') return check(backup === undefined, 'backup')
   check(record(backup) && ['passed', 'failed', 'unknown'].includes(backup.recovery) &&
     exact(backup, ['dependencies', 'method', 'recovery', ...(backup.recovery === 'unknown' ? [] : ['proof']),
       ...(sealed ? ['retrieval'] : [])]) &&
@@ -87,11 +88,14 @@ function checkMetadata({ version, owner, sourceRef, limitations, backup }, kind,
 function makeManifest(context, input, materials, createdAt, sealed = false) {
   const { project, rootAlias, assetStorage, identity } = context
   const { version, owner, sourceRef, limitations, backup } = input
-  checkMetadata(input, identity.kind, sealed)
+  checkMetadata(input, identity, sealed)
   return {
     schema: 1, project, rootAlias, assetStorage, simulated: assetStorage === 'remote', identity,
     version, owner, sourceRef, limitations, createdAt, materials, status: 'sealed',
     integrity: 'sha256', readback: 'reopen-and-compare',
+    ...(materials[0].runSource !== undefined && {
+      runIndexSha256: sealed ? input.runIndexSha256 : input.binding.runIndexSha256,
+    }),
     ...(identity.kind === 'backups' ? { backup: { ...backup, retrieval: 'passed' } } : {}),
   }
 }
@@ -101,7 +105,16 @@ function validateManifest(context, raw) {
   try { m = JSON.parse(raw) } catch { throw new AssetError('manifest') }
   check(record(m) && timestamp(m.createdAt), 'manifest')
   checkNames(m.materials)
+  if (m.runIndexSha256 !== undefined) {
+    check(context.identity.kind === 'evidence' && hash(m.runIndexSha256) &&
+      m.sourceRef === runIndexRef(context.identity), 'run-context')
+  }
   for (const item of m.materials) {
+    if (m.runIndexSha256 !== undefined) {
+      check(exact(item, ['name', 'size', 'sha256', 'runSource']) && size(item.size) &&
+        hash(item.sha256) && validRunSource(item.runSource), 'material')
+      continue
+    }
     const ref = item.reference !== undefined
     const from = item.source !== undefined
     check(exact(item, ['name', 'size', 'sha256', ...(ref ? ['reference', 'version'] : from ? ['source'] : [])]) &&
@@ -194,7 +207,8 @@ async function target(context) {
   }
 }
 
-function preview(identity) {
+function preview(identity, run = false) {
+  check((identity?.kind === 'runs') === run, 'identity')
   try { return relativeAssetPath(identity) } catch { throw new AssetError('identity') }
 }
 
@@ -302,6 +316,9 @@ async function verify(context, expectedSha256) {
   const verified = { manifest, integrity: 'passed', retrieval: 'passed',
     ...(manifest.backup && { recovery: manifest.backup.recovery }) }
   if (pendingReference) return { ...verified, status: 'at-risk', reason: 'reference-pending-removal' }
+  if (manifest.runIndexSha256 && expectedSha256 === undefined) {
+    return { ...verified, status: 'inspected', manifestSha256: sha256 }
+  }
   const receipt = {
     rootAlias: context.rootAlias, relativePath: batch.relativePath + '/manifest.json', sha256,
     status: manifest.simulated ? 'simulated-confirmed' : 'confirmed',
@@ -844,11 +861,13 @@ export async function readAsset(input) {
       check(input.legacy !== undefined || hash(input.expectedSha256), 'expected-digest')
       return await verifyRelease(await bind(input), input.expectedSha256, input.legacy)
     }
-    return await verify(await bind(input), input.expectedSha256)
+    const result = await verify(await bind(input), input.expectedSha256)
+    check(result.status !== 'inspected', 'expected-digest')
+    return result
   } catch (error) { return failure(error) }
 }
 
-async function measure(root, space, materials, manifest) {
+async function measure(root, space, materials, manifest, run) {
   if (!record(space) || Object.keys(space).some(k =>
     !['available', 'reserve', 'quotaRemaining', 'staging', 'verification'].includes(k))) {
     return { status: 'unknown', reason: 'capacity', candidates: [] }
@@ -860,19 +879,162 @@ async function measure(root, space, materials, manifest) {
     const { bavail, bsize } = await fs.statfs(root, { bigint: true })
     if (bavail >= 0n && bsize > 0n) {
       const diskAvailable = Math.min(Number(bavail * bsize), Number.MAX_SAFE_INTEGER)
+      // 工作批次和正式证据各有四级目录。只在建批时预留正式空间。
+      let extra
+      if (run) {
+        const unit = Number(bsize)
+        const { directories = [], formalReserve = 0, fileSizes = [] } = run
+        let allocation = (4 + directories.length) * unit
+        for (const bytes of [manifest, ...fileSizes]) allocation += Math.ceil(bytes / unit) * unit - bytes
+        if (directories.length) allocation += Math.max(directories.length, Math.ceil(materials / unit)) * unit - materials
+        plan.overhead = allocation + formalReserve
+        extra = { unit, allocation, formalReserve }
+      }
       return {
         ...preflight({ ...plan, available: Math.min(diskAvailable, plan.available) }),
         approvedAvailable: plan.available, diskAvailable,
+        ...extra,
       }
     }
   } catch { /* 实际空间未知时不得回退到估算 */ }
   return { status: 'unknown', reason: 'capacity', candidates: [] }
 }
 
+const runDirs = ['scripts', 'logs', 'temp', 'outputs']
+const validDirs = dirs => Array.isArray(dirs) && dirs.length > 0 &&
+  new Set(dirs).size === dirs.length && dirs.every(dir => runDirs.includes(dir))
+const runIdentity = identity => ({ ...identity, kind: 'runs' })
+const runIndexRef = identity => relativeAssetPath(runIdentity(identity)) + '/index.json'
+function validRunSource(name) {
+  if (typeof name !== 'string') return false
+  const parts = name.split('/')
+  return parts.length > 1 && runDirs.includes(parts[0]) && parts.every(portableSegment)
+}
+
+function checkRunQuota(binding) {
+  check(size(binding.space?.quotaRemaining), 'quota', 'pending-configuration')
+}
+
+// 同名根、同项目名或复制来的 index.json 均不能代替原根与仓库的实际绑定。
+async function bindingDigest(context, binding) {
+  const objects = []
+  for (const dir of [context.root, binding.commonDir]) {
+    const canonical = await existing(dir)
+    const { dev, ino } = await info(canonical)
+    objects.push([canonical, String(dev), String(ino)])
+  }
+  return digest(JSON.stringify(objects))
+}
+
+async function checkVacant(context, ...kinds) {
+  for (const kind of kinds) {
+    const location = await target({ ...context, identity: { ...context.identity, kind } })
+    check(!await statIfPresent(location.target), 'conflict')
+  }
+}
+
+export async function createRun(input) {
+  try {
+    const { identity, owner, version, directories, outputBytes, binding } = input
+    const relativePath = preview(identity, true)
+    if (Array.isArray(directories) && !directories.length && outputBytes === 0) return { status: 'no-assets' }
+    check(validDirs(directories) && size(outputBytes) && outputBytes > 0, 'outputs')
+    check(input.approvedMaterials === true, 'approval', 'pending-configuration')
+    const context = await bind(input)
+    const { project, rootAlias, assetStorage } = context
+    const { formalReserve } = binding
+    checkRunQuota(binding)
+    check(size(formalReserve) && formalReserve > 0, 'formal-reserve', 'pending-configuration')
+    check(label(owner) && version === git(input.worktree, 'rev-parse', '--verify', 'HEAD').trim(), 'metadata')
+    await checkVacant(context, 'runs', 'evidence')
+    const bindingSha256 = await bindingDigest(context, binding)
+    const raw = pretty({
+      schema: 1, project, rootAlias, assetStorage, simulated: assetStorage === 'remote', bindingSha256,
+      identity, version, owner, createdAt: new Date().toISOString(), directories, outputBytes,
+    })
+    const capacity = await measure(context.root, binding.space, outputBytes, raw.length, { formalReserve, directories })
+    if (capacity.status !== 'sufficient') return { status: capacity.status, reason: 'capacity', capacity, candidates: [] }
+    const writer = await bind(input)
+    check(await bindingDigest(writer, binding) === bindingSha256, 'changed')
+    await checkVacant(writer, 'runs', 'evidence')
+    const batch = await claim(writer)
+    for (const dir of directories) {
+      await sameBatch(writer, batch)
+      await fs.mkdir(path.join(batch.target, dir), { mode: 0o700 })
+      batch.names.push(dir)
+    }
+    await put(writer, batch, 'index.json', raw)
+    for (const dir of directories) await existing(path.join(batch.target, dir))
+    await sameBatch(writer, batch)
+    check(await bindingDigest(writer, binding) === bindingSha256, 'changed')
+    return { status: 'created', rootAlias, relativePath, indexRef: runIndexRef(identity),
+      indexSha256: digest(raw), capacity, simulated: assetStorage === 'remote' }
+  } catch (error) { return failure(error) }
+}
+
+// 只沿批准的相对路径逐段核实真实名称，不扫描其他产物，不允许文件系统别名。
+async function runFile(batch, name) {
+  let file = batch.target
+  const parts = name.split('/')
+  for (const [i, part] of parts.entries()) {
+    const names = await fs.readdir(file)
+    check(names.includes(part) && portableNames(names), 'run-path')
+    file = await existing(path.join(file, part), i < parts.length - 1)
+  }
+  return file
+}
+
+async function prepareRun(context, input) {
+  const { binding, sourceRef, version, materials: items } = input
+  const { project, rootAlias, assetStorage, sources } = context
+  const identity = runIdentity(context.identity)
+  checkNames(items)
+  check(sourceRef === runIndexRef(identity) && hash(binding.runIndexSha256), 'run-index')
+  const run = { ...context, identity }
+  const batch = await target(run)
+  batch.stat = await statIfPresent(batch.target)
+  check(batch.stat, 'run-absent', 'pending-archive')
+  const file = await runFile(batch, 'index.json')
+  const indexStat = await info(file)
+  const raw = await controlBytes(file, indexStat)
+  check(digest(raw) === binding.runIndexSha256, 'run-index')
+  const index = parseJson(raw)
+  check(record(index), 'run-index')
+  const { owner, createdAt, directories, outputBytes } = index
+  const bindingSha256 = await bindingDigest(context, binding)
+  check(label(owner) && timestamp(createdAt) && validDirs(directories) && size(outputBytes) && outputBytes > 0 &&
+    isDeepStrictEqual(index, {
+      schema: 1, project, rootAlias, assetStorage, simulated: assetStorage === 'remote', bindingSha256,
+      identity, version, owner, createdAt, directories, outputBytes,
+    }), 'run-context')
+  const materials = []
+  const files = new Map()
+  let remaining = outputBytes
+  for (const item of items) {
+    const { name, runSource, sha256 } = item
+    check(exact(item, ['name', 'runSource', 'sha256']) && validRunSource(runSource) &&
+      directories.includes(runSource.split('/')[0]) && hash(sha256), 'run-material')
+    check(record(sources) && Object.hasOwn(sources, name) &&
+      isDeepStrictEqual(sources[name], { approved: true, runSource, sha256 }), 'source', 'pending-configuration')
+    await sameBatch(run, batch)
+    const source = await runFile(batch, runSource)
+    const stat = await info(source)
+    check(stat.size <= BigInt(remaining), 'output-budget')
+    const bytes = await withFile(source, stat, handle => handle.readFile())
+    check(bytes.length === Number(stat.size) && digest(bytes) === sha256, 'source-digest')
+    remaining -= bytes.length
+    materials.push({ name, runSource, size: bytes.length, sha256 })
+    files.set(name, bytes)
+  }
+  await sameBatch(run, batch)
+  check(stable(indexStat, await info(file)) && await bindingDigest(context, binding) === bindingSha256, 'changed')
+  return { materials, files, bindingSha256 }
+}
+
 export async function archive(input) {
   let capacity
   try {
-    if (input.identity?.kind !== 'releases' && Array.isArray(input.materials) && !input.materials.length) return { status: 'no-assets' }
+    if (!['releases', 'runs'].includes(input.identity?.kind) && Array.isArray(input.materials) && !input.materials.length) return { status: 'no-assets' }
     preview(input.identity)
     const context = await bind(input)
     if (input.identity.kind === 'releases') return await archiveRelease(input, context)
@@ -881,21 +1043,39 @@ export async function archive(input) {
     const previous = occupied ? await verify(context, input.expectedSha256) : null
     if (previous?.status === 'at-risk') return previous
     check(input.approvedMaterials === true, 'approval', 'pending-configuration')
-    checkMetadata(input, input.identity.kind)
-    const { materials, files } = await prepare(context, input.materials)
+    checkMetadata(input, input.identity)
+    // 旧清单的根外来源也可能引用同名索引。按清单和显式来源识别，不凭路径升级旧件。
+    const evidence = input.identity.kind === 'evidence'
+    const fromRun = evidence && (previous?.manifest.runIndexSha256 !== undefined ||
+      input.binding.runIndexSha256 !== undefined ||
+      (Array.isArray(input.materials) && input.materials.some(item => item?.runSource !== undefined)))
+    const { materials, files, bindingSha256 } = fromRun
+      ? await prepareRun(context, input) : await prepare(context, input.materials)
     const createdAt = previous?.manifest.createdAt ?? new Date().toISOString()
     const manifest = makeManifest(context, input, materials, createdAt)
     if (previous) {
+      check(previous.status !== 'inspected', 'expected-digest')
       check(isDeepStrictEqual(previous.manifest, manifest), 'conflict')
       return { ...previous, reused: true }
     }
     check(input.expectedSha256 === undefined, 'absent', 'pending-archive')
+    // 普通来源先按原契约核验。已有工作批次只能走同批封存，不能用其他引用抢占。
+    if (evidence && !fromRun) {
+      await checkVacant(context, 'runs')
+      if (input.sourceRef.toLowerCase() === runIndexRef(input.identity).toLowerCase()) {
+        check(input.materials.every(item => item.text === undefined), 'run-material')
+      }
+    }
+    if (fromRun) checkRunQuota(input.binding)
     const raw = Buffer.from(JSON.stringify(manifest) + '\n')
     const added = materials.reduce((sum, item) => sum + (item.reference ? 0 : item.size), 0)
-    capacity = await measure(context.root, input.binding.space, added, raw.length)
+    capacity = await measure(context.root, input.binding.space, added, raw.length,
+      fromRun && { fileSizes: materials.map(item => item.size) })
     if (capacity.status !== 'sufficient') return { status: capacity.status, reason: 'capacity', capacity, candidates: [] }
     const writer = await bind(input)
     check(writer.root === context.root, 'changed')
+    if (fromRun) check(await bindingDigest(writer, input.binding) === bindingSha256, 'changed')
+    else if (evidence) await checkVacant(writer, 'runs')
     const batch = await claim(writer)
     for (const [name, bytes] of files) await put(writer, batch, name, bytes)
     await put(writer, batch, 'manifest.json', raw)
@@ -976,7 +1156,7 @@ export async function previewRetention(input) {
       const { id, receipt, integrity, retrieval } = entry
       const review = byId.get(id)
       const reasons = [...(review?.holds ?? [])]
-      const confirmed = !!review && review.sha256 === (releases ? entry.manifestSha256 : receipt?.sha256)
+      const confirmed = !!review && review.sha256 === (entry.manifestSha256 ?? receipt?.sha256)
       if (!confirmed) reasons.push(entry.reason ?? 'unconfirmed')
       if (protectedPoint && protectedPoint.id === id) reasons.push('protected-' + protectedPoint.name)
       if (!backups && confirmed && Date.parse(review.retainUntil) > Date.now()) reasons.push('unexpired')
@@ -1005,7 +1185,7 @@ export async function previewRetention(input) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const actions = { archive, readAsset, queryAssets, preflight, previewRetention }
+  const actions = { createRun, archive, readAsset, queryAssets, preflight, previewRetention }
   try {
     const [action, ...rest] = process.argv.slice(2)
     check(!rest.length && Object.hasOwn(actions, action), 'action')
@@ -1013,7 +1193,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     for await (const chunk of process.stdin.setEncoding('utf8')) json += chunk
     const result = await actions[action](JSON.parse(json))
     process.stdout.write(JSON.stringify(result) + '\n')
-    if (!['confirmed', 'simulated-confirmed', 'complete', 'sufficient', 'preview', 'no-assets', 'legacy-verified'].includes(result.status)) {
+    if (!['created', 'confirmed', 'simulated-confirmed', 'complete', 'sufficient', 'preview', 'no-assets', 'legacy-verified'].includes(result.status)) {
       process.exitCode = 1
     }
   } catch {

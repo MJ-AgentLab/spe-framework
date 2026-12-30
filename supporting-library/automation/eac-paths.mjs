@@ -1,7 +1,7 @@
 import { lstat, readdir, realpath } from 'node:fs/promises'
 import path from 'node:path'
 
-const evidence = ['kind', 'environment', 'workId', 'runId']
+const workBatch = ['kind', 'environment', 'workId', 'runId']
 const backups = ['kind', 'environment', 'assetType', 'assetId', 'restorePointId']
 const releases = ['kind', 'artifactId', 'artifactVersion']
 const device = /^(?:con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]|conin\$|conout\$) *(?:\.|$)/i
@@ -9,7 +9,8 @@ const device = /^(?:con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]|conin\$|conout
 // Identity is independent of placement. Never slugify, trim or silently fold a supplied ID.
 export function relativeAssetPath(identity) {
   const kind = identity?.kind
-  const fields = kind === 'evidence' ? evidence : kind === 'backups' ? backups : kind === 'releases' ? releases : null
+  const fields = kind === 'evidence' || kind === 'runs' ? workBatch
+    : kind === 'backups' ? backups : kind === 'releases' ? releases : null
   if (!fields || typeof identity !== 'object' || Reflect.ownKeys(identity).length !== fields.length ||
       !fields.every(field => Object.hasOwn(identity, field))) {
     throw new TypeError('Expected exactly one complete EAC identity')
