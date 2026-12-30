@@ -5,6 +5,8 @@ description: 新建、修订或退役项目文档时，定位正本、维护阅�
 
 # 维护项目文档
 
+涉及能力接入时，按[能力采用清单](../../../standards/documentation/README.md#能力采用清单)先找等效正本，分别维护计划与已接受事实。已有项目的差异判断交给 [project-adoption](../project-adoption/SKILL.md)。从实际生效的 AGENTS 第五类入口和 PROJECT 核对同一份记录。
+
 从目标项目的 README、AGENTS 或既有索引进入，打开当前有效的项目正本和采用的[文档管理标准](../../../standards/documentation/README.md)。下列链接按框架包布局提供，实例化时改指目标项目实际采用的位置。
 
 1. **找正本。** 按[载体选型](../../../standards/documentation/README.md#1-选定正本)逐项判断哪些事实需要新增、修订或保持不变。先找原文和生效依据。行为契约沿 SPEC 入口查找，涉及远程资源登记时核对[登记正本](#远程资源登记)的实际位置。

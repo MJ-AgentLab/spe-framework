@@ -13,7 +13,7 @@ Software Project Engineering Framework（SPE）为工程师和 Coding Agent 提�
 | 采用分支模型并核实保护 | [GitHub Flow 与 Git Flow](supporting-library/examples/git-workspace/README.md) · [从 PROJECT 生成策略并核实 Rulesets](supporting-library/examples/git-workspace/rulesets.md) |
 | 为项目准备并行工作树和 PR | 选用[工作区策略](standards/version-control/workspace-policy.md)，再从实际工作树[创建或复用 PR](supporting-library/skills/create-or-reuse-pr/SKILL.md)。 |
 | 从已接受的源码发布正式版本 | [GitHub Release 规范与操作示例](standards/collaboration/README.md#5-github-release) · [初始化时选择发布规则](supporting-library/skills/bootstrap-project/SKILL.md#github-release可选) |
-| 给现有项目接入一项工程实践 | 从[已有项目接入](EXECUTION_HANDBOOK.md#2-已有项目接入existing-project-adoption)找出现有做法和缺口，选一项实际任务试用。 |
+| 给现有项目接入一项工程实践 | 从[存量采用源码入口](supporting-library/skills/project-adoption/SKILL.md)按[已有项目接入](EXECUTION_HANDBOOK.md#2-已有项目接入existing-project-adoption)核实现有做法与采用证据，预览首次接入或增量升级的差异。 |
 | 从需求走到可验收的成果 | 按[任务交付](EXECUTION_HANDBOOK.md#3-任务交付task-delivery)核实原意、实施边界和成功条件。完整的规则、Skill 与模板见[资产索引](docs/INDEX.md)。 |
 | 维护 SPE 仓库本身 | 先读[工程宪法](docs/CONSTITUTION.md)和[项目定义](docs/PROJECT.md)，按[维护约定](AGENTS.md)推进任务。采用裸仓库布局时，使用[工作区入口](docs/PROJECT.md#工作区入口)准备维护目录。参阅[源码发布约定](docs/PROJECT.md#github-release)、[插件制品手册](docs/plugin-build.md)与[版本记录](CHANGELOG.md)。 |
 

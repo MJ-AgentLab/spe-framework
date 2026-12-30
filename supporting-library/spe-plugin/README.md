@@ -1,12 +1,12 @@
 # SPE Framework
 
-在已关联的目标项目中，用 `$spe-framework:bootstrap-project` 起草或接续项目定义。你可以先查看草稿，确认目标、范围和验收条件后再决定是否初始化。
+本包为 PAG 隔离离线候选 `0.0.0-pag.offline`。仅限已获准的隔离验证，不得安装、分发、正式留存或用于真实下游。历史正式版 0.3.1 仍只有初始化入口。
 
-## 安装来源和核验
+## 离线候选来源和核验
 
-如使用 MJ AgentLab Marketplace，先在已注册的市场核对 `spe-framework` 的来源和获准版本。可用状态见[市场接入记录](https://github.com/MJ-AgentLab/mj-agentlab-marketplace/issues/310)。GitHub 源码归档不包含可直接安装的成品。
+核对获准的完整提交与同提交 `plans/PAG-project-adoption-governance/ACCEPTANCE.md`。从获准的隔离目录定位候选包根，无需客户端或安装。
 
-运行包内代码前，从交付方独立取得可信的 `spc-receipt.json` 和同一源提交的 `verify-spe-plugin.mjs`。核实来源仓库为 [MJ-AgentLab/spe-framework](https://github.com/MJ-AgentLab/spe-framework)，提交与插件版本均符合预期。在临时 PowerShell 进程中，将下列变量指向包外验证器、可信回执和实际安装目录。从独立取件单将回执和验证器的 SHA-256 分别赋给 `$trustedReceiptSha256` 和 `$trustedVerifierSha256`。
+运行包内代码前，从交付方独立取得可信的 `spc-receipt.json` 和同一源提交的 `verify-spe-plugin.mjs`。核实来源仓库为 [MJ-AgentLab/spe-framework](https://github.com/MJ-AgentLab/spe-framework)，提交与插件版本均符合预期。在临时 PowerShell 进程中，将下列变量指向包外验证器、可信回执和实际候选包根。从独立取件单将回执和验证器的 SHA-256 分别赋给 `$trustedReceiptSha256` 和 `$trustedVerifierSha256`。
 
 ```powershell
 if (!$trustedReceiptSha256 -or (Get-FileHash -Algorithm SHA256 -LiteralPath $trustedReceipt).Hash -ne $trustedReceiptSha256) { throw '回执摘要不符' }
@@ -24,11 +24,13 @@ foreach ($key in 'formatVersion','name','pluginVersion','sourceRepository','sour
 
 ## 使用
 
-需要 Node.js 22。采用 Git 时准备 Git。上例和独立工作区脚本使用 PowerShell。直接在目标项目中显式调用唯一技能，例如
+需要 Node.js 22。采用 Git 时准备 Git。上例和独立工作区脚本使用 PowerShell。在候选包根下显式选择 `skills/bootstrap-project/SKILL.md` 或 `skills/project-adoption/SKILL.md`，按下列示例核对场景。
 
 > $spe-framework:bootstrap-project 请根据现有规划起草项目定义，只问缺项和冲突，先展示验收条件，暂不写入。
 
-核验安装副本后，从技能入口打开[必读操作步骤](skills/bootstrap-project/references/bootstrap-workflow.md)，读至文末再继续。如果入口末尾缺失或无法读全步骤，请停止并报告缺失内容。
+> $spe-framework:project-adoption 先检查已有项目各项能力的生效依据，预览接入或升级差异。
+
+核验副本后，从各自入口读完必读流程。初始化或续写草稿使用 `bootstrap-project`。已有项目使用 `project-adoption`，按证据分流首次与增量采用。如果入口末尾缺失或无法读全步骤，请停止并报告缺失内容。
 
 插件可读取和写入项目文件。审定前只预览，写入范围以你的授权为准。遇到已有手写内容或配置冲突时保留原件。初始化不授予推送、发布或安装权限。
 

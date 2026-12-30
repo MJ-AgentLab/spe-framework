@@ -17,6 +17,18 @@ function choose(choices, id, value) {
   return changeChoice(choices, fields.find((field) => field.id === id), value);
 }
 
+test('adoption preview names only an explicitly selected workspace layout', () => {
+  for (const workspace of ['pending', 'ai', 'clone', 'bare']) {
+    const choices = resolveChoices({ hosting: 'local', governance: 'basic', workspace });
+    const draft = generateProject(choices, revision);
+    const plan = draft.split('\n').find(line => line.startsWith('**能力采用计划（待验证）**'));
+    assert.ok(plan);
+    assert.equal(plan.includes('普通工作树'), workspace === 'clone', workspace);
+    assert.equal(plan.includes('裸仓与关联工作树'), workspace === 'bare', workspace);
+    assert.equal(choices.workspace, workspace);
+  }
+});
+
 test('the three starting points produce usable and distinct drafts', () => {
   const [local, minimal, agent] = presets.map((preset) => resolveChoices(preset.choices));
   const localDraft = generateProject(local, revision);

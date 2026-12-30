@@ -2,13 +2,13 @@ import { execFileSync } from 'node:child_process';
 import { lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import {
-  acceptancePath, createManifest, descriptors, entry, json, manifestName, packageFiles, plugin,
-  receiptFor, resources, sourceRepository, verifyPlugin, workflow,
+  acceptancePath, createManifest, descriptors, json, manifestName, packageFiles, plugin,
+  receiptFor, resources, sourceRepository, verifyPlugin, workflows,
 } from './verify-spe-plugin.mjs';
 
 const repository = realpathSync.native(path.resolve(import.meta.dirname, '../..'));
 const bootstrap = 'supporting-library/skills/bootstrap-project/';
-const entrySource = bootstrap + 'plugin-entry.md';
+const entrySources = Object.keys(workflows).map(skill => 'supporting-library/skills/' + skill + '/plugin-entry.md');
 const packageSource = name => 'supporting-library/spe-plugin/' + name;
 const sourcePath = name => name.replace(/\/REFERENCE\.md$/, '/SKILL.md');
 const builder = 'supporting-library/automation/build-spe-plugin.mjs';
@@ -35,7 +35,7 @@ function readSources(commit) {
     throw Error('请核对 SPE 工作树和 origin 身份');
   }
 
-  const paths = [builder, acceptancePath, entrySource, ...packageFiles.map(packageSource), ...resources.map(sourcePath)];
+  const paths = [builder, acceptancePath, ...entrySources, ...packageFiles.map(packageSource), ...resources.map(sourcePath)];
   const tree = git(['ls-tree', '-r', '-z', '--full-tree', commit, '--', ...paths]);
   const regular = new Map();
   for (const line of tree.toString().split('\0')) {
@@ -77,7 +77,8 @@ const sourceOnly = new Set([
 ]);
 
 function resourceBytes(name, bytes, commit) {
-  if ([bootstrap + 'scripts/draft.mjs', bootstrap + 'scripts/check-target.mjs'].includes(name)) {
+  if ([bootstrap + 'scripts/draft.mjs', bootstrap + 'scripts/check-target.mjs',
+    'supporting-library/skills/project-adoption/scripts/preview.mjs'].includes(name)) {
     const script = bytes.toString('utf8');
     const marker = /^const installedPlugin = false;$/m;
     if (!marker.test(script) || script.match(/\bconst\s+installedPlugin\b/g)?.length !== 1) {
@@ -118,11 +119,18 @@ function outputRoot(destination) {
 function build(commit, destination) {
   const output = outputRoot(destination);
   const sources = readSources(commit);
-  // Only the entry moves relative to the workflow. Keep the source and installed links local.
-  const sourceLink = path.posix.relative(bootstrap, packageSource(workflow));
-  const installedLink = path.posix.relative(path.posix.dirname(entry), workflow);
-  const text = sources.get(entrySource).toString('utf8').replace('](' + sourceLink + ')', '](' + installedLink + ')');
-  const files = new Map([[entry, Buffer.from(text)]]);
+  const files = new Map();
+  for (const [skill, workflow] of Object.entries(workflows)) {
+    const source = 'supporting-library/skills/' + skill + '/plugin-entry.md';
+    const entry = 'skills/' + skill + '/SKILL.md';
+    // Adoption shares its source workflow as a non-discoverable reference.
+    const original = workflow.startsWith('resources/') ? sourcePath(workflow.slice('resources/'.length)) : packageSource(workflow);
+    const before = '](' + path.posix.relative(path.posix.dirname(source), original) + ')';
+    const after = '](' + path.posix.relative(path.posix.dirname(entry), workflow) + ')';
+    const text = sources.get(source).toString('utf8');
+    if (!text.includes(before)) throw Error('公开入口缺少必读流程链接 ' + skill);
+    files.set(entry, Buffer.from(text.replace(before, after)));
+  }
   for (const name of packageFiles) files.set(name, sources.get(packageSource(name)));
   for (const [name, value] of Object.entries(descriptors)) files.set(name, json(value));
   for (const name of resources) {

@@ -1,0 +1,6 @@
+interface:
+  display_name: "SPE 存量项目采用"
+  short_description: "先核对当前采用依据，预览首次接入或增量升级的差异。"
+  default_prompt: "$spe-framework:project-adoption 只读核实已有项目的能力版本、范围与证据，先给出差异预览。"
+policy:
+  allow_implicit_invocation: false

@@ -7,7 +7,8 @@
 | 工作 | 规则与执行入口 | 可复用的资产 |
 |---|---|---|
 | 判断是否构建、核对版本与交接 | [构建与制品交接](../standards/execution/README.md#构建与制品交接) · [执行任务](../supporting-library/skills/execute-task/SKILL.md) | [项目选择](../supporting-library/templates/PROJECT.md) · [SPE 插件构建](PROJECT.md#插件构建) · [验收范围](../plans/BLD-build-governance/ACCEPTANCE.md) |
-| 在已关联目标中启动项目 | [插件取件与调用](plugin-bootstrap.md) · [适用范围](../plans/SPC-spe-plugin-compatibility/INTENT.md) | [包验证](../supporting-library/automation/verify-spe-plugin.mjs) |
+| 在已关联目标中启动项目 | [插件取件与调用](plugin-bootstrap.md) · [适用范围](../plans/SPC-spe-plugin-compatibility/INTENT.md) | [SPD 0.3.1 包验证](https://github.com/MJ-AgentLab/spe-framework/blob/29368cfc799f956d9dfd79a88daa8968e0e3057d/supporting-library/automation/verify-spe-plugin.mjs) |
+| 已有个人项目首次接入或增量采用 | [已有项目接入](../EXECUTION_HANDBOOK.md#2-已有项目接入existing-project-adoption) · [能力采用清单](../standards/documentation/README.md#能力采用清单) | [project-adoption 源码入口](../supporting-library/skills/project-adoption/SKILL.md) |
 | 分配工作批次、取回正式证据或恢复点 | [选择存储位置](../supporting-library/skills/bootstrap-project/SKILL.md#工程资产中心) · [工程资产中心规则](../standards/documentation/engineering-assets.md) | [统一路径](../supporting-library/automation/eac-paths.mjs) · [建批、归档、读回与保留预览](../supporting-library/automation/eac.mjs) · [批次测试](../tests/eac-lifecycle.test.mjs) · [集成测试](../tests/eac-integration.test.mjs) |
 | 留存与取回插件或镜像 | [按需采用](../supporting-library/skills/bootstrap-project/SKILL.md#工程制品可选) · [制品契约](../standards/documentation/engineering-assets.md#工程制品) | [隔离样例](../tests/eac-releases.test.mjs) · [SPE 取件](ENGINEERING_ASSETS.md#spe-正式插件) |
 | 用对话启动项目 | [新项目启动](../EXECUTION_HANDBOOK.md#1-新项目启动project-bootstrap) · [对话启动指南](../supporting-library/skills/bootstrap-project/SKILL.md) | [Dot 项目初始化与交接指南](../supporting-library/examples/dot-project-bootstrap/README.md) · [选择与起草](../supporting-library/skills/bootstrap-project/scripts/draft.mjs) · [核实关联并交接](../supporting-library/skills/bootstrap-project/SKILL.md#核实关联并交接) |
@@ -28,6 +29,8 @@
 
 ## 维护本仓库
 
+- 从[能力采用清单](ADOPTION.md)核对本仓库的已验版本和本地试用范围。项目能力采用治理（PAG）见[任务 #68](https://github.com/MJ-AgentLab/spe-framework/issues/68)、[方案](../plans/PAG-project-adoption-governance/DESIGN.md)、[计划](../plans/PAG-project-adoption-governance/PLAN.md)和[验收记录](../plans/PAG-project-adoption-governance/ACCEPTANCE.md)。
+
 - Agent 指令文档治理（AGD）的[方案](../plans/AGD-agent-guidance-documentation/DESIGN.md)、[计划](../plans/AGD-agent-guidance-documentation/PLAN.md)和[验收清单](../plans/AGD-agent-guidance-documentation/ACCEPTANCE.md)对应[主任务 #66](https://github.com/MJ-AgentLab/spe-framework/issues/66)。指令职责与时效见[文档管理标准](../standards/documentation/README.md#agent-指令文档)。
 
 - 工程资产归集（EAF）的[方案](../plans/EAF-asset-flow/DESIGN.md)、[计划](../plans/EAF-asset-flow/PLAN.md)和[验收清单](../plans/EAF-asset-flow/ACCEPTANCE.md)对应[主任务 #59](https://github.com/MJ-AgentLab/spe-framework/issues/59)。从[工作批次](ENGINEERING_ASSETS.md#工作批次)定位输出和正式证据。
@@ -36,7 +39,7 @@
 
 - [项目责任与能力边界治理 #56](https://github.com/MJ-AgentLab/spe-framework/issues/56) 的[需求与成功条件](../plans/PBG-project-boundaries/INTENT.md)对应 [PROJECT 填写规则](../standards/documentation/README.md#5-project-的填写与维护)、[Intake 范围判断](../standards/requirements/README.md#2-判断哪些范围可进入任务)和[本项目的责任与能力](PROJECT.md#1-项目定位与范围)。
 
-- [SPD 源端 #53](https://github.com/MJ-AgentLab/spe-framework/issues/53) 的[需求](../plans/SPD-plugin-contract/INTENT.md)、[计划](../plans/SPD-plugin-contract/PLAN.md)和[验收清单](../plans/SPD-plugin-contract/ACCEPTANCE.md)对应[插件说明](../supporting-library/spe-plugin/README.md)、[必读操作步骤](../supporting-library/spe-plugin/skills/bootstrap-project/references/bootstrap-workflow.md)、[构建与留存](plugin-build.md)及[取件与调用](plugin-bootstrap.md)。
+- [SPD 源端 #53](https://github.com/MJ-AgentLab/spe-framework/issues/53) 的[需求](../plans/SPD-plugin-contract/INTENT.md)、[计划](../plans/SPD-plugin-contract/PLAN.md)和[验收清单](../plans/SPD-plugin-contract/ACCEPTANCE.md)对应[插件说明](https://github.com/MJ-AgentLab/spe-framework/blob/29368cfc799f956d9dfd79a88daa8968e0e3057d/supporting-library/spe-plugin/README.md)、[必读操作步骤](https://github.com/MJ-AgentLab/spe-framework/blob/29368cfc799f956d9dfd79a88daa8968e0e3057d/supporting-library/spe-plugin/skills/bootstrap-project/references/bootstrap-workflow.md)、[构建与留存](plugin-build.md)及[取件与调用](plugin-bootstrap.md)。
 
 - SPE [源码发布](PROJECT.md#github-release)与[插件构建、留存和交接](plugin-build.md)由本仓库维护者执行。发布与制品自适配（PSA）的[需求](../plans/PSA-publishing-self-adoption/INTENT.md)、[方案](../plans/PSA-publishing-self-adoption/DESIGN.md)、[计划](../plans/PSA-publishing-self-adoption/PLAN.md)与[验收清单](../plans/PSA-publishing-self-adoption/ACCEPTANCE.md)对应[主任务 #50](https://github.com/MJ-AgentLab/spe-framework/issues/50)。
 

@@ -6,7 +6,11 @@
 
 ARG 沿用 PSA 0.2.0 的[原位取件](ENGINEERING_ASSETS.md#spe-正式插件)独立验证记录。SPD 0.3.1 沿用专属版本目录、同级回执和原提交的独立验证器。两版均不含 ARG 扩展，保留原件与验收依据，不补写外层清单，不重建或重发同版。
 
-以下构建示例沿用 SPD 的验收路径。后续构建须另行核准新版本、提交和正式构建时点，并确认构建器和验证器使用同一获准验收引用。
+## PAG 离线候选
+
+当前构建器只用于经授权的树外隔离验证。`0.0.0-pag.offline` 是离线标识，不预定正式版本。使用同一候选完整提交的工具、[PAG 验收清单](../plans/PAG-project-adoption-governance/ACCEPTANCE.md)及下文树外步骤。包内只允许 `bootstrap-project` 和 `project-adoption` 两个显式入口。分别复读正文、必读流程和调用策略。检查结束停在离线结果，禁止安装、登记、发布或转作正式包。[正式留存](../standards/documentation/engineering-assets.md#工程制品)仍限制单入口，不得改报便携格式。留存兼容另核。
+
+下文的正式交接要求继续适用于另行核准的版本。旧 SPD 取件须使用[原提交的验证器](https://github.com/MJ-AgentLab/spe-framework/blob/29368cfc799f956d9dfd79a88daa8968e0e3057d/supporting-library/automation/verify-spe-plugin.mjs)和验收依据，不能使用当前双入口验证器。
 
 ## 锁定输入
 
@@ -46,7 +50,7 @@ $head = git rev-parse --verify HEAD
 if ($LASTEXITCODE -ne 0 -or $commit -cnotmatch '^[0-9a-f]{40}$' -or $head -cne $commit) { throw '提交不符' }
 $changes = git status --porcelain
 if ($LASTEXITCODE -ne 0 -or $changes) { throw '工作树未核净' }
-$acceptance = 'plans/SPD-plugin-contract/ACCEPTANCE.md'
+$acceptance = 'plans/PAG-project-adoption-governance/ACCEPTANCE.md' # 本期仅限离线候选
 git show "${commit}:$acceptance"
 if ($LASTEXITCODE -ne 0) { throw '无法读取同提交验收清单' }
 $output = Join-Path $stagingParent ('spe-plugin-' + [guid]::NewGuid())
@@ -62,7 +66,7 @@ $built = $json | ConvertFrom-Json
 第 3、4 步仅适用于以后获准使用通用 `releases` 的新版本。历史版本按[原取件单](ENGINEERING_ASSETS.md#spe-正式插件)只读复核。
 
 1. 从已核准的同一提交独立取得[验证器](../supporting-library/automation/verify-spe-plugin.mjs)。按[取件校验示例](plugin-bootstrap.md#维护者构建与交接)，以包外可信回执的 `manifestSha256` 验证实际包，逐项比较返回值，含 `artifactSha256`。先验暂存件，正式留存后再由独立验收者从保留位置复读，使用根外原始依据。
-2. 分别读取实际包的 `plugin.json`、`spc-manifest.json` 和同级包外回执。插件名、版本、唯一公开入口及来源仓库须符合预期。两份 `sourceCommit` 必须等于 `$commit`，两份 `acceptanceReference` 须一致且指向同提交的获准验收清单。SPD 的引用必须等于 `https://github.com/MJ-AgentLab/spe-framework/blob/<完整提交>/plans/SPD-plugin-contract/ACCEPTANCE.md`，并能读回该提交的正本。发布后再核对远端 Tag 解引用提交和 Release 制品信息。
+2. 分别读取实际包的 `plugin.json`、`spc-manifest.json` 和同级包外回执。插件名、版本、公开入口集合及来源仓库须符合预期。两份 `sourceCommit` 必须等于 `$commit`，两份 `acceptanceReference` 须一致且指向同提交的获准验收清单。PAG 离线候选引用同提交的 `plans/PAG-project-adoption-governance/ACCEPTANCE.md`，核毕停止。历史 SPD 的引用必须等于 `https://github.com/MJ-AgentLab/spe-framework/blob/<完整提交>/plans/SPD-plugin-contract/ACCEPTANCE.md`，并能读回该提交的正本。发布后再核对远端 Tag 解引用提交和 Release 制品信息。
 3. 暂存核验通过后，把含包和回执的输出目录 `$output` 绑定为批准来源 `bundle`。按[统一接口](../standards/documentation/engineering-assets.md#工程制品)填入该来源的 `release`。使用 `agent-plugin` 和 `spc-v1`，从独立回执映射 `name → artifactId`、`pluginVersion → artifactVersion`、`acceptanceReference → acceptanceRef`，沿用 `sourceCommit` 和 `manifestSha256`。首项材料 `spe-framework` 用完整包字节总数及 `artifactSha256`。第二项 `spc-receipt.json` 用原始文件字节数和独立记录的文件 SHA-256。补入源码版本、可用的发布引用与验收限制。
 4. 调用 `preflight` 复算峰值，核实权限、绑定和路径各级身份，拒绝链接、重定向及已有目标，再由 `archive` 独占封存至 `SPE-LOCAL` 下的 `releases/spe-framework/<plugin-version>/`。保留完整包、同级回执及新外层 `manifest.json`。仅在 `confirmed` 后独立登记 EAC 回执。按[外层回执复读步骤](ENGINEERING_ASSETS.md#spe-正式插件)重开核对版本、权限、容量及全部材料，重复第 1、2 步。失败、冲突或结果不明时保全来源和现场，先读回，不覆盖或重建。
 5. 在受控取件单记录实际位置、插件及源码版本、完整提交、独立验证器来源、包外回执、清单与目录摘要、验收引用、许可和限制。经独立复读并核对源码发布结果后，向市场交接原样制品。保留已使用或正式验收的版本，历史不迁移，清理另行核准。
