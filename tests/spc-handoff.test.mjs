@@ -23,11 +23,13 @@ test('SPC · 固定提交的包从目标目录补缺，拒绝缺失或错误的�
   mkdirSync(target)
   const options = { cwd: root, encoding: 'utf8', windowsHide: true, timeout: 60000 }
   const commit = execFileSync('git', ['rev-parse', 'HEAD'], options).trim()
-  const acceptance = 'plans/PAG-project-adoption-governance/ACCEPTANCE.md'
+  const acceptance = 'plans/SPR-plugin-release/ACCEPTANCE.md'
   const document = execFileSync('git', ['show', commit + ':' + acceptance], options)
-  assert.match(document, /^# PAG｜.*验收清单/)
-  assert.match(document, /AC02.*bootstrap-project、project-adoption.*同提交 PAG/)
-  assert.match(document, /AC08.*ARG 正式留存/)
+  assert.match(document, /^# SPR｜.*验收清单/)
+  assert.match(document, /AC02.*bootstrap-project、project-adoption.*同提交 SPR/)
+  assert.match(document, /AC04.*spc-v1.*降级/)
+  const project = execFileSync('git', ['show', commit + ':docs/PROJECT.md'], options)
+  assert.deepEqual(project.split(/\r?\n/).filter(row => /^\|\s*源码版本\s*\|/.test(row)), ['| 源码版本 | `0.4.0` |'])
   const historical = execFileSync('git', ['show', commit + ':plans/SPD-plugin-contract/ACCEPTANCE.md'], options)
   const oldSource = 'https://github.com/MJ-AgentLab/spe-framework/blob/29368cfc799f956d9dfd79a88daa8968e0e3057d/supporting-library/'
   const instructions = execFileSync('git', ['show', commit + ':docs/plugin-bootstrap.md'], options)
@@ -43,7 +45,7 @@ test('SPC · 固定提交的包从目标目录补缺，拒绝缺失或错误的�
   assert.ok(realpathSync.native(packageRoot).startsWith(dir + path.sep))
   const manifest = verifyPlugin(packageRoot, manifestSha256)
   assert.equal(manifest.sourceCommit, commit)
-  assert.equal(manifest.pluginVersion, '0.0.0-pag.offline')
+  assert.equal(manifest.pluginVersion, '0.4.0')
   assert.deepEqual(manifest.exposedSkills, ['bootstrap-project', 'project-adoption'])
   assert.equal(manifest.acceptanceReference,
     'https://github.com/MJ-AgentLab/spe-framework/blob/' + commit + '/' + acceptance)
@@ -66,7 +68,7 @@ test('SPC · 固定提交的包从目标目录补缺，拒绝缺失或错误的�
   // The marketplace reads the first nonempty section, excluding its heading.
   const sections = changelog.split(/^## /m).slice(1)
   assert.deepEqual(sections.map(section => section.split(/\r?\n/, 1)[0]), [
-    '[Unreleased]', '[0.3.1]', '[0.3.0] - 2026-12-29', '[0.2.0] - 2026-12-29',
+    '[0.4.0]', '[0.3.1]', '[0.3.0] - 2026-12-29', '[0.2.0] - 2026-12-29',
   ])
   const notes = sections[0].slice(sections[0].indexOf('\n')).trim()
   assert.ok(notes.length > 100 && notes.includes(manifest.pluginVersion))

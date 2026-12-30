@@ -4,8 +4,8 @@
 |---|---|
 | 项目 | Software Project Engineering Framework（SPE Framework），面向工程师与 Coding Agent 的软件工程框架。 |
 | 目标 | 让采用项目能够定义范围、建立工程基线，并完成一次可复验的实际任务交付。 |
-| 源码版本 | `0.3.1` |
-| 阶段 | 已发布 [v0.3.1](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.1)。主线已接入项目能力采用清单，后续源码变更尚未发布。见[当前建设范围](#2-当前建设范围与需求)。 |
+| 源码版本 | `0.4.0` |
+| 阶段 | 已发布 [v0.3.1](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.1)。0.4.0 按 [SPR 验收清单](../plans/SPR-plugin-release/ACCEPTANCE.md) 核对双入口插件与源码交付，发布结果见原任务。见[当前建设范围](#2-当前建设范围与需求)。 |
 | 责任人 | Owner 担任本项目唯一的人类维护者，作出项目决定及最终接受。Codex 承担技术实施和验证。见[维护约定](../AGENTS.md)。 |
 
 ## 1. 项目定位与范围
@@ -35,6 +35,8 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。维护�
 ## 2. 当前建设范围与需求
 
 本仓库已采用能力的实际来源、验证依据和适用限制见[能力采用清单](ADOPTION.md)。已接受的建设结果见[建设历史](#7-建设历史)。
+
+[SPR #76](https://github.com/MJ-AgentLab/spe-framework/issues/76) 分别核定源码与插件 0.4.0，候选、正式留存和发布分开验收。
 
 [任务 #71](https://github.com/MJ-AgentLab/spe-framework/issues/71) 的首次公开推送规则已合入。正式自用范围与生效条件见[主线核收记录](../plans/PPG-public-push-governance/ACCEPTANCE.md#主线核收与生效条件)，交接和收尾状态见原任务。其他项目的实际采用另行安排。
 
@@ -70,7 +72,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。维护�
 
 ### GitHub Release
 
-公开仓库 [MJ-AgentLab/spe-framework](https://github.com/MJ-AgentLab/spe-framework) 采用[发布规范](../standards/collaboration/README.md#5-github-release)。唯一源码版本来源为 `docs/PROJECT.md` 顶部的“源码版本”字段，采用 SemVer，Tag 为 `v<源码版本>`。[v0.3.1](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.1) 已发布，本期变更另行定版。沿用个人单主线、主线保护和 merge commit。插件按[独立字段](plugin-build.md)定版。
+公开仓库 [MJ-AgentLab/spe-framework](https://github.com/MJ-AgentLab/spe-framework) 采用[发布规范](../standards/collaboration/README.md#5-github-release)。唯一源码版本来源为 `docs/PROJECT.md` 顶部的“源码版本”字段，采用 SemVer，Tag 为 `v<源码版本>`。[v0.3.1](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.1) 已发布，本期交付见 [SPR #76](https://github.com/MJ-AgentLab/spe-framework/issues/76)。沿用个人单主线、主线保护和 merge commit。插件按[独立字段](plugin-build.md)定版。
 
 1. 从已接受并通过 CI 的 `main` 合入提交读版本，锁定完整 SHA。维护者按 [Owner 具名委托](AUTHORIZATION.md)手动执行，分别核对 Tag、草稿与正式发布授权。写前核实远端包含关系、保护与同版占用，查全草稿和预发布，冲突或结果未知即停，不覆盖旧版。
 2. 从同提交的[变更记录](../CHANGELOG.md)、实际合入范围和验收记录编写 Release Notes，注明版本、影响、限制及公开依据。涉及本仓库插件时，先按[制品手册](plugin-build.md)独立复读正式插件，关联插件版本、来源与摘要，保留包和回执在本地。不得公开本机资料。

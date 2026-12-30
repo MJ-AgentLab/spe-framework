@@ -49,9 +49,10 @@ function fixture(t, project = 'Fixture', rootAlias = 'FIXTURE-A') {
   return { home, root, remote, staging, base, request, space }
 }
 
-function plugin(dir, artifactId = 'sample', artifactVersion = '1.2.3', spc = false, extra = {}) {
+function plugin(dir, artifactId = 'sample', artifactVersion = '1.2.3', spc = false, extra = {},
+  { skills = ['bootstrap-project'], acceptance = 'plans/PSA-publishing-self-adoption/ACCEPTANCE.md' } = {}) {
   const sourceCommit = artifactVersion === '0.2.0' ? 'ee3a2a083c1219a238d6b269b9ee7c84d80f875d' : commit
-  const acceptanceRef = repository + '/blob/' + sourceCommit + '/plans/PSA-publishing-self-adoption/ACCEPTANCE.md'
+  const acceptanceRef = repository + '/blob/' + sourceCommit + '/' + acceptance
   const descriptor = pretty({ name: artifactId, version: artifactVersion })
   const files = {
     'plugin.json': descriptor,
@@ -66,7 +67,7 @@ function plugin(dir, artifactId = 'sample', artifactVersion = '1.2.3', spc = fal
   if (spc) {
     const addManifest = () => {
       delete files['spc-manifest.json']
-      files['spc-manifest.json'] = pretty({ ...metadata, exposedSkills: ['bootstrap-project'], files: records() })
+      files['spc-manifest.json'] = pretty({ ...metadata, exposedSkills: skills, files: records() })
     }
     addManifest()
     if (artifactVersion === '0.2.0') {
@@ -336,6 +337,49 @@ test('ARG B2 · 即使目录和原生逐件摘要均匹配，也拒绝 SPC 额�
   const { request, staging } = fixture(t)
   await rejectRelease(request(plugin(staging, 'spe-framework', '1.2.0', true, extraSkill)), 'spc')
 })
+
+const adoptionSkill = { 'skills/project-adoption/SKILL.md': Buffer.from('---\nname: project-adoption\ndescription: Sample\n---\nRead.') }
+const dual = ['bootstrap-project', 'project-adoption']
+const spr = 'plans/SPR-plugin-release/ACCEPTANCE.md'
+const spd = 'plans/SPD-plugin-contract/ACCEPTANCE.md'
+
+for (const [version, files, skills, acceptance] of [
+  ['0.3.1', {}, ['bootstrap-project'], spd],
+  ['0.4.0', adoptionSkill, dual, spr],
+]) {
+  test('SPR AC04 · 隔离封存并独立取回 ' + version, async t => {
+    const { staging, request, base } = fixture(t)
+    const release = plugin(staging, 'spe-framework', version, true, files, { skills, acceptance })
+    const input = request(release)
+    assert.equal((await preflight(input)).status, 'sufficient')
+    const sealed = await archive(input)
+    assert.equal(sealed.status, 'confirmed')
+    renameSync(staging, staging + '-offline')
+    const result = await readAsset({ ...base, identity: input.identity, expectedSha256: sealed.receipt.sha256 })
+    assert.equal(result.status, 'confirmed')
+    assert.deepEqual(result.receipt, sealed.receipt)
+    assert.equal(result.manifest.release.acceptanceRef, release.acceptanceRef)
+  })
+}
+
+for (const [label, version, files, skills, acceptance] of [
+  ['旧版双入口', '0.3.1', adoptionSkill, dual, spd],
+  ['旧版借用 SPR', '0.3.1', {}, ['bootstrap-project'], spr],
+  ['离线身份', '0.0.0-pag.offline', {}, ['bootstrap-project'], 'plans/PAG-project-adoption-governance/ACCEPTANCE.md'],
+  ['错误验收引用', '0.4.0', adoptionSkill, dual, spd],
+  ['仅声明单入口', '0.4.0', {}, ['bootstrap-project'], spr],
+  ['实际缺入口', '0.4.0', {}, dual, spr],
+  ['额外入口', '0.4.0', { ...adoptionSkill, ...extraSkill }, dual, spr],
+  ['声明乱序', '0.4.0', adoptionSkill, [...dual].reverse(), spr],
+  ['降级', '0.4.0', adoptionSkill, dual, spr],
+]) {
+  test('SPR AC04 · 预检、封存和复读均拒绝' + label, async t => {
+    const { staging, request } = fixture(t)
+    const release = plugin(staging, 'spe-framework', version, true, files, { skills, acceptance })
+    if (label === '降级') release.format = 'portable-v1'
+    await rejectRelease(request(release), label === '降级' ? 'spc-format' : 'spc')
+  })
+}
 
 test('ARG B2 · 普通便携插件可有多个 Skill，无需 SPC 或市场材料', async t => {
   const { request, staging } = fixture(t)

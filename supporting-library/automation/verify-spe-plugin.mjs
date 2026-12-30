@@ -8,9 +8,8 @@ export const sourceRepository = 'https://github.com/MJ-AgentLab/spe-framework';
 export const plugin = Object.freeze({
   $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
   name: 'spe-framework',
-  // Reserved for local candidate checks. Never an installable release identity.
-  version: '0.0.0-pag.offline',
-  description: 'PAG 离线候选。预览新项目初始化或已有项目能力采用差异。',
+  version: '0.4.0',
+  description: '起草项目定义，预览已有项目的 SPE 能力差异。',
   author: { name: 'MJ-AgentLab' },
   homepage: sourceRepository,
   repository: sourceRepository,
@@ -19,9 +18,9 @@ export const plugin = Object.freeze({
   extensions: {
     'com.openai': {
       interface: {
-        displayName: 'SPE Framework · PAG 离线候选',
-        shortDescription: '在隔离目标中预览新项目初始化或存量项目能力采用。',
-        longDescription: '新项目起草或接续项目定义。已有项目按能力核对当前版本和证据，区分首次接入与增量采用。仅供离线验证，不得安装、发布或正式留存。',
+        displayName: 'SPE Framework',
+        shortDescription: '预览新项目初始化或存量项目能力采用。',
+        longDescription: '新项目起草或接续项目定义。已有项目按能力核对当前版本和证据，区分首次接入与增量采用。审定前只读，写入需另获授权。',
         logo: './assets/icon.png',
         composerIcon: './assets/icon.png',
         developerName: 'MJ-AgentLab',
@@ -43,7 +42,7 @@ export const workflows = Object.freeze({
 const skills = Object.keys(workflows);
 const entries = skills.map(skill => 'skills/' + skill + '/SKILL.md');
 const policies = skills.map(skill => 'skills/' + skill + '/agents/openai.yaml');
-export const acceptancePath = 'plans/PAG-project-adoption-governance/ACCEPTANCE.md';
+export const acceptancePath = 'plans/SPR-plugin-release/ACCEPTANCE.md';
 export const manifestName = 'spc-manifest.json';
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 export const json = value => Buffer.from(JSON.stringify(value, null, 2) + '\n');

@@ -1,12 +1,12 @@
 # SPE Framework
 
-本包为 PAG 隔离离线候选 `0.0.0-pag.offline`。仅限已获准的隔离验证，不得安装、分发、正式留存或用于真实下游。历史正式版 0.3.1 仍只有初始化入口。
+SPE Framework 0.4.0 提供两个显式入口。新项目从初始化开始，已有项目先预览采用差异。候选仅限隔离验证，不得转作正式包。
 
-## 离线候选来源和核验
+## 来源和核验
 
-核对获准的完整提交与同提交 `plans/PAG-project-adoption-governance/ACCEPTANCE.md`。从获准的隔离目录定位候选包根，无需客户端或安装。
+核对获准的完整提交与同提交 `plans/SPR-plugin-release/ACCEPTANCE.md`。核对实际加载的包根和入口绝对路径，保持插件包与目标项目隔离。
 
-运行包内代码前，从交付方独立取得可信的 `spc-receipt.json` 和同一源提交的 `verify-spe-plugin.mjs`。核实来源仓库为 [MJ-AgentLab/spe-framework](https://github.com/MJ-AgentLab/spe-framework)，提交与插件版本均符合预期。在临时 PowerShell 进程中，将下列变量指向包外验证器、可信回执和实际候选包根。从独立取件单将回执和验证器的 SHA-256 分别赋给 `$trustedReceiptSha256` 和 `$trustedVerifierSha256`。
+运行包内代码前，从交付方独立取得可信的 `spc-receipt.json` 和同一源提交的 `verify-spe-plugin.mjs`。核实来源仓库为 [MJ-AgentLab/spe-framework](https://github.com/MJ-AgentLab/spe-framework)，提交与插件版本均符合预期。在临时 PowerShell 进程中，将下列变量指向包外验证器、可信回执和实际插件包根。从独立取件单将回执和验证器的 SHA-256 分别赋给 `$trustedReceiptSha256` 和 `$trustedVerifierSha256`。
 
 ```powershell
 if (!$trustedReceiptSha256 -or (Get-FileHash -Algorithm SHA256 -LiteralPath $trustedReceipt).Hash -ne $trustedReceiptSha256) { throw '回执摘要不符' }
@@ -24,7 +24,7 @@ foreach ($key in 'formatVersion','name','pluginVersion','sourceRepository','sour
 
 ## 使用
 
-需要 Node.js 22。采用 Git 时准备 Git。上例和独立工作区脚本使用 PowerShell。在候选包根下显式选择 `skills/bootstrap-project/SKILL.md` 或 `skills/project-adoption/SKILL.md`，按下列示例核对场景。
+需要 Node.js 22。采用 Git 时准备 Git。上例和独立工作区脚本使用 PowerShell。在插件包根下显式选择 `skills/bootstrap-project/SKILL.md` 或 `skills/project-adoption/SKILL.md`，按下列示例核对场景。
 
 > $spe-framework:bootstrap-project 请根据现有规划起草项目定义，只问缺项和冲突，先展示验收条件，暂不写入。
 

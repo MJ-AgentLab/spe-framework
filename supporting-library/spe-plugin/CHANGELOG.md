@@ -1,8 +1,9 @@
 # SPE Framework 插件变更记录
 
-## [Unreleased]
+## [0.4.0]
 
-- `0.0.0-pag.offline` 只标识隔离候选。新项目使用 `$spe-framework:bootstrap-project` 预览初次采用计划。已有项目使用 `$spe-framework:project-adoption` 核实逐项版本和证据，区分首次接入和增量采用。候选必须引用同提交 PAG 验收依据，不用于正式留存或发行。
+- 0.4.0 增加显式入口 `$spe-framework:project-adoption`，从已有项目的能力版本和验收证据预览首次接入或增量采用差异。
+- 新项目继续使用 `$spe-framework:bootstrap-project` 起草或接续项目定义。两个入口都要求先独立核验实际副本、读完必读步骤，再按授权操作。
 
 ## [0.3.1]
 
