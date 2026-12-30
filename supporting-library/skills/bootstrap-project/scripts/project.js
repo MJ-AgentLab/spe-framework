@@ -17,7 +17,7 @@ export const continuation = [
 export const roles = '默认采用 AI-native 协作。人负责决策、授权和最终接受，AI 负责规划与实施，由未参与实施的 AI 上下文独立验证。可用其他 Agent 或人工完成具体步骤。工具和分工不授予操作权限。';
 
 // Only explicit answers can become an adoption policy. Presets are suggestions.
-function governanceLines(answers, active) {
+function governanceLines(answers, active, revision) {
   const { hosting, governance, pullRequests, issues } = active;
   const model = selectedModel(answers) === undefined ? undefined : active.model;
   const lines = ['**默认协作**　' + roles, '',
@@ -34,8 +34,13 @@ function governanceLines(answers, active) {
   if (model === 'github-flow') {
     lines.push('GitHub Flow 采用 main 单主线，常规任务往返 main，紧急修复用 fix。');
     if (active.mergeRole === 'checkedAgent' && active.requiredChecks === 'yes') {
-      lines.push('个人单主线建议在普通低风险工作立项时明确委托合并和关单。实际执行须核准范围、有效保护、同版必需检查、独立审查、独立验收及讨论解决情况。团队和已有更强保护沿用原策略。',
-        '首次公开推送须先独立审查去标识结果，再单独确认准确候选和公开范围。私有仓库按明确委托执行。以上选择不授予操作权限。');
+      const standard = 'standards/version-control/README.md#3-同步与共享写入';
+      const link = /^[0-9a-f]{40}$/.test(revision)
+        ? '[首次公开推送](https://github.com/MJ-AgentLab/spe-framework/blob/' + revision + '/' + standard + ')'
+        : '首次公开推送（待固定 SPE 版本）';
+      lines.push('个人单主线建议在普通低风险工作立项时明确委托范围，分别说明是否委托合并、是否委托关单。实际执行须核准范围、有效保护、同版必需检查、独立审查、独立验收及讨论解决情况。团队、组织和已有更强保护沿用原策略。',
+        '个人单主线已公开仓库的' + link + '按已有明确委托核对公开范围、去标识独审和准确候选，写入前复核身份、保护和权限。' +
+        '离线查阅同版 SPE 的 `standards/version-control/README.md` 第 3 节。私有仓库按明确委托执行。以上选择不授予操作权限。');
     }
   } else if (model === 'git-flow') {
     lines.push('Git Flow 采用 main、develop。常规任务往返 develop。独立 release 从 develop 切出，hotfix 从准确发布基线开始。两者先进入 main 再回灌 develop，热修还须同步受影响的活动 release。');
@@ -233,7 +238,7 @@ export function generateProject(choices, revision, answers = choices) {
     '- **交付成果与成功条件**　待补写。交给谁？在什么场景观察到什么才算完成？谁作出接受决定？',
     '- **影响启动的未决事项**　待补写。记录事项、受影响的工作、核实责任与最迟环节，以及恢复条件。',
     '',
-    ...governanceLines(answers, active),
+    ...governanceLines(answers, active, revision),
     ...accessLines(answers),
     '## 渐进补充（P）',
     '',
