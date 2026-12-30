@@ -8,32 +8,42 @@ export const sourceRepository = 'https://github.com/MJ-AgentLab/spe-framework';
 export const plugin = Object.freeze({
   $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
   name: 'spe-framework',
-  version: '0.3.1',
-  description: '在已关联的目标项目中起草或接续 PROJECT，经审定后按所选工程配置初始化。',
+  // Reserved for local candidate checks. Never an installable release identity.
+  version: '0.0.0-pag.offline',
+  description: 'PAG 离线候选。预览新项目初始化或已有项目能力采用差异。',
   author: { name: 'MJ-AgentLab' },
   homepage: sourceRepository,
   repository: sourceRepository,
   license: 'MIT',
-  keywords: ['spe', 'project', 'bootstrap'],
+  keywords: ['spe', 'project', 'bootstrap', 'adoption'],
   extensions: {
     'com.openai': {
       interface: {
-        displayName: 'SPE Framework',
-        shortDescription: '根据已有规划起草或接续项目定义，经你审定后再初始化工程。',
-        longDescription: '在已关联的项目中读取已有规划和项目定义，只追问缺项与冲突。先预览目标、交付范围和验收条件，经你审定并授权后，再按选定的 Git 布局和协作方式初始化或接续工程。',
+        displayName: 'SPE Framework · PAG 离线候选',
+        shortDescription: '在隔离目标中预览新项目初始化或存量项目能力采用。',
+        longDescription: '新项目起草或接续项目定义。已有项目按能力核对当前版本和证据，区分首次接入与增量采用。仅供离线验证，不得安装、发布或正式留存。',
         logo: './assets/icon.png',
         composerIcon: './assets/icon.png',
         developerName: 'MJ-AgentLab',
         category: 'Developer Tools',
         capabilities: ['Read', 'Write'],
-        defaultPrompt: ['$spe-framework:bootstrap-project 请核对当前项目和已有规划，只追问缺项及冲突，先给我审定项目定义和验收条件。'],
+        defaultPrompt: [
+          '$spe-framework:bootstrap-project 请核对当前项目和已有规划，只追问缺项及冲突，先给我审定项目定义和验收条件。',
+          '$spe-framework:project-adoption 只读核实已有项目的能力版本、范围与证据，先给出差异预览。',
+        ],
       },
     },
   },
 });
-export const entry = 'skills/bootstrap-project/SKILL.md';
-export const workflow = 'skills/bootstrap-project/references/bootstrap-workflow.md';
-export const acceptancePath = 'plans/SPD-plugin-contract/ACCEPTANCE.md';
+const bootstrapWorkflow = 'skills/bootstrap-project/references/bootstrap-workflow.md';
+export const workflows = Object.freeze({
+  'bootstrap-project': bootstrapWorkflow,
+  'project-adoption': 'resources/supporting-library/skills/project-adoption/REFERENCE.md',
+});
+const skills = Object.keys(workflows);
+const entries = skills.map(skill => 'skills/' + skill + '/SKILL.md');
+const policies = skills.map(skill => 'skills/' + skill + '/agents/openai.yaml');
+export const acceptancePath = 'plans/PAG-project-adoption-governance/ACCEPTANCE.md';
 export const manifestName = 'spc-manifest.json';
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 export const json = value => Buffer.from(JSON.stringify(value, null, 2) + '\n');
@@ -48,6 +58,7 @@ const under = (root, names) => names.map(name => root + '/' + name);
 // Closed inventory, independent of the received manifest. No globbing in the checkout or package.
 export const resources = Object.freeze([
   'EXECUTION_HANDBOOK.md',
+  'supporting-library/skills/project-adoption/scripts/preview.mjs',
   'spe-framework-clone-bare.ps1',
   ...under('supporting-library/skills/bootstrap-project/scripts', [
     'draft.mjs', 'choices.js', 'project.js', 'check-target.mjs', 'rulesets.mjs',
@@ -59,7 +70,7 @@ export const resources = Object.freeze([
   ]),
   ...under('supporting-library/skills', [
     'bootstrap-project', 'create-or-reuse-pr', 'execute-task', 'intake-requirement',
-    'maintain-docs', 'manage-git-workspace', 'review-github-change', 'verify-delivery',
+    'maintain-docs', 'manage-git-workspace', 'project-adoption', 'review-github-change', 'verify-delivery',
   ]).map(dir => dir + '/REFERENCE.md'),
   ...under('standards', [
     'collaboration/README.md', 'documentation/README.md', 'documentation/engineering-assets.md',
@@ -82,19 +93,19 @@ export const resources = Object.freeze([
 // Package files retain their relative paths and original bytes, including the PNG.
 export const packageFiles = Object.freeze([
   'README.md', 'CHANGELOG.md', 'LICENSE', 'assets/icon.svg', 'assets/icon.png',
-  'skills/bootstrap-project/agents/openai.yaml', workflow,
+  ...policies, bootstrapWorkflow,
 ]);
-const payload = [...Object.keys(descriptors), entry, ...packageFiles, ...under('resources', resources)].sort();
+const payload = [...Object.keys(descriptors), ...entries, ...packageFiles, ...under('resources', resources)].sort();
 const record = (name, bytes) => ({ path: name, size: bytes.length, sha256: sha256(bytes) });
 
-function checkEntry(bytes) {
+function checkEntry(bytes, entry, skill) {
   const header = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]+)$/.exec(bytes.toString('utf8'));
   const names = header?.[1].split(/\r?\n/).filter(line => /^name\s*:/.test(line));
-  if (names?.length !== 1 || names[0] !== 'name: bootstrap-project' ||
+  if (names?.length !== 1 || names[0] !== 'name: ' + skill ||
       !/^description:\s*\S/m.test(header[1]) || !header[2].trim()) {
-    throw Error('公开入口必须是 bootstrap-project，且包含说明和正文');
+    throw Error('公开入口必须是 ' + skill + '，且包含说明和正文');
   }
-  const link = path.posix.relative(path.posix.dirname(entry), workflow);
+  const link = path.posix.relative(path.posix.dirname(entry), workflows[skill]);
   if (!header[2].includes('](' + link + ')')) throw Error('公开入口缺少必读流程链接 ' + link);
   if (!header[2].trimEnd().endsWith('\n**入口结束。**')) throw Error('公开入口缺少结束标识');
 }
@@ -110,15 +121,25 @@ export function createManifest(sourceCommit, read) {
     if (Object.hasOwn(descriptors, name) && !bytes.equals(json(descriptors[name]))) {
       throw Error('插件身份、版本或模块声明不符 ' + name);
     }
-    if (name === entry) checkEntry(bytes);
-    if (name === workflow && !bytes.toString('utf8').trimEnd().endsWith('\n**详细步骤结束。**')) {
+    const index = entries.indexOf(name);
+    if (index !== -1) checkEntry(bytes, name, skills[index]);
+    const policy = policies.indexOf(name);
+    if (policy !== -1) {
+      const lines = bytes.toString('utf8').trimEnd().split(/\r?\n/);
+      if (lines.length !== 6 || lines[0] !== 'interface:' || lines[4] !== 'policy:' ||
+          lines[5] !== '  allow_implicit_invocation: false' ||
+          !lines[3].startsWith('  default_prompt: "$spe-framework:' + skills[policy] + ' ')) {
+        throw Error('显式调用策略不符 ' + name);
+      }
+    }
+    if (Object.values(workflows).includes(name) && !bytes.toString('utf8').trimEnd().endsWith('\n**详细步骤结束。**')) {
       throw Error('必读流程缺少结束标识');
     }
     return record(name, bytes);
   });
   return {
     formatVersion: 1, name: plugin.name, pluginVersion: plugin.version, sourceRepository, sourceCommit,
-    exposedSkills: ['bootstrap-project'],
+    exposedSkills: [...skills],
     runtimeDependencies: { node: '22', git: '目标 Git 检查', powershell: '仅使用独立工作区脚本时需要' },
     acceptanceReference: sourceRepository + '/blob/' + sourceCommit + '/' + acceptancePath,
     files,

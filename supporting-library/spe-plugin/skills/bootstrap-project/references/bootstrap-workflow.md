@@ -6,7 +6,7 @@
 
 ## 核对已安装的入口
 
-1. 从客户端回读实际命中的插件、版本和入口的绝对路径。只使用 `spe-framework` 0.3.1 的 `skills/bootstrap-project/SKILL.md`。重名、路径重定向、来源不明或缺件时停止。包根及其全部内容只读。
+1. 从客户端回读实际命中的插件、版本和入口的绝对路径。只使用 `spe-framework` 0.0.0-pag.offline 的 `skills/bootstrap-project/SKILL.md`。重名、路径重定向、来源不明或缺件时停止。包根及其全部内容只读。
 2. **先用包外可信依据核验，之后才能执行包内代码。** 从独立取件回执取得获准的源仓、完整提交、插件版本、制品摘要和 `manifestSha256`。用独立可信的同版验证器对照回执核验实际安装副本，或核实覆盖该副本、仍然有效的独立验证证据。不得从待验包的 `spc-manifest.json` 现算期望值，不凭包内脚本自证可信。缺少依据就停在此处。
 3. 使用 Node.js 22。下例在目标自然启动目录的独立临时 PowerShell 进程中执行，`$entry` 为已核实的入口绝对路径，`$receipt` 来自包外。摘要只在这个进程及其子进程中有效，结束即退出该进程，不写入用户、项目或系统配置。下文每次调用检查退出码，非零即停止，保留现场。
 
@@ -28,7 +28,7 @@ if ($LASTEXITCODE -ne 0) { throw '停止，核对制品与回执' }
 
 - 用原委托或交接确认预期项目、主机和规范绝对根。独立回读客户端项目归属、主机、关联根和未换目录的自然启动位置。核实实际权限。不能用切换目录、抄写预期值或同名目录证明关联。缺失、错配或证据不足时停在 `awaiting-association`，不探查别的项目。关联正确就复用。
 - 按 `EXECUTION_HANDBOOK.md` 的新项目启动步骤只读盘点。核对隐藏项、路径重定向、父级仓库、Git 环境覆盖及实际写入位置。目标、工作树和 Git 元数据均须与整个插件包隔离。已有 Git 时从可信仓库核对公共目录、工作树登记、完整分支、HEAD、变更和适用的远端，使用 `supporting-library/automation/inspect-git.mjs`。关联裸仓父目录时先核对其 `.git` 指向自身 `.bare`，另确认将执行的登记工作树，不能猜默认树。
-- 从 README、AGENTS、索引和交接定位唯一 PROJECT.md，核对原路径、版本、摘要、手写内容和已有规划。拒绝越界、链接、多个候选或身份冲突，保留原件。已初始化就核对并从首个未完成动作接续，不重建、不自动升级旧项目。重复调用无变化就不写。
+- 从 README、AGENTS、索引和交接定位唯一 PROJECT.md，核对原路径、版本、摘要、手写内容和已有规划。拒绝越界、链接、多个候选或身份冲突，保留原件。已初始化就核对并从首个未完成动作接续，不重建、不自动升级旧项目。重复调用无变化就不写。 已有项目拟接入或升级能力时，停止初始化，改用同候选的 `project-adoption` 显式入口。
 
 ## 只问会改变下一步的缺项
 
@@ -60,7 +60,7 @@ node $draft draft --resume $project assetStorage=local
 
 只接续同一份 PROJECT.md。`--resume` 只重算完整工程段，从 `## 工程选择（对话）` 到 `### 授权依据` 之前。原样保留段外业务回答、手写限制、授权与验证记录。同一源提交的源码草稿保留原出处，插件草稿还须匹配插件版本与清单摘要。手写稿、旧版、手工修订的工程段、已有手写登记或外部登记指针按原文逐段核对，禁止强制重生成。来源变化先找回原依据，说明差异并确认影响。按 `supporting-library/templates/PROJECT.md` 和 `standards/documentation/README.md` 补齐必要项，清理占位、续写参数和未采纳建议。保留未决事项、影响、责任方与恢复条件，记录采用的 SPE 源提交、插件版本和回执引用。
 
-在对话预览的“项目目的与范围”中按原意填入责任域和能力域，不把脚本占位当成答案。旧稿在全文中标明必要差异，不重复登记或推定能力和权限。
+在对话预览的“项目目的与范围”中按原意填入责任域和能力域，不把脚本占位当成答案。旧稿在全文中标明必要差异，不重复登记或推定能力和权限。 依同版 `standards/documentation/README.md` 的“能力采用清单”预览初次采用计划。逐项列出选择、目标来源、裁剪及验证方法，验证和接受前不写成已采用。
 
 **写入前停下。** 呈交准确全文、验收条件、目标路径和拟写范围。取得 Owner 对项目定义及验收条件的明确审定，保留可取回的准确版本、字节 SHA-256、决定依据和时间。内容变化要复核受影响的决定。未审定、核心条件不明或缺少操作授权时只给预览，不写文件、不建 Git、不配置服务。Full Access、安装、角色或选择均不授予操作权限。
 
@@ -78,6 +78,6 @@ node $draft draft --resume $project assetStorage=local
 4. 对照手册 2.01、2.02，在目标 README 和 AGENTS 补齐正本导航与已选入口。从 AGENTS 按同版 `standards/documentation/README.md` 的“Agent 指令文档”逐项核对适用路径和局部限制。按 `supporting-library/templates/CONSTITUTION.md` 补缺长期原则。固定同版资源定位方式，私有路径留在本机。按需引用 `supporting-library/skills/` 下 `intake-requirement`、`execute-task`、`maintain-docs`、`verify-delivery` 的 `REFERENCE.md`，不复制整套技能。文档和工程资产按 `standards/documentation/local-assets.md` 与 `standards/documentation/engineering-assets.md` 核验。按需用 `supporting-library/automation/eac.mjs` 读回。
 
    Local 每次新写前复核根边界、绑定、真实读写权限、父目录删除或替换根的能力、操作与材料授权、来源和容量预算。权限或容量未知时暂停新写。从 PROJECT 查根级风险接受记录或唯一引用。同一项目、同一实际根的已接受风险经核仍有效时，跨 Work ID 和批次复用，不再询问。首次发现尚未接受的父级风险时，暂停新写，先建议安全的替代位置。仅平台允许且实际负责人明确接受后才可继续。根、有效权限、责任或风险实质条件改变才重核相应决定。风险接受不授权写入，单批许可不得扩大。旧项目仅按明确委托定向更新 EAC 指引、版本和引用，保留历史及原件。
-5. 仅落实已选能力。GitHub 完善治理参考 `supporting-library/examples/git-workspace/rulesets.md` 和 `rulesets.mjs`，区分计划、授权、真实配置与实效。保护写入、首次公开、合并、关单和发布各核授权。用 `node <resources>/supporting-library/automation/check-docs.mjs <执行根> README.md AGENTS.md` 检查实际入口，再从目标端逐项打开所选资源并复核制品。记录已验证结果、限制、首个未完成动作及恢复条件，交由未参与实施者独立试用。缺少必要条件时说明待配置项，不能宣称初始化完成。
+5. 仅落实已选能力。GitHub 完善治理参考 `supporting-library/examples/git-workspace/rulesets.md` 和 `rulesets.mjs`，区分计划、授权、真实配置与实效。保护写入、首次公开、合并、关单和发布各核授权。用 `node <resources>/supporting-library/automation/check-docs.mjs <执行根> README.md AGENTS.md` 检查实际入口，再从目标端逐项打开所选资源并复核制品。记录已验证结果、限制、首个未完成动作及恢复条件，交由未参与实施者独立试用。缺少必要条件时说明待配置项，不能宣称初始化完成。 已验且接受的项才可更新唯一正本，从 AGENTS 第五类入口和 PROJECT 复读同一清单、逐项来源与证据。
 
 **详细步骤结束。**

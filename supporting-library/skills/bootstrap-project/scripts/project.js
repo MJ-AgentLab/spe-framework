@@ -21,6 +21,11 @@ function governanceLines(answers, active) {
   const { hosting, governance, pullRequests, issues } = active;
   const model = selectedModel(answers) === undefined ? undefined : active.model;
   const lines = ['**默认协作**　' + roles, '',
+    '**能力采用计划（待验证）**　' + [
+      '文档管理按本稿范围核对项目定义',
+      ...(answers.workspace ? ['Git 工程管理核对' + (answers.workspace === 'bare' ? '裸仓与关联工作树' : '普通工作树')] : []),
+      ...(answers.hosting === 'github' ? ['GitHub 协作核对已选流程与实际权限'] : []),
+    ].join('，') + '。逐项确认目标来源与裁剪。建议项不生效，同版验证和接受后再从项目入口引用唯一清单。', '',
     '**Workflow**　默认执行实施、审查、独立验证、接受和交接。' +
       (issues === 'yes' ? '从 Issue 接续。' : hosting === 'local' || issues === 'no' ? '保留本地任务编号与记录。' : '任务载体待确认。') +
       (pullRequests === 'yes' ? '逐目标记录 PR 审查、检查和合并结果。' :
