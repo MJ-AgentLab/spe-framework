@@ -158,10 +158,13 @@ test('SPC package · short entry gates execution on external trust and the compl
   const details = read(packageSource + workflow).toString();
   assert.ok(details.trimEnd().endsWith('\n**详细步骤结束。**'));
   assert.ok(details.indexOf('先用包外可信依据核验') >= 0 && details.indexOf('先用包外可信依据核验') < details.indexOf('node $verify'));
-  const stages = ['核对已安装的入口', '核实目标与原件', '只问会改变下一步的缺项', '预览并请负责人审定', '按授权初始化并复核'];
+  const stages = ['核对隔离候选的入口', '核实目标与原件', '只问会改变下一步的缺项', '预览并请负责人审定', '按授权初始化并复核'];
   assert.deepEqual([...text.matchAll(/^\d\. \*\*(.+?)。\*\*/gm)].map(m => m[1]), stages);
   assert.deepEqual([...details.matchAll(/^## (.+)$/gm)].map(m => m[1]), stages);
   for (const doc of [text, details]) {
+    assert.match(doc, /获准的隔离目录/);
+    assert.match(doc, /无需客户端或安装/);
+    assert.doesNotMatch(doc, /已安装|安装副本|从客户端|客户端实测|实际安装/);
     assert.ok(doc.includes('`spe-framework` 0.0.0-pag.offline '));
     const init = doc.slice(doc.indexOf('按授权初始化并复核'));
     const steps = [...init.matchAll(/^ *(\d)\. (.+)$/gm)];
@@ -169,6 +172,16 @@ test('SPC package · short entry gates execution on external trust and the compl
     const checks = [/--before/, /布局.*审定版本/, /自然启动目录.*摘要/, /README.*AGENTS.*工程资产/, /独立试用/];
     checks.forEach((pattern, i) => assert.match(steps[i][2], pattern));
   }
+});
+
+test('PAG offline handoff uses an isolated package and keeps independent target checks', () => {
+  const readme = read(packageSource + 'README.md').toString();
+  assert.match(readme, /无需客户端或安装/);
+  assert.doesNotMatch(readme, /安装目录|安装副本/);
+  const details = read(packageSource + workflow).toString();
+  assert.match(details, /独立.*关联根/);
+  assert.match(details, /不得使用 `--direct`/);
+  assert.match(details, /包外.*manifestSha256|独立取件回执.*manifestSha256/);
 });
 
 test('SPC package · exact Git blobs, portable metadata, internal references and external receipt', t => {

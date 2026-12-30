@@ -1,13 +1,13 @@
 # SPE 项目初始化与接续详细步骤
 
-本流程只适用于已核验的同版安装副本。先完整阅读五步，再执行其中的命令。下文的入口指 `skills/bootstrap-project/SKILL.md`。未读完或无法核实来源时停止。
+本流程只适用于已核验的同版离线候选，无需客户端或安装。先完整阅读五步，再执行其中的命令。下文的入口指 `skills/bootstrap-project/SKILL.md`。未读完或无法核实来源时停止。
 
-直接留在目标项目。先核对安装来源和项目关联，再读已有材料。审定前只读，在对话中预览。无需切换到 SPE 源仓、另装内部 Skill 或预先建 Git 仓库。
+直接留在获准的隔离目标中。先核对候选来源和项目关联，再读已有材料。审定前只读，在对话中预览。无需切换到 SPE 源仓、另装内部 Skill 或预先建 Git 仓库。
 
-## 核对已安装的入口
+## 核对隔离候选的入口
 
-1. 从客户端回读实际命中的插件、版本和入口的绝对路径。只使用 `spe-framework` 0.0.0-pag.offline 的 `skills/bootstrap-project/SKILL.md`。重名、路径重定向、来源不明或缺件时停止。包根及其全部内容只读。
-2. **先用包外可信依据核验，之后才能执行包内代码。** 从独立取件回执取得获准的源仓、完整提交、插件版本、制品摘要和 `manifestSha256`。用独立可信的同版验证器对照回执核验实际安装副本，或核实覆盖该副本、仍然有效的独立验证证据。不得从待验包的 `spc-manifest.json` 现算期望值，不凭包内脚本自证可信。缺少依据就停在此处。
+1. 从获准的隔离目录核对候选包根、版本和入口的绝对路径。只使用 `spe-framework` 0.0.0-pag.offline 的 `skills/bootstrap-project/SKILL.md`。重名、路径重定向、来源不明或缺件时停止。包根及其全部内容只读。
+2. **先用包外可信依据核验，之后才能执行包内代码。** 从独立取件回执取得获准的源仓、完整提交、插件版本、同提交 PAG 验收引用、制品摘要和 `manifestSha256`。用独立可信的同版验证器对照回执核验隔离候选，或核实覆盖该候选、仍然有效的独立验证证据。不得从待验包的 `spc-manifest.json` 现算期望值，不凭包内脚本自证可信。缺少依据就停在此处。
 3. 使用 Node.js 22。下例在目标自然启动目录的独立临时 PowerShell 进程中执行，`$entry` 为已核实的入口绝对路径，`$receipt` 来自包外。摘要只在这个进程及其子进程中有效，结束即退出该进程，不写入用户、项目或系统配置。下文每次调用检查退出码，非零即停止，保留现场。
 
 ```powershell
@@ -22,11 +22,11 @@ node $verify $packageRoot $env:SPE_PLUGIN_MANIFEST_SHA256
 if ($LASTEXITCODE -ne 0) { throw '停止，核对制品与回执' }
 ```
 
-脚本相对实际安装位置找资源。每次起草与核对目标都会复核清单。包校验失败不切换到 Git、其他安装或开发机文件。下文手册、规则、模板和内部参考路径均相对 `resources/`，脚本名相对上述 `$scripts`。需要更多选项说明时查 `supporting-library/skills/bootstrap-project/REFERENCE.md`，其中源码检出、准备新关联和脚本路径的说明不适用于本入口。
+脚本相对已核实的包根找资源。每次起草与核对目标都会复核清单。包校验失败不切换到 Git、其他副本或开发机文件。下文手册、规则、模板和内部参考路径均相对 `resources/`，脚本名相对上述 `$scripts`。需要更多选项说明时查 `supporting-library/skills/bootstrap-project/REFERENCE.md`，其中源码检出、准备新关联和脚本路径的说明不适用于本入口。
 
 ## 核实目标与原件
 
-- 用原委托或交接确认预期项目、主机和规范绝对根。独立回读客户端项目归属、主机、关联根和未换目录的自然启动位置。核实实际权限。不能用切换目录、抄写预期值或同名目录证明关联。缺失、错配或证据不足时停在 `awaiting-association`，不探查别的项目。关联正确就复用。
+- 用原委托或交接确认预期项目、主机和规范绝对根。从隔离验证环境独立回读实际项目归属、主机、关联根和未换目录的自然启动位置。仅核验隔离样例，不据此宣称真实客户端关联通过。核实实际权限。不能用切换目录、抄写预期值或同名目录证明关联。缺失、错配或证据不足时停在 `awaiting-association`，不探查别的项目。关联正确就复用。
 - 按 `EXECUTION_HANDBOOK.md` 的新项目启动步骤只读盘点。核对隐藏项、路径重定向、父级仓库、Git 环境覆盖及实际写入位置。目标、工作树和 Git 元数据均须与整个插件包隔离。已有 Git 时从可信仓库核对公共目录、工作树登记、完整分支、HEAD、变更和适用的远端，使用 `supporting-library/automation/inspect-git.mjs`。关联裸仓父目录时先核对其 `.git` 指向自身 `.bare`，另确认将执行的登记工作树，不能猜默认树。
 - 从 README、AGENTS、索引和交接定位唯一 PROJECT.md，核对原路径、版本、摘要、手写内容和已有规划。拒绝越界、链接、多个候选或身份冲突，保留原件。已初始化就核对并从首个未完成动作接续，不重建、不自动升级旧项目。重复调用无变化就不写。 已有项目拟接入或升级能力时，停止初始化，改用同候选的 `project-adoption` 显式入口。
 
@@ -44,7 +44,7 @@ if ($LASTEXITCODE -ne 0) { throw '停止，核对制品与回执' }
 
 2. 按 `questions` 的首个问题和推荐理由补缺。`pending`、`ai`、沉默和预设均未确认。三项齐备后，接上已知的项目归属与适用差异，检查 `fields` 中的状态、可选值和影响，不逐项重问。每轮带上已答项，先传三项再传适用的细项。父项未定时保留用户意向，暂不追问子项。以 `answers` 和 `cleared` 核对保留项与失效项，变更前说明影响。关闭 CI 清除 Runner 和必需检查，关闭登记清除类型，不自动恢复。选择逻辑和生成格式复用 `choices.js` 与 `project.js`。
 3. 按需确认个人或团队、分支模型、任务流程、工具、PR、CI 和权限分工。单主线、托管和完善治理互不推定。依据 `accessHints` 与 `standards/execution/secrets-management.md` 仅核实本期必要权限，本地 Git 核对提交归属与文件排除。区分个人和团队策略。授权依据只留无值说明或唯一引用。
-4. 单独确认远程资源登记 `remoteRegistry`。仅 `yes` 时询问 `remoteTypes` 的服务器或数据库选择。按原表或指针维护唯一登记，保留 SMG 引用，不读凭据、不配置、不连接、不测试。工程资产中心默认提供，单独确认 `assetStorage=local|remote`，建议 Local，只有明确选择才确认。按目标布局优先复用合格的专属树外根。裸仓建议容器内与工作树同级的 `_engineering-assets/`，普通单工作树建议仓库同级的 `<project>-assets/`。不从安装路径推导，不自动建根或改权限。
+4. 单独确认远程资源登记 `remoteRegistry`。仅 `yes` 时询问 `remoteTypes` 的服务器或数据库选择。按原表或指针维护唯一登记，保留 SMG 引用，不读凭据、不配置、不连接、不测试。工程资产中心默认提供，单独确认 `assetStorage=local|remote`，建议 Local，只有明确选择才确认。按目标布局优先复用合格的专属树外根。裸仓建议容器内与工作树同级的 `_engineering-assets/`，普通单工作树建议仓库同级的 `<project>-assets/`。不从候选包路径推导，不自动建根或改权限。
 5. 仅对有发布需求的 GitHub 项目确认 `githubRelease`。选择 `yes` 时按实际来源传 `versionSource`，例如 `pyproject`。从同版资源 `supporting-library/skills/bootstrap-project/REFERENCE.md` 的“GitHub Release（可选）”核对选项，按 `standards/collaboration/README.md` 第 5 节检查 PROJECT 唯一登记。旧项目先预览差异，保留手写段、既有版本与历史。只接入规则，不发版。
 6. 个人单主线项目按需选择 `buildTypes=no`（不构建）、`agent-plugin`、`docker-image` 或后两项合选。未答或 `pending` 保持未定。独立确认容器、制品留存 `artifactTypes` 与发布。按同版 `standards/execution/README.md` 的“构建与制品交接”逐类核对真实入口、产品版本来源、输入与依赖、目标平台、验证和交接。沿原 PROJECT 补缺，初始化不构建。
 
@@ -62,16 +62,16 @@ node $draft draft --resume $project assetStorage=local
 
 在对话预览的“项目目的与范围”中按原意填入责任域和能力域，不把脚本占位当成答案。旧稿在全文中标明必要差异，不重复登记或推定能力和权限。 依同版 `standards/documentation/README.md` 的“能力采用清单”预览初次采用计划。逐项列出选择、目标来源、裁剪及验证方法，验证和接受前不写成已采用。
 
-**写入前停下。** 呈交准确全文、验收条件、目标路径和拟写范围。取得 Owner 对项目定义及验收条件的明确审定，保留可取回的准确版本、字节 SHA-256、决定依据和时间。内容变化要复核受影响的决定。未审定、核心条件不明或缺少操作授权时只给预览，不写文件、不建 Git、不配置服务。Full Access、安装、角色或选择均不授予操作权限。
+**写入前停下。** 呈交准确全文、验收条件、目标路径和拟写范围。取得 Owner 对项目定义及验收条件的明确审定，保留可取回的准确版本、字节 SHA-256、决定依据和时间。内容变化要复核受影响的决定。未审定、核心条件不明或缺少操作授权时只给预览，不写文件、不建 Git、不配置服务。Full Access、角色或选择均不授予操作权限。
 
 ## 按授权初始化并复核
 
 1. 核对本次授权、原件和所有真实目的地。新空目录在写前运行 `node $check --before $expectedHost $expectedRoot --path $destination`，预期值来自委托，目的地从实际命令推导。非空目录不能按空目录处理。已有材料沿原路径比对原始摘要和拟改差异，仅更新获准部分。新文件独占创建，不覆盖已有文件。发现冲突或写入结果不明时停止并回读。
 2. 按 `standards/version-control/README.md` 与 `supporting-library/skills/manage-git-workspace/REFERENCE.md` 落实已选布局。仅本地 Git 无需 origin 或 fetch。普通布局在核准根初始化。裸仓布局在容器内建立 `.bare`、父目录指针和明确指定的关联工作树。只在核定的执行树安放审定版本，新项目建议 `docs/PROJECT.md`。已有正本不另建。若需改变位置，先解决归属与迁移授权。按授权核实初始提交，不推送。
-3. 从自然启动目录运行下例。预期主机、执行根、PROJECT 绝对路径、确认时保存的 SHA-256、公共 Git 目录和完整 HEAD 来自核准记录。独立解析项目入口的正本路径，客户端主机与关联根来自客户端实测。无 Git 的正本核对省略 `--git` 及紧随的三个值。关联裸仓父目录时在客户端参数前加 `--bare-parent $expectedParent $fullRef`，执行根仍为工作树。不得使用 `--direct` 或用待查文件现算摘要代替审定依据。
+3. 从自然启动目录运行下例。预期主机、执行根、PROJECT 绝对路径、确认时保存的 SHA-256、公共 Git 目录和完整 HEAD 来自核准记录。独立解析项目入口的正本路径，独立实测隔离环境主机与关联根，缺证即停。无 Git 的正本核对省略 `--git` 及紧随的三个值。关联裸仓父目录时在关联参数前加 `--bare-parent $expectedParent $fullRef`，执行根仍为工作树。不得使用 `--direct` 或用待查文件现算摘要代替审定依据。
 
    ```powershell
-   node $check $expectedHost $root $project $confirmedHash --git $commonDir $head $entryProject $clientHost $clientRoot
+   node $check $expectedHost $root $project $confirmedHash --git $commonDir $head $entryProject $observedHost $observedRoot
    if ($LASTEXITCODE -ne 0) { throw '停止，复查目标和原件' }
    ```
 
