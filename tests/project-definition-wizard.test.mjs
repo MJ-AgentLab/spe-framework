@@ -330,6 +330,7 @@ test('PDS · 新建时在现有阶段项提示工作归属，不生成空历史�
     assert.doesNotMatch(scope, /Work ID|工作编号|建设历史/);
     assert.match(stage, /当前建设.*规划.*执行/);
     assert.match(stage, /关联领域.*依据/);
+    assert.match(stage, /有工作编号时在此注明/);
     assert.match(text, /建设历史.*可省略/);
     assert.doesNotMatch(text, /^(?:#+ |[-*] \*\*|\| *)建设历史/m);
   }
