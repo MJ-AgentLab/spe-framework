@@ -6,6 +6,8 @@
 
 ## 未发布
 
+- 个人单主线已公开仓库的[首次公开推送](standards/version-control/README.md#3-同步与共享写入)可复用明确的工作委托。须核对全部新增历史和拟 PR 的去标识独审、同版候选及实际写入条件。合并和关单仍分别核对授权。
+
 - 已有个人项目可从 [project-adoption](supporting-library/skills/project-adoption/SKILL.md) 按证据预览首次接入或增量升级。SPE 在[能力采用清单](docs/ADOPTION.md)中区分已生效来源和本地试用。双入口包仅作离线验证，正式插件仍为 0.3.1。
 
 - 个人单主线项目可以单独选择是否构建插件或镜像。[执行任务](supporting-library/skills/execute-task/SKILL.md)时先核对正式版本来源、接受提交和目标制品，再按[载体要求](standards/execution/README.md#构建与制品交接)验证和交接。

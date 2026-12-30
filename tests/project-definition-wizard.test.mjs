@@ -42,6 +42,24 @@ test('the three starting points produce usable and distinct drafts', () => {
   assert.match(generateProject(agent, revision), /裸仓库＋关联工作树/);
 });
 
+function checkPublicPushGuidance(md, commit) {
+  assert.ok(md.includes('https://github.com/MJ-AgentLab/spe-framework/blob/' + commit +
+    '/standards/version-control/README.md#3-同步与共享写入)'));
+  assert.match(md, /个人单主线.*独立审查.*独立验收.*团队.*组织.*更强保护.*原策略/);
+  assert.match(md, /已公开仓库.*首次公开推送.*明确委托.*去标识独审.*准确候选.*写入前/);
+  assert.match(md, /私有仓库.*明确委托.*选择不授予操作权限/);
+  assert.doesNotMatch(md, /首次公开推送.*(?:单独确认|逐次确认|须 Owner 确认)/);
+  assert.equal(parametersOf(md).mergeRole, undefined);
+}
+
+test('PPG AC03 · 个人预设只提示已公开仓库的推送条件，来源未固定时不构造链接', () => {
+  const personal = resolveChoices(presets.find(p => p.id === 'agent').choices);
+  checkPublicPushGuidance(generateProject(personal, revision), revision);
+  const unfixed = generateProject(personal, 'unknown');
+  assert.match(unfixed, /首次公开推送.*待固定 SPE 版本/);
+  assert.doesNotMatch(unfixed, /\/blob\//);
+});
+
 test('the personal preset proposes delegated merging without granting it or changing shared defaults', () => {
   const personal = resolveChoices(presets.find(p => p.id === 'agent').choices);
   assert.equal(personal.mergeRole, 'checkedAgent');
@@ -49,8 +67,6 @@ test('the personal preset proposes delegated merging without granting it or chan
   const md = generateProject(personal, revision);
   assert.match(md, /合并责任.*Codex 经明确委托后执行/);
   assert.match(md, /个人单主线.*明确委托.*独立审查.*独立验收/);
-  assert.match(md, /首次公开推送.*去标识.*准确候选/);
-  assert.equal(parametersOf(md).mergeRole, undefined);
   const roleFor = answers => describeChoices(resolveChoices({ ...personal, ...answers }), answers)
     .find(field => field.id === 'mergeRole')?.selected;
   assert.equal(roleFor({ model: 'github-flow' }), 'checkedAgent');
@@ -63,12 +79,12 @@ test('the personal preset proposes delegated merging without granting it or chan
   const state = ask(...shared);
   assert.equal(state.answers.mergeRole, undefined);
   assert.equal(state.fields.find(f => f.id === 'mergeRole').selected, 'human');
-  assert.doesNotMatch(preview(...shared), /个人单主线/);
+  assert.doesNotMatch(preview(...shared), /个人单主线|首次公开推送/);
   const delegated = [...shared, 'mergeRole=checkedAgent'];
-  assert.match(preview(...delegated), /个人单主线.*团队.*更强保护/);
+  checkPublicPushGuidance(preview(...delegated), head);
   for (const edit of ['model=git-flow', 'model=existing', 'model=pending', 'mergeRole=human',
     'ci=no', 'requiredChecks=no', 'pullRequests=no', 'codex=no']) {
-    assert.doesNotMatch(preview(...delegated, edit), /个人单主线/, edit);
+    assert.doesNotMatch(preview(...delegated, edit), /个人单主线|首次公开推送/, edit);
   }
 });
 

@@ -29,6 +29,8 @@
 
 ## 维护本仓库
 
+- [首次公开推送规则](../standards/version-control/README.md#3-同步与共享写入)的修订见公开推送治理（PPG）[任务 #71](https://github.com/MJ-AgentLab/spe-framework/issues/71)、[方案](../plans/PPG-public-push-governance/DESIGN.md)、[计划](../plans/PPG-public-push-governance/PLAN.md)和[验收清单](../plans/PPG-public-push-governance/ACCEPTANCE.md)。
+
 - 从[能力采用清单](ADOPTION.md)核对本仓库的已采用版本和适用范围。项目能力采用治理（PAG）见[任务 #68](https://github.com/MJ-AgentLab/spe-framework/issues/68)、[方案](../plans/PAG-project-adoption-governance/DESIGN.md)、[计划](../plans/PAG-project-adoption-governance/PLAN.md)和[验收记录](../plans/PAG-project-adoption-governance/ACCEPTANCE.md)。
 
 - Agent 指令文档治理（AGD）的[方案](../plans/AGD-agent-guidance-documentation/DESIGN.md)、[计划](../plans/AGD-agent-guidance-documentation/PLAN.md)和[验收清单](../plans/AGD-agent-guidance-documentation/ACCEPTANCE.md)对应[主任务 #66](https://github.com/MJ-AgentLab/spe-framework/issues/66)。指令职责与时效见[文档管理标准](../standards/documentation/README.md#agent-指令文档)。

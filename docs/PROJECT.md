@@ -36,7 +36,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。维护�
 
 本仓库已采用能力的实际来源、验证依据和适用限制见[能力采用清单](ADOPTION.md)。已接受的建设结果见[建设历史](#7-建设历史)。
 
-[任务 #68](https://github.com/MJ-AgentLab/spe-framework/issues/68) 尚待交接和最终收尾。其他项目的实际采用另行安排。
+[公开推送治理（PPG）](../plans/PPG-public-push-governance/PLAN.md) V0.3 正在实施，补充 GitHub 协作中个人单主线已公开仓库的首次推送规则。范围和验收见[任务 #71](https://github.com/MJ-AgentLab/spe-framework/issues/71)与[验收清单](../plans/PPG-public-push-governance/ACCEPTANCE.md)。本仓库尚未采用，#71 自身首推沿用原约定，先完成去标识独审，再由 Owner 单独确认准确候选与公开范围。其他项目的实际采用另行安排。
 
 ## 3. 工程条件与边界
 
@@ -103,7 +103,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。维护�
 
 **生效边界。** #40 和切换前已在途的工作沿用原约定。主 PR 须有 Owner 对具名成果及范围的接受和合并授权。若候选变化影响已接受结果，复验并请 Owner 接受受影响部分。#40 首次公开推送、实际保护写入和治理变更合并分别核准。同版独立审查与独立验收通过、主线保护和规则实际生效后，在 #40 记录生效提交、适用任务及例外。缺少切换记录时继续沿用原约定。
 
-**切换后的普通工作。** 本仓库采用个人单主线。Owner 在立项时明确目标、对象、环境、交付范围、风险边界和接受条件，一次写明是否委托合并、是否委托关单。普通低风险工作满足约定且委托仍有效时，Codex 可自行执行获准动作，无需再次申请技术合并批准。Owner 保留最终接受责任。未获委托、范围或风险实质变化、保护降级时暂停相关动作。权限变更、不可逆清理、发布另核。首次公开推送始终先完成去标识独审，再由 Owner 单独确认准确候选与公开范围。
+**切换后的普通工作。** 本仓库采用个人单主线。Owner 在立项时明确目标、对象、环境、交付范围、风险边界和接受条件，一次写明是否委托合并、是否委托关单。普通低风险工作满足约定且委托仍有效时，Codex 可自行执行获准动作，无需再次申请技术合并批准。Owner 保留最终接受责任。未获委托、范围或风险实质变化、保护降级时暂停相关动作。权限变更、不可逆清理、发布另核。首次公开推送按本仓库已生效版本的[Git 推送规则](../standards/version-control/README.md#3-同步与共享写入)执行。生效范围以主线与接受记录为准，候选不能自行授权。
 
 **合并条件。** 核对核心成果、实际 base 与 head、有效保护、严格同源必需检查、同版独立审查和独立成品验收、讨论全部解决、无阻断及适用授权。草稿、冲突、检查失败、关键证据缺失或平台要求的确认未完成时不得合并。版本或规则变化时补验受影响部分。按预期 head 以 merge commit 合并。子 PR 通过等价检查后，可由已获任务分支授权的 Codex 合并，将结果和余项带回主 PR。
 
@@ -169,7 +169,7 @@ SPE 仓库从任务的主要交付目的选一种类型，主 Issue、任务分�
 | 工作与依据 | 已接受的结果与限制 | 交付记录 |
 |---|---|---|
 | [Agent 指令文档治理（AGD）](../plans/AGD-agent-guidance-documentation/PLAN.md) V0.2 · [验收清单](../plans/AGD-agent-guidance-documentation/ACCEPTANCE.md) | SPE 自身已验证阅读入口、执行指令、局部限制、五类导航及临时指令退出。未覆盖下游采用。 | [#67 合入](https://github.com/MJ-AgentLab/spe-framework/pull/67) · [验收](https://github.com/MJ-AgentLab/spe-framework/issues/66#issuecomment-8214039367) · [收尾](https://github.com/MJ-AgentLab/spe-framework/issues/66#issuecomment-8214071379) |
-| [项目能力采用治理（PAG）](../plans/PAG-project-adoption-governance/PLAN.md) V0.3 · [验收清单](../plans/PAG-project-adoption-governance/ACCEPTANCE.md) | SPE 已采用统一清单和存量项目增量核对流程，从主线维护入口复读分项来源。双入口仅经离线验证，未验证其他项目采用。 | [#69 合入](https://github.com/MJ-AgentLab/spe-framework/pull/69) · [主线核验与采用范围](../plans/PAG-project-adoption-governance/ACCEPTANCE.md#主线核验与采用范围) |
+| [项目能力采用治理（PAG）](../plans/PAG-project-adoption-governance/PLAN.md) V0.3 · [验收清单](../plans/PAG-project-adoption-governance/ACCEPTANCE.md) | SPE 已采用统一清单和存量项目增量核对流程，从主线维护入口复读分项来源。双入口仅经离线验证，未验证其他项目采用。 | [#69 合入](https://github.com/MJ-AgentLab/spe-framework/pull/69) · [主线核验与采用范围](../plans/PAG-project-adoption-governance/ACCEPTANCE.md#主线核验与采用范围) · [任务 #68 已完成](https://github.com/MJ-AgentLab/spe-framework/issues/68) |
 | [项目定义与建设记录分层（PDS）](../plans/PDS-project-definition-separation/DESIGN.md) V0.2 · [实施计划](../plans/PDS-project-definition-separation/PLAN.md) · [验收清单](../plans/PDS-project-definition-separation/ACCEPTANCE.md) | SPE 已按[填写与维护规则](../standards/documentation/README.md#区分项目定义与建设记录)区分长期定义、当前建设与历史。已验证草稿生成和存量接续，未验证跨项目迁移或市场客户端。 | [#64 合入](https://github.com/MJ-AgentLab/spe-framework/pull/64) · [任务 #63](https://github.com/MJ-AgentLab/spe-framework/issues/63) |
 | [构建治理（BLD）](../plans/BLD-build-governance/DESIGN.md) V0.3 · [计划](../plans/BLD-build-governance/PLAN.md) · [验收清单](../plans/BLD-build-governance/ACCEPTANCE.md) | 分开选择构建与留存，构建前核定正式版本和交接依据。插件与镜像复用原版本实物证据，未为新提交重新构建。 | [#62 合入](https://github.com/MJ-AgentLab/spe-framework/pull/62) · [任务 #61](https://github.com/MJ-AgentLab/spe-framework/issues/61) · [验收](https://github.com/MJ-AgentLab/spe-framework/issues/61#issuecomment-8210463582) |
 | [工程资产归集与落地补强（EAF）](../plans/EAF-asset-flow/DESIGN.md) V0.2 · [计划](../plans/EAF-asset-flow/PLAN.md) · [验收清单](../plans/EAF-asset-flow/ACCEPTANCE.md) | SPE 和一个采用项目均验证了工作批次分配、证据封存及独立读回。当次迁移公告部署失败，线上内容核对一致，该偏差已获接受。 | [#60 合入](https://github.com/MJ-AgentLab/spe-framework/pull/60) · [#59 验收](https://github.com/MJ-AgentLab/spe-framework/issues/59#issuecomment-8209060036) |
