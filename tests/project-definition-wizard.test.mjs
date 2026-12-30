@@ -320,6 +320,46 @@ test('PBG · 手填模板和两种草稿预览各有两个首次定位项，不�
   assert.match(continuation, /责任域.*能力域.*已验证.*计划/);
 });
 
+test('PDS · 新建时在现有阶段项提示工作归属，不生成空历史栏', () => {
+  const template = readFileSync(path.join(root, 'supporting-library/templates/PROJECT.md'), 'utf8');
+  const fresh = preview('hosting=local', 'workspace=clone', 'governance=basic');
+  for (const text of [template, fresh]) {
+    const scope = text.split('## 项目目的与范围')[1].split('## 本阶段纳入的需求')[0];
+    const stage = text.split('## 本阶段纳入的需求')[1].split('## 工程条件与责任')[0];
+    assert.match(scope, /责任域.*长期/);
+    assert.doesNotMatch(scope, /Work ID|工作编号|建设历史/);
+    assert.match(stage, /当前建设.*规划.*执行/);
+    assert.match(stage, /关联领域.*依据/);
+    assert.match(text, /建设历史.*可省略/);
+    assert.doesNotMatch(text, /^(?:#+ |[-*] \*\*|\| *)建设历史/m);
+  }
+  assert.match(fresh, /关闭.*缺.*依据.*保留/);
+  assert.match(fresh, /能力.*实质变化.*接受.*更新/);
+});
+
+test('PDS · 续写保留手写范围、未核实的关闭记录和历史依据', t => {
+  const file = path.join(fixture(t), 'PROJECT.md');
+  const fresh = preview('hosting=local', 'workspace=clone', 'governance=basic');
+  const handwritten = [
+    '## 服务对象与边界',
+    '编辑可按行计数，空行计入。[验收样本](samples.md) 仅覆盖纯文本。',
+    '## 本期安排',
+    'EXP 导出已关闭，缺接受记录，仍待核实。PDF 支持尚在规划。',
+    '## 过往决定',
+    'FIX 仅修正拼写，见[校对记录](notes.md#fix)。',
+    '',
+  ].join('\r\n');
+  const original = fresh.replaceAll('\n', '\r\n')
+    .replace(/## 项目目的与范围[\s\S]*?(?=## 工程条件与责任)/, handwritten);
+  assert.ok(original.includes(handwritten));
+  writeFileSync(file, original);
+  const resumed = preview('--resume', file, 'workspace=bare');
+  assert.match(resumed, /工作区布局.*裸仓库/);
+  assert.equal(resumed.split('## 工程选择')[0], original.split('## 工程选择')[0]);
+  assert.doesNotMatch(resumed, /^## (?:项目目的与范围|本阶段纳入的需求|建设历史)/m);
+  assert.equal(readFileSync(file, 'utf8'), original);
+});
+
 test('RLG AC04 · 只从显式选择登记一个来源，不把建议或旧模型当作正式线', () => {
   const base = { hosting: 'github', governance: 'basic', workspace: 'clone' };
   const enabled = resolveChoices({ ...base, githubRelease: 'yes', versionSource: 'package' });
