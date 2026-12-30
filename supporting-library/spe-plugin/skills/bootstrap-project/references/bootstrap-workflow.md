@@ -75,7 +75,7 @@ node $draft draft --resume $project assetStorage=local
    if ($LASTEXITCODE -ne 0) { throw '停止，复查目标和原件' }
    ```
 
-4. 对照手册 2.01、2.02，在目标 README 和 AGENTS 补齐正本导航与已选入口。按 `supporting-library/templates/CONSTITUTION.md` 补缺长期原则。固定同版资源定位方式，私有路径留在本机。按需引用 `supporting-library/skills/` 下 `intake-requirement`、`execute-task`、`maintain-docs`、`verify-delivery` 的 `REFERENCE.md`，不复制整套技能。文档和工程资产按 `standards/documentation/local-assets.md` 与 `standards/documentation/engineering-assets.md` 核验。按需用 `supporting-library/automation/eac.mjs` 读回。
+4. 对照手册 2.01、2.02，在目标 README 和 AGENTS 补齐正本导航与已选入口。从 AGENTS 按同版 `standards/documentation/README.md` 的“Agent 指令文档”逐项核对适用路径和局部限制。按 `supporting-library/templates/CONSTITUTION.md` 补缺长期原则。固定同版资源定位方式，私有路径留在本机。按需引用 `supporting-library/skills/` 下 `intake-requirement`、`execute-task`、`maintain-docs`、`verify-delivery` 的 `REFERENCE.md`，不复制整套技能。文档和工程资产按 `standards/documentation/local-assets.md` 与 `standards/documentation/engineering-assets.md` 核验。按需用 `supporting-library/automation/eac.mjs` 读回。
 
    Local 每次新写前复核根边界、绑定、真实读写权限、父目录删除或替换根的能力、操作与材料授权、来源和容量预算。权限或容量未知时暂停新写。从 PROJECT 查根级风险接受记录或唯一引用。同一项目、同一实际根的已接受风险经核仍有效时，跨 Work ID 和批次复用，不再询问。首次发现尚未接受的父级风险时，暂停新写，先建议安全的替代位置。仅平台允许且实际负责人明确接受后才可继续。根、有效权限、责任或风险实质条件改变才重核相应决定。风险接受不授权写入，单批许可不得扩大。旧项目仅按明确委托定向更新 EAC 指引、版本和引用，保留历史及原件。
 5. 仅落实已选能力。GitHub 完善治理参考 `supporting-library/examples/git-workspace/rulesets.md` 和 `rulesets.mjs`，区分计划、授权、真实配置与实效。保护写入、首次公开、合并、关单和发布各核授权。用 `node <resources>/supporting-library/automation/check-docs.mjs <执行根> README.md AGENTS.md` 检查实际入口，再从目标端逐项打开所选资源并复核制品。记录已验证结果、限制、首个未完成动作及恢复条件，交由未参与实施者独立试用。缺少必要条件时说明待配置项，不能宣称初始化完成。

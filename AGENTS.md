@@ -1,14 +1,16 @@
 # SPE Framework 维护约定
 
-本文件供维护 SPE 仓库的工程师和 Codex 使用。先读[工程宪法](docs/CONSTITUTION.md)的长期原则和适用规范，再从[项目定义](docs/PROJECT.md)核对当前范围与协作约定。按[索引](docs/INDEX.md)找到本任务的规则、工作计划和工具。给采用项目使用的通用约定在 `standards/` 维护。
+本文件供维护 SPE 仓库的工程师和 Codex 使用。先读[工程宪法](docs/CONSTITUTION.md)的长期原则和适用规范，再从[项目定义](docs/PROJECT.md)核对当前范围与协作约定。从[索引](docs/INDEX.md)查找本仓库采用的规范、Skill 和检查器，沿[当前建设](docs/PROJECT.md#2-当前建设范围与需求)或原任务定位计划、验收与证据。给采用项目使用的通用约定在 `standards/` 维护。
 
-[SAD 实施计划](plans/SAD-spe-self-adoption/PLAN.md)中的 #40 沿用原规则，首次公开推送、主线保护写入和本次合并分别核准。只有同版独立审查和独立验收通过、主线实际生效并记录切换点后，新工作才适用个人单主线的工作委托。既有在途工作沿原约定完成。
+维护根目录和子目录的指令时，按[Agent 指令文档](standards/documentation/README.md#agent-指令文档)保留各层有效的手写限制。接手时从原任务核对临时指引的对象、范围和期限，失效或撤回即停止相关动作。收尾时核实历史依据可取回且无在途依赖，再移除失效指令。缺证或冲突时保留指路，暂停受影响的动作。
 
 ## Owner 与 Codex 如何推进任务
 
+[SAD 实施计划](plans/SAD-spe-self-adoption/PLAN.md)的治理切换已完成。同版独立审查和独立验收通过、主线实际生效并[记录切换点](https://github.com/MJ-AgentLab/spe-framework/issues/40#issuecomment-8127207053)后，新工作按个人单主线协作约定判断委托范围。#40 及切换前已在途的工作沿用原约定。
+
 涉及插件交付时，先读[本仓库构建选择](docs/PROJECT.md#插件构建)。按[构建与制品交接](standards/execution/README.md#构建与制品交接)核定复用或构建，再按[插件手册](docs/plugin-build.md#锁定输入)核实接受提交、源码版本、插件版本及目标。缺少定版依据时停在构建前。
 
-开始或恢复工作时，先从[项目定义的 EAC 节](docs/PROJECT.md#工程资产中心eac)和原任务核对环境、Work ID、版本、批准根与预算。需要留存产物时，按[本仓库批次步骤](docs/ENGINEERING_ASSETS.md#工作批次)取得唯一索引，再将批次引用交给执行者。交付时按[执行任务第 5 步](supporting-library/skills/execute-task/SKILL.md)分别签回技术结果与资产归集状态。
+开始或恢复工作时，先从[项目定义的 EAC 节](docs/PROJECT.md#工程资产中心eac)和原任务核对环境、Work ID、版本、批准根与预算。按[授权依据](docs/AUTHORIZATION.md)核实本次访问范围，历史回执不授予新权限。需要留存产物时，按[本仓库批次步骤](docs/ENGINEERING_ASSETS.md#工作批次)取得唯一索引，再将批次引用交给执行者。交付时按[执行任务第 5 步](supporting-library/skills/execute-task/SKILL.md)分别签回技术结果与资产归集状态。
 
 1. **明确任务。** Owner 决定目标、范围、目标环境、权限、不可逆影响和最终接受。Codex 先核实现场，列出要交付的核心成果、可延期部分和验收方式，自主选定实现、取得日志、执行验证并修复失败。
 2. **复用授权。** 按目标、对象、环境、权限和风险核对已有委托。五项仍受覆盖时，调整工具、步骤或文件版本后继续执行。授权在目标完成、边界变化或 Owner 撤回时终止。遇到实质取舍，集中给出选项、影响和推荐，等 Owner 明确决定。连续两次请求决定仍无成品进展，提出简化方案。
