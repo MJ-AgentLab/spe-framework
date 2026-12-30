@@ -36,7 +36,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。维护�
 
 本仓库已采用能力的实际来源、验证依据和适用限制见[能力采用清单](ADOPTION.md)。已接受的建设结果见[建设历史](#7-建设历史)。
 
-[公开推送治理（PPG）](../plans/PPG-public-push-governance/PLAN.md) V0.3 正在实施，补充 GitHub 协作中个人单主线已公开仓库的首次推送规则。范围和验收见[任务 #71](https://github.com/MJ-AgentLab/spe-framework/issues/71)与[验收清单](../plans/PPG-public-push-governance/ACCEPTANCE.md)。本仓库尚未采用，#71 自身首推沿用原约定，先完成去标识独审，再由 Owner 单独确认准确候选与公开范围。其他项目的实际采用另行安排。
+[任务 #71](https://github.com/MJ-AgentLab/spe-framework/issues/71) 的首次公开推送规则已合入。正式自用范围与生效条件见[主线核收记录](../plans/PPG-public-push-governance/ACCEPTANCE.md#主线核收与生效条件)，交接和收尾状态见原任务。其他项目的实际采用另行安排。
 
 ## 3. 工程条件与边界
 
@@ -168,6 +168,7 @@ SPE 仓库从任务的主要交付目的选一种类型，主 Issue、任务分�
 
 | 工作与依据 | 已接受的结果与限制 | 交付记录 |
 |---|---|---|
+| [公开推送治理（PPG）](../plans/PPG-public-push-governance/DESIGN.md) V0.3 · [计划](../plans/PPG-public-push-governance/PLAN.md) · [验收清单](../plans/PPG-public-push-governance/ACCEPTANCE.md) | GitHub 协作中的首次公开推送规则已通过本仓库主线核验。迁移公告部署失败，线上内容与合入版一致，Owner 已接受该偏差。 | [#72 合入](https://github.com/MJ-AgentLab/spe-framework/pull/72) · [主线核收与生效条件](../plans/PPG-public-push-governance/ACCEPTANCE.md#主线核收与生效条件) |
 | [Agent 指令文档治理（AGD）](../plans/AGD-agent-guidance-documentation/PLAN.md) V0.2 · [验收清单](../plans/AGD-agent-guidance-documentation/ACCEPTANCE.md) | SPE 自身已验证阅读入口、执行指令、局部限制、五类导航及临时指令退出。未覆盖下游采用。 | [#67 合入](https://github.com/MJ-AgentLab/spe-framework/pull/67) · [验收](https://github.com/MJ-AgentLab/spe-framework/issues/66#issuecomment-8214039367) · [收尾](https://github.com/MJ-AgentLab/spe-framework/issues/66#issuecomment-8214071379) |
 | [项目能力采用治理（PAG）](../plans/PAG-project-adoption-governance/PLAN.md) V0.3 · [验收清单](../plans/PAG-project-adoption-governance/ACCEPTANCE.md) | SPE 已采用统一清单和存量项目增量核对流程，从主线维护入口复读分项来源。双入口仅经离线验证，未验证其他项目采用。 | [#69 合入](https://github.com/MJ-AgentLab/spe-framework/pull/69) · [主线核验与采用范围](../plans/PAG-project-adoption-governance/ACCEPTANCE.md#主线核验与采用范围) · [任务 #68 已完成](https://github.com/MJ-AgentLab/spe-framework/issues/68) |
 | [项目定义与建设记录分层（PDS）](../plans/PDS-project-definition-separation/DESIGN.md) V0.2 · [实施计划](../plans/PDS-project-definition-separation/PLAN.md) · [验收清单](../plans/PDS-project-definition-separation/ACCEPTANCE.md) | SPE 已按[填写与维护规则](../standards/documentation/README.md#区分项目定义与建设记录)区分长期定义、当前建设与历史。已验证草稿生成和存量接续，未验证跨项目迁移或市场客户端。 | [#64 合入](https://github.com/MJ-AgentLab/spe-framework/pull/64) · [任务 #63](https://github.com/MJ-AgentLab/spe-framework/issues/63) |

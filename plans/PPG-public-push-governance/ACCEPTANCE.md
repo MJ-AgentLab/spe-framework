@@ -1,6 +1,6 @@
 # PPG | 验收清单 V0.3
 
-2026-12-30 · [总控方案](DESIGN.md) · [实施计划](PLAN.md)。以下为后续验收条件，尚未执行。规划复签不代替工程审验或操作授权。
+2026-12-30 · [总控方案](DESIGN.md) · [实施计划](PLAN.md)。[任务 #71](https://github.com/MJ-AgentLab/spe-framework/issues/71) 的 AC01–06 已核收。AC07 按[主线核收与生效条件](#主线核收与生效条件)另核。
 
 ## AC01–03 范围与一致性
 
@@ -29,3 +29,13 @@
 - **AC06** SPE 自身真实 Dogfooding。PPG 首推按旧规先独审、再由 Owner 单独确认准确候选及公开范围，合并另核。由 R/V 分别签回同版实际差异与入口验证。读回真实目标、PR 正文、检查来源、保护、合入提交、主线 CI 和适用入口。区分合成推演与真实交付，不额外发起公开测试。
 - **AC07** 候选只预览。真实主线合入、读回、核收及 Owner 接受自用后，复核 `docs/ADOPTION.md` 同一清单中的实际来源提交、范围、入口、限制、验证及接受依据与主线记录相符，证据可取回。未来 SHA、候选或无关最新提交均不能替代已接受来源。登记未读回则此项未完成。核对 PROJECT 建设历史、Main 签收、独立回执、最小复盘与具名收尾，按授权分别处理关单和清理。
 - 留存沿用 ARG 正式插件单入口、BLD 构建与留存分开、EAF 已有批次和证据读回规则。不以离线双入口证明正式交付。不做 Pilot、下游、Marketplace、安装或发版，不依赖未来统一采用。
+
+## 主线核收与生效条件
+
+2026-12-30，#71 首推按原规则完成全量去标识独审，由 Owner 单独确认准确候选及公开范围，合并另获授权。独立审查、独立验收和总控复核了同一候选、拟 PR 文本及实际交付。治理与项目定义向导两组定向回归共 74 项通过。历史残留、额外推送地址或标签、PR 正文变更等反例只在本地推演。
+
+[PR #72](https://github.com/MJ-AgentLab/spe-framework/pull/72) 的候选 `71b64f521461229237261a2cdf458c096a17bc49` 合入 [`4a37925b701596dc2e988b35865c509cc9fbc53c`](https://github.com/MJ-AgentLab/spe-framework/commit/4a37925b701596dc2e988b35865c509cc9fbc53c)，内容树均为 `46e7eb13a42224cb79181aecd6766e016cd6e229`。[PR 检查](https://github.com/MJ-AgentLab/spe-framework/actions/runs/52740044878)与[主线检查](https://github.com/MJ-AgentLab/spe-framework/actions/runs/52741500528)各通过 305 项测试。主线核对 138 份文档、1,460 个本地链接，检查器跳过 451 个外部链接。
+
+[迁移公告部署](https://github.com/MJ-AgentLab/spe-framework/actions/runs/52741500581)在上传成功后未能取得制品元数据，部署失败，未重跑。本次未修改页面或工作流。[线上公告](https://mj-agentlab.github.io/spe-framework/)返回 HTTP 200，2,187 字节与合入版逐字节一致。Owner 已接受此次非核心偏差。
+
+[能力采用清单](../../docs/ADOPTION.md)以 #72 的实际合入提交为规则来源。Owner 接受本仓库自用且登记合入主线并经独立读回后，按接受范围执行。候选不授予操作权限。AC07 还须按原任务核实登记结果、交接与具名收尾，不能由 AC06 推定完成。
