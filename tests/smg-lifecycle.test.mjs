@@ -124,6 +124,7 @@ test('V05 · 真实 Git 常规暂存只收空值示例和规则，新工作树�
   for (const name of privateFiles) synthetic(name);
   git('add', '.');
   assert.equal(git('ls-files'), '.env.example\n.gitignore\n');
+  assert.equal(git('diff', '--cached', '--name-only'), '.env.example\n.gitignore\n');
   assert.ok(git('show', ':.env.example') === template);
   const sources = git('check-ignore', '-v', '--no-index', '--', ...privateFiles, '.env.example');
   assert.deepEqual(sources.trimEnd().split('\n'), [
@@ -134,10 +135,12 @@ test('V05 · 真实 Git 常规暂存只收空值示例和规则，新工作树�
   const other = path.join(root, '..', 'other');
   git('worktree', 'add', '-q', '--detach', other);
   for (const name of privateFiles) assert.ok(!existsSync(path.join(other, name)));
-  synthetic('.env', other);
+  mkdirSync(path.join(other, 'app'));
+  for (const name of privateFiles) synthetic(name, other);
   run(other, 'git', ['add', '.']);
-  assert.equal(run(other, 'git', ['check-ignore', '-v', '.env']), '.gitignore:1:.env*\t.env\n');
-  assert.equal(run(other, 'git', ['ls-files', '--', '.env']), '');
+  assert.equal(run(other, 'git', ['check-ignore', '-v', '--no-index', '--', ...privateFiles, '.env.example']), sources);
+  assert.equal(run(other, 'git', ['ls-files', '--', ...privateFiles, '.env.example']), '.env.example\n');
+  assert.equal(run(other, 'git', ['diff', '--cached', '--name-only']), '');
 });
 
 test('V05 · 真实 Git 反例，先跟踪的合成 .env 命中规则仍留在索引中', t => {
@@ -149,5 +152,6 @@ test('V05 · 真实 Git 反例，先跟踪的合成 .env 命中规则仍留在�
   git('add', '.');
   assert.equal(git('check-ignore', '-v', '--no-index', '--', '.env'), '.gitignore:1:.env*\t.env\n');
   assert.equal(git('ls-files', '--', '.env'), '.env\n');
+  assert.equal(git('diff', '--cached', '--name-only'), '.gitignore\n');
   assert.match(example, /已在索引中.*停止相关提交与共享/);
 });

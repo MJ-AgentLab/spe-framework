@@ -36,6 +36,8 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。维护�
 
 本仓库已采用能力的实际来源、验证依据和适用限制见[能力采用清单](ADOPTION.md)。已接受的建设结果见[建设历史](#7-建设历史)。
 
+[LCG #78](https://github.com/MJ-AgentLab/spe-framework/issues/78) 按[项目本地配置治理需求 V0.1](../plans/LCG-local-configuration-governance/INTENT.md)及[实施计划](../plans/LCG-local-configuration-governance/PLAN.md)推进跨工作树配置复用与双入口接续。候选待独立审验和接受。
+
 [SPR #76](https://github.com/MJ-AgentLab/spe-framework/issues/76) 分别核定源码与插件 0.4.0，候选、正式留存和发布分开验收。
 
 [任务 #71](https://github.com/MJ-AgentLab/spe-framework/issues/71) 的首次公开推送规则已合入。正式自用范围与生效条件见[主线核收记录](../plans/PPG-public-push-governance/ACCEPTANCE.md#主线核收与生效条件)，交接和收尾状态见原任务。其他项目的实际采用另行安排。
@@ -49,6 +51,10 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。维护�
 ### 授权依据
 
 身份、权限来源、适用环境与撤回方式统一见[无值授权依据](AUTHORIZATION.md)。核实此次工作委托后，再按实际操作复核权限。
+
+### 项目本地配置
+
+按[本地工程资产规则](../standards/documentation/local-assets.md#项目本地配置)核对本仓库入口。[工作流](../.github/workflows/checks.yml)和[主线规则集](../.github/rulesets/main.json)随 Git 维护。身份与凭证沿用[无值授权依据](AUTHORIZATION.md)，工程资产绑定按[本机批次步骤](ENGINEERING_ASSETS.md#工作批次)核对。现有维护与测试入口未发现另需外置的项目专属运行配置，不增设配置根。
 
 ### 插件构建
 

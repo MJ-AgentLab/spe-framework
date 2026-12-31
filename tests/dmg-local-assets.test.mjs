@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
@@ -49,6 +49,21 @@ function project(t) {
     'config/report.example.json': '{"title":""}\n',
     'scripts/check-example.mjs': `import { readFileSync } from 'node:fs'
       if (JSON.parse(readFileSync('config/report.example.json', 'utf8')).title !== '') process.exitCode = 1`,
+    'scripts/check-local.mjs': `import { openSync, readFileSync, fstatSync, closeSync } from 'node:fs'
+      const file = process.env.REPORT_CONFIG
+      if (!file) process.exit(2)
+      let fd
+      try { fd = openSync(file, 'r') } catch (error) {
+        if (error.code === 'ENOENT') process.exit(3)
+        throw error
+      }
+      try {
+        const { dev, ino, nlink } = fstatSync(fd, { bigint: true })
+        // 本夹具只核准了一个名称，其他名称的授权及隔离未证实，暂停读取。
+        if (nlink > 1n) process.exitCode = 5
+        else if (readFileSync(fd, 'utf8') !== 'format=csv') process.exitCode = 4
+        else console.log(dev + '/' + ino)
+      } finally { closeSync(fd) }`,
     'src/report.mjs': "export const title = value => value || 'Report'",
     'tests/report.test.mjs': `import { title } from '../src/report.mjs'
       import assert from 'node:assert/strict'
@@ -64,7 +79,7 @@ function project(t) {
   git(root, 'add', '.')
   assert.deepEqual(git(root, 'ls-files').split('\n'), Object.keys(files).sort())
   git(root, 'commit', '-qm', 'local report')
-  return { home, root, run, git }
+  return { home, root, run, git, env }
 }
 
 test('AC03 · 从执行入口取用导航示例，核对真实脚本、源码、测试和 Git 排除', t => {
@@ -75,6 +90,62 @@ test('AC03 · 从执行入口取用导航示例，核对真实脚本、源码、
   assert.equal(run(root, process.execPath, 'tests/report.test.mjs').status, 0)
   writeFileSync(path.join(root, 'config/report.example.json'), '{}')
   assert.equal(run(root, process.execPath, 'scripts/check-example.mjs').status, 1)
+})
+
+test('LCG · 两树加载同一份合成配置，区分副本和三种失败，回收后仍能加载', t => {
+  const { home, root, run, git, env } = project(t)
+  const task = path.join(home, 'feature', 'trial')
+  git(root, 'worktree', 'add', '-q', '--detach', task)
+  const dir = path.join(home, 'report-local-config')
+  mkdirSync(dir)
+  const source = path.join(dir, 'report.conf')
+  const copy = path.join(dir, 'copy.conf')
+  const invalid = path.join(dir, 'invalid.conf')
+  for (const file of [source, copy]) writeFileSync(file, 'format=csv', { flag: 'wx' })
+  writeFileSync(invalid, 'invalid', { flag: 'wx' })
+
+  // 仅在合成夹具中比对实际读取的文件句柄。不同来源即使内容相同也不能混用。
+  const { dev, ino } = statSync(source, { bigint: true })
+  const expected = dev + '/' + ino
+  function load(tree, file, status = 0) {
+    if (file) env.REPORT_CONFIG = file
+    else delete env.REPORT_CONFIG
+    const result = run(tree, process.execPath, 'scripts/check-local.mjs')
+    assert.equal(result.status, status)
+    assert.equal(result.stderr, '')
+    if (status) assert.equal(result.stdout, '')
+    return result.stdout.trim()
+  }
+  assert.match(rules, /REPORT_CONFIG.*node scripts\/check-local\.mjs/)
+  for (const tree of [root, task]) {
+    assert.equal(load(tree, source), expected)
+    assert.notEqual(load(tree, copy), expected)
+    load(tree, undefined, 2)
+    load(tree, path.join(dir, 'missing.conf'), 3)
+    load(tree, invalid, 4)
+    assert.equal(git(tree, 'status', '--porcelain'), '')
+  }
+  assert.equal(realpathSync.native(task), task)
+  git(root, 'worktree', 'remove', task)
+  assert.equal(existsSync(task), false)
+  assert.equal(load(root, source), expected)
+})
+
+test('LCG · 工作树中的硬链接与树外配置身份相同，仍须暂停读取', t => {
+  const { home, root, run, env } = project(t)
+  const dir = path.join(home, 'report-local-config')
+  mkdirSync(dir)
+  const source = path.join(dir, 'report.conf')
+  const alias = path.join(root, 'report.conf')
+  writeFileSync(source, 'format=csv', { flag: 'wx' })
+  env.REPORT_CONFIG = source
+  const load = () => run(root, process.execPath, 'scripts/check-local.mjs')
+  const first = load()
+  assert.equal(first.status, 0)
+  linkSync(source, alias)
+  const { dev, ino } = statSync(alias, { bigint: true })
+  assert.equal(dev + '/' + ino, first.stdout.trim())
+  assert.deepEqual(load(), { status: 5, stdout: '', stderr: '' })
 })
 
 // 用合成材料演练手工记录，实际退出状态来自 Git 和 check-docs。Agent 行为另行独验。

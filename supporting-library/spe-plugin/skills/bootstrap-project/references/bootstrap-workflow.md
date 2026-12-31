@@ -45,6 +45,8 @@ if ($LASTEXITCODE -ne 0) { throw '停止，核对制品与回执' }
 2. 按 `questions` 的首个问题和推荐理由补缺。`pending`、`ai`、沉默和预设均未确认。三项齐备后，接上已知的项目归属与适用差异，检查 `fields` 中的状态、可选值和影响，不逐项重问。每轮带上已答项，先传三项再传适用的细项。父项未定时保留用户意向，暂不追问子项。以 `answers` 和 `cleared` 核对保留项与失效项，变更前说明影响。关闭 CI 清除 Runner 和必需检查，关闭登记清除类型，不自动恢复。选择逻辑和生成格式复用 `choices.js` 与 `project.js`。
 3. 按需确认个人或团队、分支模型、任务流程、工具、PR、CI 和权限分工。单主线、托管和完善治理互不推定。依据 `accessHints` 与 `standards/execution/secrets-management.md` 仅核实本期必要权限，本地 Git 核对提交归属与文件排除。区分个人和团队策略。授权依据只留无值说明或唯一引用。
 4. 单独确认远程资源登记 `remoteRegistry`。仅 `yes` 时询问 `remoteTypes` 的服务器或数据库选择。按原表或指针维护唯一登记，保留 SMG 引用，不读凭据、不配置、不连接、不测试。工程资产中心默认提供，单独确认 `assetStorage=local|remote`，建议 Local，只有明确选择才确认。按目标布局优先复用合格的专属树外根。裸仓建议容器内与工作树同级的 `_engineering-assets/`，普通单工作树建议仓库同级的 `<project>-assets/`。不从插件包路径推导，不自动建根或改权限。
+
+   有项目专属本地配置需求时，按同版 `supporting-library/skills/bootstrap-project/REFERENCE.md` 的“项目本地配置（按需）”起草与续写。未确认时只预览，保留手写导航，无需求不新增提问或目录。
 5. 仅对有发布需求的 GitHub 项目确认 `githubRelease`。选择 `yes` 时按实际来源传 `versionSource`，例如 `pyproject`。从同版资源 `supporting-library/skills/bootstrap-project/REFERENCE.md` 的“GitHub Release（可选）”核对选项，按 `standards/collaboration/README.md` 第 5 节检查 PROJECT 唯一登记。旧项目先预览差异，保留手写段、既有版本与历史。只接入规则，不发版。
 6. 个人单主线项目按需选择 `buildTypes=no`（不构建）、`agent-plugin`、`docker-image` 或后两项合选。未答或 `pending` 保持未定。独立确认容器、制品留存 `artifactTypes` 与发布。按同版 `standards/execution/README.md` 的“构建与制品交接”逐类核对真实入口、产品版本来源、输入与依赖、目标平台、验证和交接。沿原 PROJECT 补缺，初始化不构建。
 
@@ -76,6 +78,8 @@ node $draft draft --resume $project assetStorage=local
    ```
 
 4. 对照手册 2.01、2.02，在目标 README 和 AGENTS 补齐正本导航与已选入口。从 AGENTS 按同版 `standards/documentation/README.md` 的“Agent 指令文档”逐项核对适用路径和局部限制。按 `supporting-library/templates/CONSTITUTION.md` 补缺长期原则。固定同版资源定位方式，私有路径留在本机。按需引用 `supporting-library/skills/` 下 `intake-requirement`、`execute-task`、`maintain-docs`、`verify-delivery` 的 `REFERENCE.md`，不复制整套技能。文档和工程资产按 `standards/documentation/local-assets.md` 与 `standards/documentation/engineering-assets.md` 核验。按需用 `supporting-library/automation/eac.mjs` 读回。
+
+   已确认需要项目本地配置时，执行上述同版参考中的“目标接入”。按 `standards/documentation/local-assets.md` 的“项目本地配置”逐树复验，只在获准范围补缺，无差异不写。
 
    Local 每次新写前复核根边界、绑定、真实读写权限、父目录删除或替换根的能力、操作与材料授权、来源和容量预算。权限或容量未知时暂停新写。从 PROJECT 查根级风险接受记录或唯一引用。同一项目、同一实际根的已接受风险经核仍有效时，跨 Work ID 和批次复用，不再询问。首次发现尚未接受的父级风险时，暂停新写，先建议安全的替代位置。仅平台允许且实际负责人明确接受后才可继续。根、有效权限、责任或风险实质条件改变才重核相应决定。风险接受不授权写入，单批许可不得扩大。旧项目仅按明确委托定向更新 EAC 指引、版本和引用，保留历史及原件。
 5. 仅落实已选能力。GitHub 完善治理参考 `supporting-library/examples/git-workspace/rulesets.md` 和 `rulesets.mjs`，区分计划、授权、真实配置与实效。保护写入、首次公开、合并、关单和发布各核授权。用 `node <resources>/supporting-library/automation/check-docs.mjs <执行根> README.md AGENTS.md` 检查实际入口，再从目标端逐项打开所选资源并复核制品。记录已验证结果、限制、首个未完成动作及恢复条件，交由未参与实施者独立试用。缺少必要条件时说明待配置项，不能宣称初始化完成。 已验且接受的项才可更新唯一正本，从 AGENTS 第五类入口和 PROJECT 复读同一清单、逐项来源与证据。

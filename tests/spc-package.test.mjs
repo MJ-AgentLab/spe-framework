@@ -271,6 +271,50 @@ test('SPC package · exact Git blobs, portable metadata, internal references and
   assert.deepEqual(readFileSync(path.join(again.packageRoot, 'spc-manifest.json')), readFileSync(file('spc-manifest.json')));
 });
 
+test('LCG · 源码和离线包沿用同一配置规则，续写保留手写指针，采用预览不写入', t => {
+  const { dir, snapshot, build, options } = fixture(t);
+  const commit = snapshot({ [draft]: read(draft), [check]: read(check) });
+  const { packageRoot, manifestSha256 } = build(commit);
+  verifyPlugin(packageRoot, manifestSha256);
+  const installed = path.join(packageRoot, 'resources');
+  const steps = readFileSync(path.join(packageRoot, workflow), 'utf8');
+  assert.match(steps, /bootstrap-project\/REFERENCE\.md.*项目本地配置（按需）/);
+  const pointer = '报表配置见[原导航](README.md)。保留手写限制。';
+  const navigation = '本机报表沿用 REPORT-LOCAL，经 REPORT_CONFIG 读取。';
+
+  for (const root of [path.resolve(import.meta.dirname, '..'), installed]) {
+    const cwd = path.join(dir, root === installed ? 'offline-target' : 'source-target');
+    mkdirSync(cwd);
+    const ref = root === installed ? 'REFERENCE.md' : 'SKILL.md';
+    for (const guide of [bootstrap + ref, adoption + ref, 'supporting-library/templates/PROJECT.md']) {
+      assert.ok(readFileSync(path.join(root, guide), 'utf8').includes('/local-assets.md#项目本地配置)'), guide);
+    }
+    const env = { ...options.env };
+    if (root === installed) env.SPE_PLUGIN_MANIFEST_SHA256 = manifestSha256;
+    const run = (script, args, input) => execFileSync(process.execPath, [path.join(root, script), ...args],
+      { ...options, cwd, env, input, stdio: 'pipe' });
+    const blank = run(draft, ['draft', 'hosting=local', 'workspace=bare', 'governance=basic']);
+    assert.doesNotMatch(blank, /_local-config|REPORT_CONFIG/);
+    assert.deepEqual(readdirSync(cwd), []);
+    writeFileSync(path.join(cwd, 'README.md'), navigation);
+    const project = blank.replace('## 工程条件与责任（M）', '$&\n\n' + pointer);
+    const file = path.join(cwd, 'PROJECT.md');
+    writeFileSync(file, project);
+    const resume = ['draft', '--resume', file];
+    assert.equal(run(draft, resume), project);
+    assert.equal(run(draft, [...resume, 'assetStorage=local']).split(pointer).length, 2);
+    const target = { capability: '工程资产/项目本地配置', commit, scope: '本机报表' };
+    const verified = [{ ...target, evidence: 'fixture' }];
+    for (const [current, recheck, action] of [[[], false, '首次核对'], [verified, false, '无差异'], [verified, true, '复核条件']]) {
+      const input = JSON.stringify({ current, targets: [{ ...target, recheck }] });
+      assert.equal(JSON.parse(run(adoption + 'scripts/preview.mjs', [], input)).plan[0].action, action);
+    }
+    assert.equal(readFileSync(file, 'utf8'), project);
+    assert.equal(readFileSync(path.join(cwd, 'README.md'), 'utf8'), navigation);
+    assert.deepEqual(readdirSync(cwd).sort(), ['PROJECT.md', 'README.md']);
+  }
+});
+
 test('SPC package · reject an unpinned source, an unsafe output or an invalid entry before writing', t => {
   const { dir, repo, git, snapshot, run } = fixture(t);
   const commit = snapshot();
