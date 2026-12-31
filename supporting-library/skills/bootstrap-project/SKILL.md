@@ -42,6 +42,12 @@ git --no-optional-locks status --porcelain=v1 --ignored --untracked-files=all
 
 立项时可一次明确委托普通低风险工作在条件满足后合并及关单。分别记录授权范围、接受标准和失效条件，草稿选项不授予权限。已公开仓库按[首次公开推送规则](../../../standards/version-control/README.md#3-同步与共享写入)核对已有委托、去标识独审和同版候选。私有仓库按明确工作授权执行。涉及保护写入、发布或不可逆处置时另核授权。
 
+### 项目本地配置（按需）
+
+**起草与续写。** 只有消费者需要项目专属的本地配置时，才按[项目本地配置](../../../standards/documentation/local-assets.md#项目本地配置)核对归属、已有来源与布局。向负责人预览复用或选址建议、调用入口和验证方法。未确认时只预览，没有需求就不追问、不建目录。沿用[PROJECT 模板](../../templates/PROJECT.md#在适用场景补充c)的资源与环境说明，已有导航只留指针。对话草稿把无值引用放在“工程条件与责任”手写段，避开 `--resume` 重算区。保留原约定，无差异不写。
+
+**目标接入。** 核准目标、选择和操作权限后，按同一规则检查实际边界及各树的 Git 保护，沿原导航补缺。通过项目已有入口逐树绑定和试用，核对同一来源与失败行为。缺少依据时保留原件，标明待核项，暂停依赖操作。
+
 ### 工程资产中心
 
 个人与团队项目默认提供[工程资产中心](../../../standards/documentation/engineering-assets.md)。在“资源与环境”单独确认存储位置。未答时建议 Local，`questions` 返回的 `placement.confirmed` 为 `false`。明确使用 `assetStorage=local` 或 `assetStorage=remote` 后，只确认位置选择。若已有批准根别名，可在选择后加 `rootAlias=ASSETS-A`。切换模式重新核对别名，不能由 CI、Runner 或资源登记推断位置。
@@ -243,7 +249,7 @@ if ($LASTEXITCODE -ne 0) { throw '停止写入，核对目标' }
 在目标项目根用 Node 运行 SPE 的 `supporting-library/automation/check-docs.mjs`，传入目标根和各入口的相对路径。
 ```
 
-4. **按任务启用。** 简单任务在原任务记录中处理，复杂工作按需在 `plans/<Work-ID>-<slug>/` 创建或引用工作材料。沿[执行入口](../execute-task/SKILL.md)按[本地资产规则](../../../standards/documentation/local-assets.md)定位配置和脚本，首次需要保存产物时核对项目批准的树外位置。无材料不建空目录。
+4. **按任务启用。** 简单任务在原任务记录中处理，复杂工作按需在 `plans/<Work-ID>-<slug>/` 创建或引用工作材料。沿[执行入口](../execute-task/SKILL.md)按[本地资产规则](../../../standards/documentation/local-assets.md)定位配置和脚本。需要项目专属配置时执行[目标接入](#项目本地配置按需)。首次需要保存产物时核对项目批准的树外位置。无材料不建空目录。
    Local 每次新写前按[核定步骤](../../../standards/documentation/engineering-assets.md#首次封存前核定-local-根)复核绑定、边界、磁盘、预算、操作和材料授权。分别核实根的读写权限和父目录是否允许未授权者删除或替换根。权限或容量未知时暂停新写。
 
    从 PROJECT 的 EAC 节查[根级风险接受](../../../standards/documentation/engineering-assets.md#local-根级风险接受)。同一项目的实际根、父目录、有效权限、责任和风险范围均未变且决定有效，跨 Work ID 或封存批次直接引用，不再询问。已有明确同范围决定可据实补一条记录或指针，不重签，不扩大旧单批许可。首次发现尚未接受的父级风险时，暂停新写，先建议安全的替代位置。仅平台允许且实际负责人明确接受后才可继续。条件变化只重核受影响部分，风险接受不授予操作权限。
