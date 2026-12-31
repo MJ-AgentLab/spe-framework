@@ -24,6 +24,14 @@
 
 [发布规范](../standards/collaboration/README.md#5-github-release)来自 [#49](https://github.com/MJ-AgentLab/spe-framework/pull/49) 的 `8db682a99146d2dd50b42a4549ead34e7a2a0b80`，表中记录本仓库实际采用该规范的提交。项目分层的规则及自用由 [#64](https://github.com/MJ-AgentLab/spe-framework/pull/64) 的 `ba847138f3b904ed65641068c723f77a52585c50` 引入，表中采用 [#65](https://github.com/MJ-AgentLab/spe-framework/pull/65) 完成历史归位后的接受基线。
 
+## 项目本地配置
+
+| 能力域与能力 | 计划目标与差异 | 当前有效来源及范围 | 验证与生效条件 |
+|---|---|---|---|
+| 工程资产/项目本地配置 | 固定 [#79](https://github.com/MJ-AgentLab/spe-framework/pull/79) 合入主线的 `641d8a6c252e71174f9747b776b163412f764488`，仅补 SPE 自用治理登记。 | 主线已有[位置规则](../standards/documentation/local-assets.md#项目本地配置)和[本仓库入口](PROJECT.md#项目本地配置)，无需增设配置根。登记生效前无单列的 LCG 有效基线。 | [主线核收与生效条件](../plans/LCG-local-configuration-governance/ACCEPTANCE.md#主线核收与生效条件)。Owner 接受且登记合入主线并经独立读回后，按该来源核对配置归属、跨树引用和无值保护。 |
+
+本项不涵盖配置部署或迁移、真实凭据操作、全项目采用或升级、下游采用或正式插件交付。
+
 ## 采用限制与后续验证
 
 本仓库已复核项目分层与 Agent 指令导航，原有十一项沿用各自的来源和范围。其他项目的实际采用由后继工作单独验证。

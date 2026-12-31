@@ -1,6 +1,18 @@
 # LCG · 验收清单
 
-**V0.1 · AC01–AC10 全部待验**　[需求](INTENT.md) · [方案](DESIGN.md) · [计划](PLAN.md) · [主任务 #78](https://github.com/MJ-AgentLab/spe-framework/issues/78)
+**V0.1 · AC01–AC10 独立审验通过**　[需求](INTENT.md) · [方案](DESIGN.md) · [计划](PLAN.md) · [主任务 #78](https://github.com/MJ-AgentLab/spe-framework/issues/78)
+
+## 主线核收与生效条件
+
+2026-12-31，[PR #79](https://github.com/MJ-AgentLab/spe-framework/pull/79) 的候选 `b6e5f3b42a93d05ce33c3abb8bec515643faf4c9` 合入主线 [`641d8a6c252e71174f9747b776b163412f764488`](https://github.com/MJ-AgentLab/spe-framework/commit/641d8a6c252e71174f9747b776b163412f764488)，两者内容树均为 `fa089006b8a07e7d5fa994686f775aa1c789dade`。[PR 检查](https://github.com/MJ-AgentLab/spe-framework/actions/runs/52887243529)和[主线检查](https://github.com/MJ-AgentLab/spe-framework/actions/runs/52888941686)各通过 319 项测试，零失败、零跳过。两次均检查 143 份文档，1,529 个本地引用通过，跳过 470 个外部链接。
+
+同版独立审查与独立验收通过 AC01–AC10。硬链接反例经复审、复验通过，文件身份相同仍须核实其他名称的归属、授权与隔离。源码和同版离线候选均试用了 Bootstrap 与 Adoption 入口。
+
+试点仅用独立隔离副本。两棵工作树在试验前后均通过原有的 2 项策略测试和 20 项 CLI 用例。消费者从同一来源加载合成 CA，能区分缺少引用、路径不存在和材料无效。无值模板与 Git 保护核验通过，回收隔离任务树后保留树仍可加载。原项目未改动。
+
+[方案](DESIGN.md)的“待实施”和[计划](PLAN.md)的阶段授权均为当时记录。下表与试验顺序保留 P1 判据。[能力采用清单](../../docs/ADOPTION.md#项目本地配置)以 #79 合入提交为规则来源。批准准备登记候选不代表正式接受。Owner 接受 SPE 自用范围、登记合入主线并经独立读回后，该项登记才生效。接受依据、实际登记提交与收尾结果由[原任务](https://github.com/MJ-AgentLab/spe-framework/issues/78)记录。
+
+## 原验收判据
 
 P1 只核实立项记录与验证设计。下表是后续候选的判据。Review 与 Validation 分别记录同一 base、head、环境、输入、预期、实际、退出状态、证据位置和限制。未执行、被阻塞、失败与通过分列。
 

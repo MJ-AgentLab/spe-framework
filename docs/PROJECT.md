@@ -36,7 +36,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。维护�
 
 本仓库已采用能力的实际来源、验证依据和适用限制见[能力采用清单](ADOPTION.md)。已接受的建设结果见[建设历史](#7-建设历史)。
 
-[LCG #78](https://github.com/MJ-AgentLab/spe-framework/issues/78) 按[项目本地配置治理需求 V0.1](../plans/LCG-local-configuration-governance/INTENT.md)及[实施计划](../plans/LCG-local-configuration-governance/PLAN.md)推进跨工作树配置复用与双入口接续。候选待独立审验和接受。
+[LCG #78](https://github.com/MJ-AgentLab/spe-framework/issues/78) 按[项目本地配置治理需求 V0.1](../plans/LCG-local-configuration-governance/INTENT.md)及[实施计划](../plans/LCG-local-configuration-governance/PLAN.md)完成跨工作树配置复用与双入口接续的独立审验，规则已合入主线。本仓库的[自用登记](ADOPTION.md#项目本地配置)按[主线核收与生效条件](../plans/LCG-local-configuration-governance/ACCEPTANCE.md#主线核收与生效条件)办理，收尾状态见原任务。
 
 [SPR #76](https://github.com/MJ-AgentLab/spe-framework/issues/76) 分别核定源码与插件 0.4.0，候选、正式留存和发布分开验收。
 
