@@ -4,7 +4,13 @@
 
 - 当时的[网页向导](https://github.com/MJ-AgentLab/spe-framework/tree/7c89d49e2cc63c9f8aa68118381d9664527e0e28/site/project-definition-wizard)支持选择工程配置、预览和下载 PROJECT.md 草稿。[需求与验收条件](docs/project-definition-wizard/INTENT.md)
 
-## 0.4.0 · [SPR 验收清单](plans/SPR-plugin-release/ACCEPTANCE.md)
+## 0.5.0 · [SPR 验收清单](plans/SPR-plugin-release/ACCEPTANCE.md)
+
+- [项目本地配置](standards/documentation/local-assets.md#项目本地配置)可在多个工作树间复用。按实际使用方核对配置归属、树外位置、各树引用和 Git 保护。项目文档只记录无值指引。
+- 初始化按需保留已有配置导航。已有项目可先预览采用差异，位置、使用方或权限变化时重新核对。本仓库已[登记自用范围](docs/ADOPTION.md#项目本地配置)，无需新增配置根。
+- 工程资产中心核对 SPR 双入口插件时，需通过 `binding.spcManifests` 提供同提交独立验证器的完整清单。后续同契约版本沿用此规则，历史版本保留原取件依据。
+
+## 0.4.0 · [SPR 验收清单](https://github.com/MJ-AgentLab/spe-framework/blob/6ceba3ec9ffdd81cbd6f0dee8901ee53d2bf59ae/plans/SPR-plugin-release/ACCEPTANCE.md)
 
 - 插件分别提供新项目初始化与存量项目采用入口。工程资产中心按版本核对入口集合、同提交验收引用及取件回执，保留历史单入口版本。
 - 项目定义区分当前范围与建设历史，Agent 指令保留各层适用导航。仓库移除 GitHub Pages 迁移公告与部署工作流。

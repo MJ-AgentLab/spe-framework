@@ -307,7 +307,7 @@ test('ARG B1 · 显式目录可在子项之前或之后，与同名隐式目录�
 
 test('ARG B2 · SPC 原生来源矛盾不得通过 portable-v1 降级绕过', async t => {
   const { request, staging } = fixture(t, 'SPE-Framework', 'SPE-LOCAL')
-  const r = plugin(staging, 'spe-framework', '1.2.0', true)
+  const r = plugin(staging, 'spe-framework', '0.3.1', true, {}, { acceptance: spd })
   r.sourceCommit = '2'.repeat(40)
   r.acceptanceRef = r.acceptanceRef.replace(commit, r.sourceCommit)
   assert.equal((await preflight(request(r))).reason, 'spc')
@@ -335,7 +335,7 @@ const extraSkill = { 'skills/helper/SKILL.md': Buffer.from('---\nname: helper\nd
 
 test('ARG B2 · 即使目录和原生逐件摘要均匹配，也拒绝 SPC 额外公开入口', async t => {
   const { request, staging } = fixture(t)
-  await rejectRelease(request(plugin(staging, 'spe-framework', '1.2.0', true, extraSkill)), 'spc')
+  await rejectRelease(request(plugin(staging, 'spe-framework', '0.3.1', true, extraSkill, { acceptance: spd })), 'spc')
 })
 
 const adoptionSkill = { 'skills/project-adoption/SKILL.md': Buffer.from('---\nname: project-adoption\ndescription: Sample\n---\nRead.') }
@@ -343,18 +343,38 @@ const dual = ['bootstrap-project', 'project-adoption']
 const spr = 'plans/SPR-plugin-release/ACCEPTANCE.md'
 const spd = 'plans/SPD-plugin-contract/ACCEPTANCE.md'
 
+// Synthetic root-external input, built from the approved sample, never read from the tested tree.
+function sprManifest(version) {
+  const descriptor = pretty({ name: 'spe-framework', version })
+  return {
+    formatVersion: 1, name: 'spe-framework', pluginVersion: version, sourceRepository: repository, sourceCommit: commit,
+    acceptanceReference: repository + '/blob/' + commit + '/' + spr, exposedSkills: dual,
+    files: [
+      record('plugin.json', descriptor),
+      record('resources/用例.txt', Buffer.from('fixture')),
+      record('skills/bootstrap-project/SKILL.md', Buffer.from('---\nname: bootstrap-project\ndescription: Sample\n---\nRead.')),
+      record('skills/project-adoption/SKILL.md', adoptionSkill['skills/project-adoption/SKILL.md']),
+    ],
+  }
+}
+
 for (const [version, files, skills, acceptance] of [
   ['0.3.1', {}, ['bootstrap-project'], spd],
   ['0.4.0', adoptionSkill, dual, spr],
+  ['0.5.0', adoptionSkill, dual, spr],
+  ['0.6.0', adoptionSkill, dual, spr],
+  ['0.7.0', adoptionSkill, dual, spr],
 ]) {
   test('SPR AC04 · 隔离封存并独立取回 ' + version, async t => {
     const { staging, request, base } = fixture(t)
+    if (skills === dual) base.binding.spcManifests = { [version]: sprManifest(version) }
     const release = plugin(staging, 'spe-framework', version, true, files, { skills, acceptance })
     const input = request(release)
     assert.equal((await preflight(input)).status, 'sufficient')
     const sealed = await archive(input)
     assert.equal(sealed.status, 'confirmed')
     renameSync(staging, staging + '-offline')
+    if (version === '0.4.0') delete base.binding.spcManifests // Original receipt predates this input.
     const result = await readAsset({ ...base, identity: input.identity, expectedSha256: sealed.receipt.sha256 })
     assert.equal(result.status, 'confirmed')
     assert.deepEqual(result.receipt, sealed.receipt)
@@ -364,22 +384,66 @@ for (const [version, files, skills, acceptance] of [
 
 for (const [label, version, files, skills, acceptance] of [
   ['旧版双入口', '0.3.1', adoptionSkill, dual, spd],
+  ['旧版错引 PSA', '0.3.1', {}, ['bootstrap-project'], 'plans/PSA-publishing-self-adoption/ACCEPTANCE.md'],
+  ['未知版本借用 PSA', '1.2.0', {}, ['bootstrap-project'], 'plans/PSA-publishing-self-adoption/ACCEPTANCE.md'],
   ['旧版借用 SPR', '0.3.1', {}, ['bootstrap-project'], spr],
   ['离线身份', '0.0.0-pag.offline', {}, ['bootstrap-project'], 'plans/PAG-project-adoption-governance/ACCEPTANCE.md'],
-  ['错误验收引用', '0.4.0', adoptionSkill, dual, spd],
-  ['仅声明单入口', '0.4.0', {}, ['bootstrap-project'], spr],
-  ['实际缺入口', '0.4.0', {}, dual, spr],
-  ['额外入口', '0.4.0', { ...adoptionSkill, ...extraSkill }, dual, spr],
-  ['声明乱序', '0.4.0', adoptionSkill, [...dual].reverse(), spr],
-  ['降级', '0.4.0', adoptionSkill, dual, spr],
+  ['未核定版本借用 SPR', '0.5.1', adoptionSkill, dual, spr],
+  ['离线身份冒用 SPR', '0.0.0-pag.offline', adoptionSkill, dual, spr],
+  ['伪造正式版本', '00.6.0', adoptionSkill, dual, spr],
+  ['预发布身份', '0.7.0-rc.1', adoptionSkill, dual, spr],
+  ['后继版本降为早期单入口', '0.6.0', {}, ['bootstrap-project'], spd],
+  ...['0.4.0', '0.5.0', '0.6.0', '0.7.0'].flatMap(version => [
+    ['错误验收引用', version, adoptionSkill, dual, spd],
+    ['仅声明单入口', version, {}, ['bootstrap-project'], spr],
+    ['实际缺入口', version, {}, dual, spr],
+    ['额外入口', version, { ...adoptionSkill, ...extraSkill }, dual, spr],
+    ['声明乱序', version, adoptionSkill, [...dual].reverse(), spr],
+    ['降级', version, adoptionSkill, dual, spr],
+  ]),
 ]) {
-  test('SPR AC04 · 预检、封存和复读均拒绝' + label, async t => {
-    const { staging, request } = fixture(t)
+  test('SPR AC04 · ' + version + ' 预检、封存和复读均拒绝' + label, async t => {
+    const { staging, request, base } = fixture(t)
+    if (label !== '未核定版本借用 SPR') base.binding.spcManifests = { [version]: sprManifest(version) }
     const release = plugin(staging, 'spe-framework', version, true, files, { skills, acceptance })
     if (label === '降级') release.format = 'portable-v1'
     await rejectRelease(request(release), label === '降级' ? 'spc-format' : 'spc')
   })
 }
+
+for (const [label, patch] of [
+  ['缺独立清单', null],
+  ['错版本', { pluginVersion: '0.6.0' }],
+  ['错提交', { sourceCommit: '2'.repeat(40) }],
+  ['错来源', { sourceRepository: 'https://example.invalid/repo' }],
+  ['错引用', { acceptanceReference: repository + '/blob/' + commit + '/' + spd }],
+  ['错格式', { formatVersion: 2 }],
+  ['错入口', { exposedSkills: ['bootstrap-project'] }],
+  ['错文件表', { files: [] }],
+]) {
+  test('SPR AC04 · 后继版本拒绝' + label + '，即使内外摘要均自洽', async t => {
+    const { staging, request, base } = fixture(t)
+    const version = '0.7.0'
+    if (patch) base.binding.spcManifests = { [version]: { ...sprManifest(version), ...patch } }
+    const release = plugin(staging, 'spe-framework', version, true, adoptionSkill, { skills: dual, acceptance: spr })
+    await rejectRelease(request(release), 'spc')
+  })
+}
+
+test('SPR AC04 · 篡改后重算包内清单、内外回执和目录摘要也不能代替独立核验', async t => {
+  const { staging, request, base } = fixture(t)
+  const version = '0.6.0'
+  base.binding.spcManifests = { [version]: sprManifest(version) }
+  const changed = { ...adoptionSkill, 'resources/用例.txt': Buffer.from('changed') }
+  await rejectRelease(request(plugin(staging, 'spe-framework', version, true, changed,
+    { skills: dual, acceptance: spr })), 'spc')
+})
+
+test('SPR AC04 · 移除原生清单和同级回执也不能将 SPE 降级为便携插件', async t => {
+  const { request, staging } = fixture(t)
+  const release = plugin(staging, 'spe-framework', '0.6.0', false, adoptionSkill, { acceptance: spr })
+  await rejectRelease(request(release), 'spc-format')
+})
 
 test('ARG B2 · 普通便携插件可有多个 Skill，无需 SPC 或市场材料', async t => {
   const { request, staging } = fixture(t)
@@ -479,7 +543,7 @@ test('ARG AC06 · 保留按独立逐版证据，保护现用、正式验收和�
 
 test('ARG AC03/05/08 · 合成 PSA 布局只读，项目、别名、来源及根外回执均需匹配，新旧共存冻结处置', async t => {
   const { staging, request, base, root } = fixture(t, 'SPE-Framework', 'SPE-LOCAL')
-  const r = plugin(staging, 'spe-framework', '1.2.0', true)
+  const r = plugin(staging, 'spe-framework', '0.3.1', true, {}, { acceptance: spd })
   const fresh = await archive(request(r))
   assert.equal(fresh.status, 'confirmed', JSON.stringify(fresh))
   const group = { kind: 'releases', artifactId: 'spe-framework' }

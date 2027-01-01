@@ -158,7 +158,13 @@ if (checked.status !== 'confirmed') throw Error(checked.status)
 
 **Skills-only Agent Plugin。** 按 Agent Plugins 1.0.0 的便携布局核对 `<artifactId>/plugin.json` 的 `name`、`version`，以及 `skills/<名称>/SKILL.md` 和所需资源。若声明 `$schema`，须为该版插件 schema。使用默认 skills 目录，逐项核实没有其他能力入口。市场内容与发布要求由构建方和分发方负责。通用取件不要求 SPE 的 SPC 格式、MIT、LICENSE、图标、长描述、README、CHANGELOG 或 Skill UI 元数据。已经交付的文件全部计入完整性核验。源码压缩包不能充当插件目录。
 
-目录 `size` 是全部普通文件字节之和。对每个文件按键序生成 `{ path, size, sha256 }`，路径相对包根，分隔符为 `/`，按 JavaScript 字符串升序排序。对整个记录数组用 `JSON.stringify(records, null, 2) + '\n'` 的 UTF-8 字节计算 SHA-256，包含原生清单自身。目录摘要、原生清单摘要、包外回执文件摘要和 EAC 外层清单摘要分别核对。包根有 `spc-manifest.json` 或同级回执名为 `spc-receipt.json` 时，须走 `spc-v1`，不得改报便携格式。核对实际公开 Skill 集合与 `exposedSkills` 一致，SPE 插件 0.4.0 必须按序声明 `bootstrap-project`、`project-adoption` 两项，且验收引用精确指向同提交的 `plans/SPR-plugin-release/ACCEPTANCE.md`。其他版本沿用仅 `bootstrap-project` 的约束，不得借用该引用。`0.0.0-pag.offline` 禁止正式留存。另核对同级 `spc-receipt.json` 八字段及原字节，按原生清单逐项比对来源、验收引用和文件记录。外层不另存包内文件表。
+目录 `size` 是全部普通文件字节之和。对每个文件按键序生成 `{ path, size, sha256 }`，路径相对包根，分隔符为 `/`，按 JavaScript 字符串升序排序。对整个记录数组用 `JSON.stringify(records, null, 2) + '\n'` 的 UTF-8 字节计算 SHA-256，包含原生清单自身。目录摘要、原生清单摘要、包外回执文件摘要和 EAC 外层清单摘要分别核对。包根有 `spc-manifest.json` 或同级回执名为 `spc-receipt.json` 时，须走 `spc-v1`，不得改报便携格式。`spe-framework` 插件即使移除上述两件也不得走便携格式。核对同级 `spc-receipt.json` 八字段及原字节，按原生清单逐项比对来源、验收引用、文件记录和实际入口。外层不另存包内文件表。
+
+**SPE 原生契约。** 早期单入口按各自的验收依据只允许 `bootstrap-project`。SPR 正式版按序公开 `bootstrap-project`、`project-adoption`，验收引用必须精确指向同仓库、同提交的 `plans/SPR-plugin-release/ACCEPTANCE.md`。只接收正式版本号，拒绝 `0.0.0-pag.offline` 等离线或预发布身份。版本号本身不授予留存权限。
+
+新封存的 SPR 制品须在受控的 `binding.spcManifests[artifactVersion]` 提供同提交独立验证器 `verifyPlugin()` 返回的完整清单。先在包外核准验证器与八字段回执的来源及摘要，按获准提交核对版本、入口和验收引用。验证器按封闭文件清单检查实际包，核对 `receiptFor()` 与可信回执一致后，将结果保存在根外。不得从待验目录、组查询或包内脚本生成可信输入。此绑定与 `release` 均由调用方独立核准，EAC 不签发来源证明。
+
+预检、封存及复读逐项比对绑定清单、原生清单和实际材料。后续同契约版本沿用此规则。复读和组查询从根外为相应版本提供同一依据，缺失或不符时停止该版核收。已封存的 0.4.0 仍可凭原外层回执复读，若提供绑定清单也须匹配。旧件不补写。
 
 **Docker Image。** 接受单镜像、未压缩的 Docker save TAR，含 `manifest.json`、配置和所列各层。先核整件字节数及 SHA-256，再只读检查 USTAR 文件、目录、头校验与结束块，按配置原始字节核对镜像 ID，按配置字段核对实际平台。按路径段核对显式和隐式目录，拒绝目录大小写冲突、重名成员及文件与父目录碰撞。显式目录可先于或晚于自己的子项。扩展头、链接、多镜像及未知布局停止并保留原件。控制 JSON 单件上限 4 MiB。工具不解包、不连接 Docker。目标项目获准后隔离加载，核实镜像 ID、平台和实际运行实例，再按同版条件复测。不得从 TAR 摘要推导镜像身份或业务结果。
 

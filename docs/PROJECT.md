@@ -4,8 +4,8 @@
 |---|---|
 | 项目 | Software Project Engineering Framework（SPE Framework），面向工程师与 Coding Agent 的软件工程框架。 |
 | 目标 | 让采用项目能够定义范围、建立工程基线，并完成一次可复验的实际任务交付。 |
-| 源码版本 | `0.4.0` |
-| 阶段 | 已发布 [v0.3.1](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.1)。0.4.0 按 [SPR 验收清单](../plans/SPR-plugin-release/ACCEPTANCE.md) 核对双入口插件与源码交付，发布结果见原任务。见[当前建设范围](#2-当前建设范围与需求)。 |
+| 源码版本 | `0.5.0` |
+| 阶段 | 已发布 [v0.4.0](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.4.0)。0.5.0 候选按 [SPR 验收清单](../plans/SPR-plugin-release/ACCEPTANCE.md) 核对双入口插件与源码交付。进度见[当前建设范围](#2-当前建设范围与需求)。 |
 | 责任人 | Owner 担任本项目唯一的人类维护者，作出项目决定及最终接受。Codex 承担技术实施和验证。见[维护约定](../AGENTS.md)。 |
 
 ## 1. 项目定位与范围
@@ -38,7 +38,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。维护�
 
 [LCG #78](https://github.com/MJ-AgentLab/spe-framework/issues/78) 按[项目本地配置治理需求 V0.1](../plans/LCG-local-configuration-governance/INTENT.md)及[实施计划](../plans/LCG-local-configuration-governance/PLAN.md)完成跨工作树配置复用与双入口接续的独立审验，规则已合入主线。本仓库的[自用登记](ADOPTION.md#项目本地配置)按[主线核收与生效条件](../plans/LCG-local-configuration-governance/ACCEPTANCE.md#主线核收与生效条件)办理，收尾状态见原任务。
 
-[SPR #76](https://github.com/MJ-AgentLab/spe-framework/issues/76) 分别核定源码与插件 0.4.0，候选、正式留存和发布分开验收。
+[SPR-02 #81](https://github.com/MJ-AgentLab/spe-framework/issues/81) 分别核定源码与插件 0.5.0，交付项目本地配置治理能力。候选、正式留存和发布分开验收。
 
 [任务 #71](https://github.com/MJ-AgentLab/spe-framework/issues/71) 的首次公开推送规则已合入。正式自用范围与生效条件见[主线核收记录](../plans/PPG-public-push-governance/ACCEPTANCE.md#主线核收与生效条件)，交接和收尾状态见原任务。其他项目的实际采用另行安排。
 
@@ -78,7 +78,7 @@ SPE 以工程责任和生命周期组织规范、实践和复用资产。维护�
 
 ### GitHub Release
 
-公开仓库 [MJ-AgentLab/spe-framework](https://github.com/MJ-AgentLab/spe-framework) 采用[发布规范](../standards/collaboration/README.md#5-github-release)。唯一源码版本来源为 `docs/PROJECT.md` 顶部的“源码版本”字段，采用 SemVer，Tag 为 `v<源码版本>`。[v0.3.1](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.3.1) 已发布，本期交付见 [SPR #76](https://github.com/MJ-AgentLab/spe-framework/issues/76)。沿用个人单主线、主线保护和 merge commit。插件按[独立字段](plugin-build.md)定版。
+公开仓库 [MJ-AgentLab/spe-framework](https://github.com/MJ-AgentLab/spe-framework) 采用[发布规范](../standards/collaboration/README.md#5-github-release)。唯一源码版本来源为 `docs/PROJECT.md` 顶部的“源码版本”字段，采用 SemVer，Tag 为 `v<源码版本>`。[v0.4.0](https://github.com/MJ-AgentLab/spe-framework/releases/tag/v0.4.0) 已发布，本期交付见 [SPR-02 #81](https://github.com/MJ-AgentLab/spe-framework/issues/81)。沿用个人单主线、主线保护和 merge commit。插件按[独立字段](plugin-build.md)定版。
 
 1. 从已接受并通过 CI 的 `main` 合入提交读版本，锁定完整 SHA。维护者按 [Owner 具名委托](AUTHORIZATION.md)手动执行，分别核对 Tag、草稿与正式发布授权。写前核实远端包含关系、保护与同版占用，查全草稿和预发布，冲突或结果未知即停，不覆盖旧版。
 2. 从同提交的[变更记录](../CHANGELOG.md)、实际合入范围和验收记录编写 Release Notes，注明版本、影响、限制及公开依据。涉及本仓库插件时，先按[制品手册](plugin-build.md)独立复读正式插件，关联插件版本、来源与摘要，保留包和回执在本地。不得公开本机资料。
@@ -176,6 +176,7 @@ SPE 仓库从任务的主要交付目的选一种类型，主 Issue、任务分�
 
 | 工作与依据 | 已接受的结果与限制 | 交付记录 |
 |---|---|---|
+| [SPR 0.4.0](https://github.com/MJ-AgentLab/spe-framework/blob/6ceba3ec9ffdd81cbd6f0dee8901ee53d2bf59ae/plans/SPR-plugin-release/ACCEPTANCE.md) | 源码已发布，同提交双入口插件已在源端正式留存并独立取回。市场验收另计。 | [#77 合入](https://github.com/MJ-AgentLab/spe-framework/pull/77) · [任务 #76](https://github.com/MJ-AgentLab/spe-framework/issues/76) |
 | [公开推送治理（PPG）](../plans/PPG-public-push-governance/DESIGN.md) V0.3 · [计划](../plans/PPG-public-push-governance/PLAN.md) · [验收清单](../plans/PPG-public-push-governance/ACCEPTANCE.md) | GitHub 协作中的首次公开推送规则已通过本仓库主线核验。迁移公告部署失败，线上内容与合入版一致，Owner 已接受该偏差。 | [#72 合入](https://github.com/MJ-AgentLab/spe-framework/pull/72) · [主线核收与生效条件](../plans/PPG-public-push-governance/ACCEPTANCE.md#主线核收与生效条件) |
 | [Agent 指令文档治理（AGD）](../plans/AGD-agent-guidance-documentation/PLAN.md) V0.2 · [验收清单](../plans/AGD-agent-guidance-documentation/ACCEPTANCE.md) | SPE 自身已验证阅读入口、执行指令、局部限制、五类导航及临时指令退出。未覆盖下游采用。 | [#67 合入](https://github.com/MJ-AgentLab/spe-framework/pull/67) · [验收](https://github.com/MJ-AgentLab/spe-framework/issues/66#issuecomment-8214039367) · [收尾](https://github.com/MJ-AgentLab/spe-framework/issues/66#issuecomment-8214071379) |
 | [项目能力采用治理（PAG）](../plans/PAG-project-adoption-governance/PLAN.md) V0.3 · [验收清单](../plans/PAG-project-adoption-governance/ACCEPTANCE.md) | SPE 已采用统一清单和存量项目增量核对流程，从主线维护入口复读分项来源。双入口仅经离线验证，未验证其他项目采用。 | [#69 合入](https://github.com/MJ-AgentLab/spe-framework/pull/69) · [主线核验与采用范围](../plans/PAG-project-adoption-governance/ACCEPTANCE.md#主线核验与采用范围) · [任务 #68 已完成](https://github.com/MJ-AgentLab/spe-framework/issues/68) |

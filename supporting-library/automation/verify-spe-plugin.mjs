@@ -8,7 +8,7 @@ export const sourceRepository = 'https://github.com/MJ-AgentLab/spe-framework';
 export const plugin = Object.freeze({
   $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
   name: 'spe-framework',
-  version: '0.4.0',
+  version: '0.5.0',
   description: '起草项目定义，预览已有项目的 SPE 能力差异。',
   author: { name: 'MJ-AgentLab' },
   homepage: sourceRepository,
