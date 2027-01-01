@@ -192,7 +192,8 @@ async function bind(input) {
     if (error.code === 'ENOENT') throw new AssetError('unavailable', 'pending-archive')
     throw error
   }
-  return { project, rootAlias, assetStorage, root, excludedRoots, pendingRemoval, sources: b.sources, identity: input.identity }
+  return { project, rootAlias, assetStorage, root, excludedRoots, pendingRemoval, sources: b.sources,
+    spcManifests: b.spcManifests, identity: input.identity }
 }
 
 async function target(context) {
@@ -579,7 +580,32 @@ function spcReceipt(r) {
   }
 }
 
-async function inspectPlugin(root, tree, records, r) {
+// Fixed historical contracts. SPC 0.1.0 stays on its original, pre-EAC retrieval path.
+const singleEntry = {
+  '0.1.1': 'ERA-eac-root-acceptance',
+  '0.2.0': 'PSA-publishing-self-adoption',
+  '0.3.0': 'SPD-plugin-contract',
+  '0.3.1': 'SPD-plugin-contract',
+}
+
+function spcSkills(r, manifest, spcManifests, sealed) {
+  const version = r.artifactVersion
+  const single = Object.hasOwn(singleEntry, version)
+  const plan = single ? singleEntry[version] : 'SPR-plugin-release'
+  check(r.sourceCommit.length === 40 &&
+    r.acceptanceRef === repository + '/blob/' + r.sourceCommit + '/plans/' + plan + '/ACCEPTANCE.md', 'spc')
+  if (single) return ['bootstrap-project']
+  // Only stable SPR releases. Neither a version nor the package's own claims grant admission.
+  check(/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(version) &&
+    !/^0\.[0-3]\./.test(version), 'spc')
+  // The original sealed 0.4.0 predates this binding. New writes always require the verifier result.
+  const supplied = record(spcManifests) && Object.hasOwn(spcManifests, version)
+  if (supplied) check(isDeepStrictEqual(spcManifests[version], manifest), 'spc')
+  else check(sealed && version === '0.4.0', 'spc')
+  return ['bootstrap-project', 'project-adoption']
+}
+
+async function inspectPlugin(root, tree, records, r, spcManifests, sealed) {
   const [payload, receipt] = r.materials
   const prefix = payload.name + '/'
   const read = name => controlBytes(path.join(root, name), tree.get(name))
@@ -605,7 +631,8 @@ async function inspectPlugin(root, tree, records, r) {
   }
   if (r.format === 'portable-v1') {
     // Neither the declared format nor a plugin.json hash can waive native provenance.
-    check(!files.some(item => /^spc-manifest\.json$/i.test(item.path)) &&
+    check(r.artifactId.toLowerCase() !== 'spe-framework' &&
+      !files.some(item => /^spc-manifest\.json$/i.test(item.path)) &&
       !/^spc-receipt\.json$/i.test(receipt?.name), 'spc-format')
     check(digest(descriptor) === r.manifestSha256, 'manifest-digest')
     return
@@ -617,23 +644,20 @@ async function inspectPlugin(root, tree, records, r) {
   const manifest = parseJson(native)
   const entries = files.filter(item => /^skills\/[^/]+\/SKILL\.md$/i.test(item.path))
     .map(item => item.path.split('/')[1])
-  // Keep the single-entry contract for earlier SPC packages.
-  const spr = r.artifactVersion === '0.4.0'
-  const sprRef = repository + '/blob/' + r.sourceCommit + '/plans/SPR-plugin-release/ACCEPTANCE.md'
-  check(r.artifactVersion !== '0.0.0-pag.offline' && spr === (r.acceptanceRef === sprRef), 'spc')
-  const expectedSkills = spr ? ['bootstrap-project', 'project-adoption'] : ['bootstrap-project']
+  const expectedSkills = spcSkills(r, manifest, spcManifests, sealed)
   const expected = spcReceipt(r)
   const metadata = { ...expected }
   delete metadata.manifestSha256
   delete metadata.artifactSha256
-  check(record(manifest) && Object.entries(metadata).every(([key, value]) => manifest[key] === value) &&
+  check(record(manifest) && native.equals(pretty(manifest)) &&
+    Object.entries(metadata).every(([key, value]) => manifest[key] === value) &&
     isDeepStrictEqual(manifest.files, files.filter(item => item.path !== 'spc-manifest.json')) &&
     isDeepStrictEqual(manifest.exposedSkills, expectedSkills) &&
     isDeepStrictEqual(entries, manifest.exposedSkills) &&
     (await read(receipt.name)).equals(pretty(expected)), 'spc')
 }
 
-async function inspectRelease(root, r, sealed = false) {
+async function inspectRelease(root, r, context, sealed = false) {
   await existing(root)
   const [payload, receipt] = r.materials
   const names = r.materials.map(item => item.name)
@@ -655,7 +679,7 @@ async function inspectRelease(root, r, sealed = false) {
     check(actual?.size === item.size, 'size')
     check(actual.sha256 === item.sha256, 'digest')
   }
-  if (plugin) await inspectPlugin(root, tree, records, r)
+  if (plugin) await inspectPlugin(root, tree, records, r, context.spcManifests, sealed)
   else await inspectTar(path.join(root, payload.name), tree.get(payload.name), r)
   await unchanged(root, tree)
   return { tree, records }
@@ -698,7 +722,7 @@ async function verifyRelease(context, expected, legacy) {
     const receipt = pretty(spcReceipt(r))
     r.materials.push({ name: 'spc-receipt.json', size: receipt.length, sha256: digest(receipt) })
     validateRelease(context.identity, r)
-    await inspectRelease(batch.target, r)
+    await inspectRelease(batch.target, r, context)
     await sameBatch(context, batch)
     return { status: 'legacy-verified', relativePath: batch.relativePath, integrity: 'passed', retrieval: 'passed', release: r }
   }
@@ -711,7 +735,7 @@ async function verifyRelease(context, expected, legacy) {
   check(record(manifest) && record(manifest.release), 'manifest')
   const release = { ...manifest.release, materials: manifest.materials }
   check(isDeepStrictEqual(manifest, releaseManifest(context, manifest, release, manifest.createdAt)), 'manifest-context')
-  await inspectRelease(batch.target, release, true)
+  await inspectRelease(batch.target, release, context, true)
   await sameBatch(context, batch)
   check(digest(await controlBytes(file, stat)) === sha256, 'manifest-changed')
   const verified = { manifest, integrity: 'passed', retrieval: 'passed' }
@@ -836,7 +860,7 @@ async function archiveRelease(input, context, dryRun = false) {
   const raw = Buffer.from(JSON.stringify(manifest) + '\n')
   check(raw.length <= jsonLimit, 'metadata-size')
   if (previous) check(isDeepStrictEqual(previous.manifest, manifest), 'conflict')
-  const sourceData = await inspectRelease(root, from.release)
+  const sourceData = await inspectRelease(root, from.release, context)
   if (previous) {
     if (dryRun) return { status: 'sufficient', peak: 0, reused: true }
     const trusted = expectedSha256 ?? previous.manifestSha256
@@ -851,7 +875,7 @@ async function archiveRelease(input, context, dryRun = false) {
     const batch = await claim(writer)
     await copyRelease(writer, batch, root, sourceData)
     await sameBatch(writer, batch)
-    await inspectRelease(batch.target, from.release)
+    await inspectRelease(batch.target, from.release, writer)
     await put(writer, batch, 'manifest.json', raw)
     const fresh = await bind(input)
     await sameBatch(fresh, batch)

@@ -38,7 +38,7 @@ if (old.status !== 'legacy-verified') throw Error(old.status)
 
 **按原回执取回 SPD 0.3.1。** 按原取件单从专属目录 `releases/spe-framework/0.3.1/` 只读取得 `spe-framework/` 和同级 `spc-receipt.json`，用原提交的[独立验证器](plugin-bootstrap.md#维护者构建与交接)和根外可信摘要复核。该版没有 EAC 外层清单，不补写，也不使用 PSA 专用的 `legacy` 参数。
 
-**经通用 `releases` 封存且具有外层回执的版本。** SPR 0.4.0 应用 [SPR 清单](../plans/SPR-plugin-release/ACCEPTANCE.md) 和同提交验证器，严格核对双入口与原生回执。候选只在隔离根模拟。以插件实际版本替换身份中的 `artifactVersion`。从独立取件单取得新外层回执 `receipt`，调用 `readAsset({ ...base, identity, expectedSha256: receipt.sha256 })`，核对 `confirmed` 和完整回执，再用同版独立验证器复核内包和同级回执。根外记录须同时可取回。不要从组查询结果生成预期摘要。
+**经通用 `releases` 封存且具有外层回执的版本。** [SPR 0.4.0](https://github.com/MJ-AgentLab/spe-framework/blob/6ceba3ec9ffdd81cbd6f0dee8901ee53d2bf59ae/plans/SPR-plugin-release/ACCEPTANCE.md) 和 [SPR 0.5.0](../plans/SPR-plugin-release/ACCEPTANCE.md) 分别使用各自的验收清单和同提交验证器，严格核对双入口与原生回执。候选只在隔离根模拟。以插件实际版本替换身份中的 `artifactVersion`。按[原生契约](../standards/documentation/engineering-assets.md#工程制品)从根外取同提交独立验证器的完整核验结果，按版本填入 `base.binding.spcManifests`。新封存与独立复读均须提供，原 0.4.0 仍按旧回执取件。从独立取件单取得新外层回执 `receipt`，调用 `readAsset({ ...base, identity, expectedSha256: receipt.sha256 })`，核对 `confirmed` 和完整回执，再用同版独立验证器复核内包和同级回执。根外记录须同时可取回。不要从组查询结果生成预期摘要。
 
 ## 封存和复读
 

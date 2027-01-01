@@ -8,6 +8,8 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
+import { archive, preflight, readAsset } from '../supporting-library/automation/eac.mjs';
 import { resources, verifyPlugin } from '../supporting-library/automation/verify-spe-plugin.mjs';
 
 const builder = 'supporting-library/automation/build-spe-plugin.mjs';
@@ -165,7 +167,7 @@ test('SPC package · short entry gates execution on external trust and the compl
     assert.match(doc, /实际加载位置/);
     assert.match(doc, /候选仅限隔离验证/);
     assert.match(doc, /同提交 SPR 验收引用/);
-    assert.ok(doc.includes('`spe-framework` 0.4.0 '));
+    assert.ok(doc.includes('`spe-framework` 0.5.0 '));
     const init = doc.slice(doc.indexOf('按授权初始化并复核'));
     const steps = [...init.matchAll(/^ *(\d)\. (.+)$/gm)];
     assert.deepEqual(steps.map(m => m[1]), ['1', '2', '3', '4', '5']);
@@ -199,7 +201,7 @@ test('SPC package · exact Git blobs, portable metadata, internal references and
   const manifest = verifyPlugin(packageRoot, receipt.manifestSha256);
   assert.equal(manifest.sourceCommit, commit);
   assert.equal(manifest.sourceRepository, origin);
-  assert.equal(manifest.pluginVersion, '0.4.0');
+  assert.equal(manifest.pluginVersion, '0.5.0');
   assert.equal(manifest.acceptanceReference, origin + '/blob/' + commit + '/' + acceptance);
   const fields = ['formatVersion', 'name', 'pluginVersion', 'sourceRepository', 'sourceCommit', 'acceptanceReference'];
   assert.deepEqual(Object.keys(receipt).sort(), [...fields, 'manifestSha256', 'artifactSha256'].sort());
@@ -238,7 +240,7 @@ test('SPC package · exact Git blobs, portable metadata, internal references and
   assert.equal(path.resolve(path.dirname(file(publicSkill)), installedLink), file(workflow));
   const installedAdoption = readFileSync(file(secondSkill), 'utf8');
   assert.equal(installedAdoption, files.get(secondEntry).toString().replace('](SKILL.md)', '](' + secondLink + ')'));
-  assert.match(installedAdoption, /spe-framework. 0\.4\.0.*同提交 SPR/);
+  assert.match(installedAdoption, /spe-framework. 0\.5\.0.*同提交 SPR/);
   const trust = installedAdoption.indexOf('先用包外可信依据核验');
   assert.ok(trust > 0 && trust < installedAdoption.indexOf('先完整阅读['));
   assert.ok(Buffer.byteLength(installedAdoption) <= 5000);
@@ -270,6 +272,53 @@ test('SPC package · exact Git blobs, portable metadata, internal references and
   assert.deepEqual(parse(again.receiptPath), receipt);
   assert.deepEqual(readFileSync(path.join(again.packageRoot, 'spc-manifest.json')), readFileSync(file('spc-manifest.json')));
 });
+
+// Change only versioned inputs in isolated Git fixtures. EAC stays byte-identical.
+for (const version of ['0.6.0', '0.7.0']) {
+  test('SPR AC04 · 同一 EAC 以包外同提交验证器核收模拟后继包 ' + version, async t => {
+    const { dir, repo, files, snapshot, build } = fixture(t);
+    const changes = {};
+    for (const name of [verifier, acceptance, entry, secondEntry, packageSource + workflow, packageSource + 'README.md']) {
+      changes[name] = Buffer.from(files.get(name).toString().replaceAll('0.5.0', version));
+    }
+    const tool = path.join(repo, verifier);
+    writeFileSync(tool, changes[verifier]);
+    const commit = snapshot(changes);
+    const built = build(commit);
+    const independent = await import(pathToFileURL(tool).href);
+    assert.equal(independent.plugin.version, version);
+    const verified = independent.verifyPlugin(built.packageRoot, built.manifestSha256);
+    const receipt = independent.receiptFor(verified);
+    assert.deepEqual(receipt, parse(built.receiptPath));
+    assert.equal(receipt.sourceCommit, commit);
+    assert.equal(receipt.acceptanceReference, origin + '/blob/' + commit + '/' + acceptance);
+    const root = path.join(dir, 'assets');
+    mkdirSync(root);
+    const site = { project: 'Fixture', assetStorage: 'local', rootAlias: 'FIXTURE-A' };
+    const binding = { ...site, root, commonDir: path.join(repo, '.git'), pendingRemoval: [], approved: true,
+      spcManifests: { [version]: verified }, space: { available: 64 * 1024 ** 2, reserve: 8192, overhead: 8192,
+        staging: 2 * 1024 ** 2, verification: 2 * 1024 ** 2 } };
+    const identity = { kind: 'releases', artifactId: receipt.name, artifactVersion: version };
+    const base = { ...site, identity, binding, confirmed: true, worktree: repo };
+    const bytes = readFileSync(built.receiptPath);
+    const size = verified.files.reduce((sum, file) => sum + file.size, independent.json(verified).length);
+    const release = { type: 'agent-plugin', format: 'spc-v1', artifactId: receipt.name, artifactVersion: version,
+      sourceCommit: commit, acceptanceRef: receipt.acceptanceReference, manifestSha256: receipt.manifestSha256,
+      materials: [{ name: receipt.name, size, sha256: receipt.artifactSha256 },
+        { name: 'spc-receipt.json', size: bytes.length, sha256: hash(bytes) }] };
+    const bundle = { approved: true, path: path.dirname(built.packageRoot), release };
+    const input = { ...base, source: 'bundle', owner: 'Tester', version: commit, approvedMaterials: true,
+      sourceRef: 'fixture/run-01', limitations: ['synthetic'], binding: { ...binding, sources: { bundle } } };
+    const capacity = await preflight(input);
+    assert.equal(capacity.status, 'sufficient', JSON.stringify(capacity));
+    const result = await archive(input);
+    assert.equal(result.status, 'confirmed', JSON.stringify(result));
+    renameSync(bundle.path, bundle.path + '-offline');
+    const reader = { ...base, expectedSha256: result.receipt.sha256 };
+    assert.equal((await readAsset({ ...reader, binding: { ...binding, spcManifests: {} } })).reason, 'spc');
+    assert.deepEqual((await readAsset(reader)).receipt, result.receipt);
+  });
+}
 
 test('LCG · 源码和离线包沿用同一配置规则，续写保留手写指针，采用预览不写入', t => {
   const { dir, snapshot, build, options } = fixture(t);
